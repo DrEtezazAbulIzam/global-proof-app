@@ -19,6 +19,16 @@ export interface ReportRecord {
   shown: Record<string, [number, number]>; created_at: string; revoked: boolean; verify_url: string;
 }
 
+export interface MyStats {
+  reports: number; pages: number; words: number; errors: number; per_1000: number; avg_score: number; passed: number;
+  by_level: Record<string, number>; by_severity: Record<string, number>;
+  months: { month: string; reports: number; pages: number; errors: number }[];
+}
+export interface AdminUser extends User { disabled: boolean; reports: number; devices: number; created_at: string }
+export interface AdminTicket {
+  id: number; name: string; email: string; subject: string; message: string; status: string;
+  admin_note: string; created_at: string; user_id: number | null;
+}
 export interface StyleResult {
   paragraph: number; start: number; end: number; level: 3 | 4; kind: string;
   problem: string; suggestion: string | null; note: string;
@@ -126,6 +136,14 @@ export const api = {
     post<StyleJob>('/style/jobs', body, true),
   styleJob: (id: string) => call<StyleJob>(`/style/jobs/${id}`),
   deleteStyleJob: (id: string) => call(`/style/jobs/${id}`, { method: 'DELETE' }),
+  myStats: () => call<MyStats>('/me/stats'),
+  adminStats: () => call<Record<string, number>>('/admin/stats'),
+  adminUsers: (q = '') => call<AdminUser[]>(`/admin/users?q=${encodeURIComponent(q)}`),
+  adminUpdateUser: (id: number, body: { disabled?: boolean; role?: 'user' | 'admin' }) =>
+    call<User>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  adminTickets: (status = '') => call<AdminTicket[]>(`/admin/tickets?status=${status}`),
+  adminUpdateTicket: (id: number, body: { status?: string; admin_note?: string }) =>
+    call(`/admin/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),

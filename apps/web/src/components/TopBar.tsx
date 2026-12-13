@@ -8,6 +8,9 @@ import TranslateIcon from '@mui/icons-material/Translate';
 import HistoryIcon from '@mui/icons-material/HistoryEduRounded';
 import PersonIcon from '@mui/icons-material/ManageAccountsOutlined';
 import StandardsIcon from '@mui/icons-material/VerifiedOutlined';
+import WriteIcon from '@mui/icons-material/EditNoteRounded';
+import StatsIcon from '@mui/icons-material/InsightsRounded';
+import AdminIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import HelpIcon from '@mui/icons-material/SupportAgentOutlined';
 import LogoutIcon from '@mui/icons-material/LogoutRounded';
 import LoginIcon from '@mui/icons-material/LoginRounded';
@@ -70,8 +73,11 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
             </Box>
           )}
           {user && <Divider />}
+          {user && <MenuItem onClick={() => nav('/write')} sx={{ py: 1.3 }}><ListItemIcon><WriteIcon /></ListItemIcon>{c.app.writeMenu}</MenuItem>}
           {user && <MenuItem onClick={() => nav('/history')} sx={{ py: 1.3 }}><ListItemIcon><HistoryIcon /></ListItemIcon>{c.acct.history}</MenuItem>}
+          {user && <MenuItem onClick={() => nav('/stats')} sx={{ py: 1.3 }}><ListItemIcon><StatsIcon /></ListItemIcon>{c.app.myStats}</MenuItem>}
           {user && <MenuItem onClick={() => nav('/account')} sx={{ py: 1.3 }}><ListItemIcon><PersonIcon /></ListItemIcon>{c.acct.account}</MenuItem>}
+          {user?.role === 'admin' && <MenuItem onClick={() => nav('/admin')} sx={{ py: 1.3 }}><ListItemIcon><AdminIcon /></ListItemIcon>{c.app.admin}</MenuItem>}
           <MenuItem onClick={() => nav('/standards')} sx={{ py: 1.3 }}><ListItemIcon><StandardsIcon /></ListItemIcon>{c.std.menu}</MenuItem>
           <MenuItem onClick={() => nav('/support')} sx={{ py: 1.3 }}><ListItemIcon><HelpIcon /></ListItemIcon>{c.acct.support}</MenuItem>
           <Divider />

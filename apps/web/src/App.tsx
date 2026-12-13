@@ -14,6 +14,9 @@ import History from './views/History';
 import Account from './views/Account';
 import Support from './views/Support';
 import Standards from './views/Standards';
+import MyStats from './views/MyStats';
+import Write from './views/Write';
+import Admin from './views/Admin';
 import { go, useRoute } from './route';
 import { useUser } from './useUser';
 import { api, currentUser } from './api';
@@ -144,6 +147,9 @@ export default function App() {
     // an account is required for everything else: each report belongs to one reviewer
     : !user ? <Auth mode="signin" onDone={() => go(p === '/signin' ? '/' : p)} />
     : p === '/history' ? <History />
+    : p === '/stats' ? <MyStats />
+    : p === '/write' ? <Write />
+    : p === '/admin' ? <Admin />
     : p === '/account' ? <Account />
     : null;
 

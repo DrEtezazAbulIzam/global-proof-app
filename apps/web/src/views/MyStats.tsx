@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react';
+import { Alert, Box, Card, CardContent, Container, Stack, Typography, alpha } from '@mui/material';
+import InsightsIcon from '@mui/icons-material/InsightsRounded';
+import type { Level, Severity } from '@tadqeeq/core';
+import { api, type MyStats as S } from '../api';
+import PageHeader from '../components/PageHeader';
+import { SEV_COLOR } from '../components/Stats';
+import { useI18n } from '../i18n';
+import { BRAND } from '../theme';
+import { useErrorText } from './Auth';
+
+const LEVEL_COLOR: Record<string, string> = { 1: BRAND.violet, 2: BRAND.violetMid, 3: '#B57BD8', 4: '#8A9A00' };
+
+/** The signed-in reviewer's own statistics, over all the reports they issued. */
+export default function MyStats() {
+  const { c, lang } = useI18n();
+  const errText = useErrorText();
+  const [s, setS] = useState<S | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { api.myStats().then(setS).catch((e) => setError(errText(e))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const nf = (n: number) => n.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB');
+  const monthName = (m: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { month: 'short', year: '2-digit' }).format(new Date(m + '-15'));
+
+  const tile = (label: string, value: string | number, accent = false) => (
+    <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', bgcolor: accent ? BRAND.violet : (t) => alpha(t.palette.primary.main, 0.06), color: accent ? '#fff' : 'text.primary' }}>
+      <Typography sx={{ fontSize: 13, opacity: 0.8 }}>{label}</Typography>
+      <Typography sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.3 }}>{value}</Typography>
+    </Box>
+  );
+  const bars = (rows: { label: string; n: number; color: string }[]) => {
+    const max = Math.max(1, ...rows.map((r) => r.n));
+    return (
+      <Stack spacing={1.4}>
+        {rows.map((r) => (
+          <Box key={r.label}>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.4 }}>
+              <Typography sx={{ fontSize: 14 }}>{r.label}</Typography><Typography sx={{ fontSize: 14, fontWeight: 800 }}>{nf(r.n)}</Typography>
+            </Stack>
+            <Box sx={{ height: 10, borderRadius: 99, bgcolor: (t) => alpha(t.palette.primary.main, 0.07), overflow: 'hidden' }}>
+              <Box sx={{ height: '100%', width: `${(r.n / max) * 100}%`, minWidth: r.n ? 8 : 0, bgcolor: r.color, borderRadius: 99, transition: 'width .6s' }} />
+            </Box>
+          </Box>
+        ))}
+      </Stack>
+    );
+  };
+
+  return (
+    <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
+      <PageHeader icon={<InsightsIcon />} title={c.app.myStats} />
+      {error && <Alert severity="warning">{error}</Alert>}
+      {s && s.reports === 0 && <Typography color="text.secondary">{c.app.noStatsYet}</Typography>}
+      {s && s.reports > 0 && (
+        <Stack spacing={2} data-testid="my-stats">
+          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
+            {tile(c.app.avgScore, s.avg_score, true)}
+            {tile(c.app.reportsCount, nf(s.reports))}
+            {tile(c.app.passedReports, `${nf(s.passed)} / ${nf(s.reports)}`)}
+            {tile(c.app.pagesChecked, nf(s.pages))}
+            {tile(c.app.errorsFound, nf(s.errors))}
+            {tile(c.app.density, `${s.per_1000} · ${c.app.per1000}`)}
+          </Stack>
+          <Card><CardContent>
+            <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.byLevel}</Typography>
+            {bars((['1', '2', '3', '4'] as const).filter((l) => s.by_level[l]).map((l) => ({ label: `${l}. ${c.level[Number(l) as Level].name}`, n: s.by_level[l], color: LEVEL_COLOR[l] })))}
+          </CardContent></Card>
+          <Card><CardContent>
+            <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.bySeverity}</Typography>
+            {bars((['critical', 'major', 'minor', 'neutral'] as Severity[]).map((v) => ({ label: c.severity[v].name, n: s.by_severity[v] ?? 0, color: SEV_COLOR[v] })))}
+          </CardContent></Card>
+          <Card><CardContent>
+            <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.perMonth}</Typography>
+            <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 150, direction: 'ltr' }}>
+              {s.months.map((m) => {
+                const max = Math.max(1, ...s.months.map((x) => x.reports));
+                return (
+                  <Stack key={m.month} sx={{ flex: 1, alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
+                    <Typography sx={{ fontSize: 12, fontWeight: 800 }}>{m.reports}</Typography>
+                    <Box sx={{ width: '100%', maxWidth: 40, height: `${(m.reports / max) * 100}%`, minHeight: 4, bgcolor: BRAND.violetMid, borderRadius: '6px 6px 0 0' }} />
+                    <Typography sx={{ fontSize: 11, mt: 0.5, whiteSpace: 'nowrap' }}>{monthName(m.month)}</Typography>
+                  </Stack>
+                );
+              })}
+            </Box>
+          </CardContent></Card>
+        </Stack>
+      )}
+    </Container>
+  );
+}
