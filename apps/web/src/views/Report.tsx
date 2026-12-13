@@ -7,6 +7,11 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import QRCode from 'qrcode';
+import { Alert, Link } from '@mui/material';
+import { api, sha256Hex } from '../api';
+import { useUser } from '../useUser';
+import { go } from '../route';
+import { useErrorText } from './Auth';
 import { qualityScore, sampleFindings, type Finding, type Level } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
@@ -26,6 +31,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [threshold, setThreshold] = useState<number>(() => load('threshold', 25));
   const [qr, setQr] = useState<string>('');
+  const user = useUser();
+  const errText = useErrorText();
+  const [reg, setReg] = useState<{ state: 'none' | 'busy' | 'done' | 'error'; text?: string }>({ state: 'none' });
+  useEffect(() => { if (user?.name && !reviewer) setReviewer(user.name); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { save('counts', counts); }, [counts]);
   useEffect(() => { save('reviewer', reviewer); }, [reviewer]);
@@ -48,6 +57,29 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const date = dateMode === 'auto' ? new Date() : new Date(manualDate + 'T12:00:00');
 
   const Back = dir === 'rtl' ? ArrowForwardIcon : ArrowBackIcon;
+  const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+  async function registerAndPrint() {
+    if (!user) { window.print(); return; }
+    setReg({ state: 'busy' });
+    try {
+      const counts: Record<string, Record<string, number>> = {};
+      for (const fi of included) {
+        counts[fi.level] ??= {};
+        counts[fi.level][fi.severity] = (counts[fi.level][fi.severity] ?? 0) + 1;
+      }
+      await api.registerReport({
+        reference: session.reference, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
+        pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
+        reviewer_name: reviewer, report_date: ymd, score: score.score, passed: score.pass, counts,
+        shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
+      });
+      setReg({ state: 'done' });
+      setTimeout(() => window.print(), 300); // let the QR code render first
+    } catch (e) {
+      setReg({ state: 'error', text: errText(e) });
+    }
+  }
 
   return (
     <Container maxWidth="xl" sx={{ py: 3 }}>
@@ -90,9 +122,17 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
               onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
 
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{c.app.excluded}</Typography>
+            {reg.state === 'done' && <Alert severity="success" sx={{ mt: 2 }}>{c.acct.registered}</Alert>}
+            {reg.state === 'error' && <Alert severity="error" sx={{ mt: 2 }}>{reg.text}</Alert>}
+            {!user && (
+              <Alert severity="info" sx={{ mt: 2 }}>
+                {c.acct.notRegistered} <Link component="button" onClick={() => go('/signin')}>{c.acct.signIn}</Link>
+              </Alert>
+            )}
             <Stack spacing={1} sx={{ mt: 2 }}>
-              <Button variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={() => window.print()} data-testid="print">
-                {c.app.print}
+              <Button variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={registerAndPrint}
+                disabled={reg.state === 'busy'} data-testid="print">
+                {reg.state === 'busy' ? c.acct.registering : user ? c.acct.registerAndPrint : c.app.print}
               </Button>
               <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportMarked}</Button>
             </Stack>
@@ -102,7 +142,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         {/* the report itself (this is what gets printed) */}
         <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%' }}>
           <ReportDocument session={session} samples={samples} score={score} reviewer={reviewer}
-            signature={signature} date={date} qr={qr} verifyUrl={VERIFY_BASE + session.reference} />
+            signature={signature} date={date} qr={reg.state === 'done' ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />
         </Box>
       </Stack>
     </Container>

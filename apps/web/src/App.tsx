@@ -9,6 +9,12 @@ import Report from './views/Report';
 import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
 import { useI18n } from './i18n';
 import { load } from './storage';
+import Auth from './views/Auth';
+import History from './views/History';
+import Account from './views/Account';
+import Support from './views/Support';
+import { go, useRoute } from './route';
+import { useUser } from './useUser';
 
 export type Status = 'pending' | 'accepted' | 'rejected';
 
@@ -39,6 +45,8 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const route = useRoute();
+  const user = useUser();
 
   async function start(file: File, options: CheckOptions) {
     setError(null);
@@ -67,9 +75,22 @@ export default function App() {
     setStage('home');
   }
 
+  const p = route.path;
+  const token = route.query.get('token');
+  const page =
+    p === '/signin' || p === '/signup' || p === '/forgot' ? <Auth mode={p.slice(1) as 'signin'} onDone={() => go('/')} />
+    : p === '/reset-password' ? <Auth mode="reset" token={token} onDone={() => go('/')} />
+    : p === '/verify-email' ? <Auth mode="verify" token={token} onDone={() => go('/')} />
+    : p === '/history' ? (user ? <History /> : <Auth mode="signin" onDone={() => go('/history')} />)
+    : p === '/account' ? (user ? <Account /> : <Auth mode="signin" onDone={() => go('/account')} />)
+    : p === '/support' ? <Support />
+    : null;
+
   return (
     <>
-      <TopBar onHome={stage === 'checking' ? undefined : reset} />
+      <TopBar onHome={stage === 'checking' ? undefined : () => go('/')} />
+      {page}
+      {!page && <>
       {stage === 'home' && <Home onStart={start} />}
       {stage === 'checking' && progress && <Checking progress={progress} />}
       {stage === 'review' && session && (
@@ -78,6 +99,7 @@ export default function App() {
       {stage === 'report' && session && (
         <Report session={session} onBack={() => setStage('review')} />
       )}
+      </>}
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setError(null)}>
           {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}

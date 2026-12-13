@@ -3,6 +3,11 @@ import { AppBar, Box, Button, IconButton, Menu, MenuItem, Toolbar, Tooltip, Typo
 import TranslateIcon from '@mui/icons-material/Translate';
 import DarkModeIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeIcon from '@mui/icons-material/LightModeOutlined';
+import AccountCircleIcon from '@mui/icons-material/AccountCircleOutlined';
+import HelpIcon from '@mui/icons-material/SupportAgentOutlined';
+import { api } from '../api';
+import { go } from '../route';
+import { useUser } from '../useUser';
 import { LANGS, type Lang } from '@tadqeeq/i18n';
 import { useI18n } from '../i18n';
 import { useColorMode, BRAND } from '../theme';
@@ -15,6 +20,8 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
   const { lang, setLang, c } = useI18n();
   const { mode, toggle } = useColorMode();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [acct, setAcct] = useState<HTMLElement | null>(null);
+  const user = useUser();
   return (
     <AppBar position="sticky" elevation={0} className="no-print"
       sx={{ bgcolor: mode === 'dark' ? '#2A1838' : BRAND.violet, color: '#fff' }}>
@@ -27,6 +34,9 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           </Box>
         </Box>
         <Box sx={{ flex: 1 }} />
+        <Tooltip title={c.acct.support}>
+          <IconButton color="inherit" onClick={() => go('/support')} aria-label={c.acct.support}><HelpIcon /></IconButton>
+        </Tooltip>
         <Tooltip title={mode === 'dark' ? c.app.light : c.app.dark}>
           <IconButton color="inherit" onClick={toggle} aria-label={mode === 'dark' ? c.app.light : c.app.dark}>
             {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
@@ -44,6 +54,23 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
             </MenuItem>
           ))}
         </Menu>
+        {user ? (
+          <>
+            <IconButton color="inherit" onClick={(e) => setAcct(e.currentTarget)} aria-label={c.acct.account} data-testid="account-menu">
+              <AccountCircleIcon />
+            </IconButton>
+            <Menu anchorEl={acct} open={!!acct} onClose={() => setAcct(null)}>
+              <MenuItem disabled sx={{ opacity: '1 !important', fontWeight: 700 }}>{user.name || user.email}</MenuItem>
+              <MenuItem onClick={() => { setAcct(null); go('/history'); }}>{c.acct.history}</MenuItem>
+              <MenuItem onClick={() => { setAcct(null); go('/account'); }}>{c.acct.account}</MenuItem>
+              <MenuItem onClick={() => { setAcct(null); go('/support'); }}>{c.acct.support}</MenuItem>
+              <MenuItem onClick={() => { setAcct(null); api.logout(); go('/'); }}>{c.acct.signOut}</MenuItem>
+            </Menu>
+          </>
+        ) : (
+          <Button color="inherit" variant="outlined" onClick={() => go('/signin')} data-testid="signin"
+            sx={{ borderColor: 'rgba(255,255,255,.5)', display: { xs: 'none', sm: 'inline-flex' } }}>{c.acct.signIn}</Button>
+        )}
       </Toolbar>
     </AppBar>
   );
