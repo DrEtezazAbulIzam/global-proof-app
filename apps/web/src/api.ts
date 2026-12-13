@@ -19,6 +19,15 @@ export interface ReportRecord {
   shown: Record<string, [number, number]>; created_at: string; revoked: boolean; verify_url: string;
 }
 
+export interface StyleResult {
+  paragraph: number; start: number; end: number; level: 3 | 4; kind: string;
+  problem: string; suggestion: string | null; note: string;
+}
+export interface StyleJob {
+  id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; total: number;
+  levels: number[]; error: string; results: StyleResult[]; ahead?: number;
+}
+
 interface Tokens { access_token: string; refresh_token: string; user: User }
 
 export class ApiError extends Error {
@@ -112,6 +121,11 @@ export const api = {
   },
   changePassword: (old_password: string, new_password: string) => post('/me/password', { old_password, new_password }, true),
   devices: () => call<Device[]>('/devices'),
+  styleHealth: () => call<{ available: boolean }>('/style/health', {}, false),
+  createStyleJob: (body: { paragraphs: { id: number; text: string }[]; levels: number[]; lang: string; dialect: string; consent: boolean }) =>
+    post<StyleJob>('/style/jobs', body, true),
+  styleJob: (id: string) => call<StyleJob>(`/style/jobs/${id}`),
+  deleteStyleJob: (id: string) => call(`/style/jobs/${id}`, { method: 'DELETE' }),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),

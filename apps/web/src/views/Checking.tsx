@@ -1,43 +1,39 @@
-import { Box, Card, CardContent, Container, LinearProgress, Stack, Typography } from '@mui/material';
-import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
-import RadioButtonUncheckedIcon from '@mui/icons-material/RadioButtonUncheckedRounded';
+import { Box, Card, CardContent, CircularProgress, Container, Typography } from '@mui/material';
+import FactCheckIcon from '@mui/icons-material/FactCheckRounded';
 import { useI18n } from '../i18n';
 import type { RunProgress } from '../engine';
+import { BRAND } from '../theme';
 
-const ORDER = ['extract', 'harper', 'gector', 'rules', 'done'] as const;
+// share of the whole run taken by each stage, for one simple percentage
+const SPAN: Record<string, [number, number]> = { extract: [0, 8], harper: [8, 25], gector: [25, 92], rules: [92, 99], done: [100, 100] };
 
-export default function Checking({ progress }: { progress: RunProgress }) {
-  const { c } = useI18n();
-  const cur = ORDER.indexOf(progress.stage);
-  const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
-  const dl = progress.download;
+/** One sentence, one number: no technical stages for the user to read. */
+export default function Checking({ progress, fileName }: { progress: RunProgress; fileName?: string }) {
+  const { c, f } = useI18n();
+  const [a, b] = SPAN[progress.stage] ?? [0, 100];
+  const part = progress.total ? progress.done / progress.total : 0;
+  const pct = Math.round(a + (b - a) * part);
+  const dl = progress.download && progress.download.got < progress.download.total ? progress.download : null;
+
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 4, md: 8 } }}>
+    <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }} className="tq-page">
       <Card className="tq-accent">
-        <CardContent sx={{ p: 4 }}>
-          <Typography variant="h5" gutterBottom>{c.app.checking}</Typography>
-          {dl && dl.got < dl.total && (
-            <Box sx={{ my: 2 }}>
-              <Typography variant="body2" color="text.secondary">{c.app.loadingModel}</Typography>
-              <LinearProgress variant="determinate" value={dl.total ? (dl.got / dl.total) * 100 : 0} sx={{ mt: 1, height: 8, borderRadius: 4 }} />
-              <Typography variant="caption" color="text.secondary" dir="ltr">
-                {(dl.got / 1e6).toFixed(0)} / {(dl.total / 1e6).toFixed(0)} MB
-              </Typography>
+        <CardContent sx={{ p: { xs: 4, md: 5 }, textAlign: 'center' }}>
+          <Box sx={{ position: 'relative', display: 'inline-flex', mb: 3 }}>
+            <CircularProgress variant="determinate" value={100} size={132} thickness={3.5} sx={{ color: (t) => t.palette.action.hover, position: 'absolute' }} />
+            <CircularProgress variant={pct > 0 ? 'determinate' : 'indeterminate'} value={pct} size={132} thickness={3.5}
+              sx={{ color: BRAND.violetMid, '& circle': { strokeLinecap: 'round', transition: 'stroke-dashoffset .4s' } }} />
+            <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>
+              {pct > 0
+                ? <Typography sx={{ fontSize: 30, fontWeight: 800 }} data-testid="pct">{pct}%</Typography>
+                : <FactCheckIcon sx={{ fontSize: 44, color: BRAND.violetMid }} />}
             </Box>
-          )}
-          <Stack spacing={1.5} sx={{ mt: 2 }}>
-            {ORDER.slice(0, 4).map((s, i) => (
-              <Stack sx={{ alignItems: "center" }} key={s} direction="row" spacing={1.5}>
-                {i < cur ? <CheckCircleIcon color="primary" /> : <RadioButtonUncheckedIcon color={i === cur ? 'primary' : 'disabled'} />}
-                <Typography sx={{ flex: 1, fontWeight: i === cur ? 700 : 400 }} color={i > cur ? 'text.secondary' : 'text.primary'}>
-                  {c.app.stage[s]}
-                </Typography>
-                {i === cur && s === 'gector' && <Typography variant="body2" color="text.secondary">{pct}%</Typography>}
-              </Stack>
-            ))}
-          </Stack>
-          <LinearProgress sx={{ mt: 3, height: 6, borderRadius: 3 }}
-            variant={progress.stage === 'gector' ? 'determinate' : 'indeterminate'} value={pct} />
+          </Box>
+          <Typography variant="h5" sx={{ mb: 1 }}>{c.app.checkingFile}</Typography>
+          {fileName && <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{fileName}</Typography>}
+          <Typography variant="body2" color="text.secondary">
+            {dl ? f(c.app.firstTimeDownload, { p: Math.round((dl.got / Math.max(1, dl.total)) * 100) }) : c.app.checkingHint}
+          </Typography>
         </CardContent>
       </Card>
     </Container>

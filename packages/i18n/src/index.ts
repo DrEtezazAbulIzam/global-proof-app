@@ -13,7 +13,7 @@ export function fill(template: string, params: Record<string, string | number> =
   return template.replace(/\{(\w+)\}/g, (_, k) => {
     const v = params[k];
     if (v === undefined) return '';
-    return quote && typeof v === 'string' && k !== 'dialect' ? `${qo}${v}${qc}` : String(v);
+    return quote && typeof v === 'string' && k !== 'dialect' && k !== 'note' ? `${qo}${v}${qc}` : String(v);
   });
 }
 

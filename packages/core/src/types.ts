@@ -24,7 +24,8 @@ export type MqmType =
   | 'style/register'
   | 'terminology/inconsistent'
   | 'locale/convention'
-  | 'design/layout';
+  | 'design/layout'
+  | 'structure/organization';
 
 export type Dialect = 'us' | 'uk' | 'ca' | 'au';
 
@@ -59,7 +60,7 @@ export interface Location {
   sentenceStart: number;
 }
 
-export type Source = 'harper' | 'gector' | 'consistency' | 'rule';
+export type Source = 'harper' | 'gector' | 'consistency' | 'rule' | 'server';
 
 export interface Finding {
   id: string;

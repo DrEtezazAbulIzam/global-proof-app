@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Collapse, Container, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, Stack, TextField, Typography, alpha, useMediaQuery, useTheme,
+  Divider, IconButton, Stack, TextField, Typography, alpha, useMediaQuery, useTheme,
 } from '@mui/material';
 import PrintIcon from '@mui/icons-material/TaskAltRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
@@ -90,7 +90,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const approveButton = (
     <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={onApprove}
       disabled={reg.state === 'busy'} data-testid="print">
-      {reg.state === 'busy' ? c.acct.registering : c.app.approveExport}
+      {reg.state === 'busy' ? c.acct.registering : c.app.saveReport}
     </Button>
   );
 
@@ -99,8 +99,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
       <Stack sx={{ alignItems: 'flex-start' }} direction={{ xs: 'column', lg: 'row' }} spacing={{ xs: 3, lg: 4 }}>
         <Card className="no-print tq-accent" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
           <CardContent>
-            <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1, ml: -1 }}>{c.app.backToResults}</Button>
-            <Typography variant="h6" sx={{ mb: 2.5 }}>{c.app.reportPreview}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2.5 }}>
+              <IconButton onClick={onBack} aria-label={c.app.backToResults} sx={{ border: 1, borderColor: 'divider' }}><Back /></IconButton>
+              <Typography variant="h6">{c.app.reportPreview}</Typography>
+            </Stack>
 
             {/* reviewer + signature come from the account */}
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -110,6 +112,12 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
                 <Typography sx={{ fontWeight: 800 }} noWrap data-testid="reviewer">{reviewer}</Typography>
               </Box>
             </Stack>
+            {!signature ? (
+              <Box sx={{ mt: 2, p: 2, borderRadius: '16px', bgcolor: alpha(BRAND.lime, 0.35), border: `1px solid ${alpha('#9AA800', 0.35)}` }} data-testid="sign-inline">
+                <Typography sx={{ fontWeight: 800, mb: 1 }}>{c.app.signHere}</Typography>
+                <SignatureEditor />
+              </Box>
+            ) : (
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2, p: 1.5, borderRadius: '14px', border: 1, borderColor: 'divider' }}>
               <Box sx={{ width: 110, height: 44, display: 'grid', placeItems: 'center', bgcolor: '#fff', borderRadius: 2, flexShrink: 0 }}>
                 {signature ? <Box component="img" src={signature} alt="" sx={{ maxWidth: 104, maxHeight: 40 }} />
@@ -122,6 +130,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
                 </Button>
               </Box>
             </Stack>
+            )}
 
             {/* date: today unless changed */}
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2 }}>

@@ -1,0 +1,67 @@
+/**
+ * Levels 3-4 run on the server: the app sends the paragraphs (text only), polls the job,
+ * and turns the answers into ordinary findings with page/line locations.
+ */
+import { locate, type DocText, type Finding, type Level } from '@tadqeeq/core';
+import { api, type StyleResult } from './api';
+
+export interface ServerState {
+  status: 'queued' | 'running' | 'done' | 'error' | 'unavailable';
+  jobId?: string;
+  progress: number;
+  total: number;
+  ahead?: number;
+}
+
+/** Paragraphs of the extracted text (separated by blank lines) with their offsets. */
+export function paragraphs(doc: DocText): { id: number; text: string; start: number }[] {
+  const out: { id: number; text: string; start: number }[] = [];
+  const re = /\n\n/g;
+  let last = 0, m: RegExpExecArray | null;
+  const push = (a: number, b: number) => {
+    const raw = doc.text.slice(a, b);
+    const lead = raw.length - raw.trimStart().length;
+    const text = raw.trim();
+    if (text) out.push({ id: out.length, text, start: a + lead });
+  };
+  while ((m = re.exec(doc.text))) { push(last, m.index); last = m.index + 2; }
+  push(last, doc.text.length);
+  return out;
+}
+
+export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string): Promise<ServerState | undefined> {
+  const want = levels.filter((l) => l > 2);
+  if (!want.length) return undefined;
+  if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
+  try {
+    const h = await api.styleHealth();
+    if (!h.available) return { status: 'unavailable', progress: 0, total: 0 };
+    const paras = paragraphs(doc).map(({ id, text }) => ({ id, text }));
+    const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true });
+    return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total };
+  } catch {
+    return { status: 'unavailable', progress: 0, total: 0 };
+  }
+}
+
+export function toFindings(doc: DocText, results: StyleResult[]): Finding[] {
+  const paras = paragraphs(doc);
+  const out: Finding[] = [];
+  results.forEach((r, i) => {
+    const p = paras[r.paragraph];
+    if (!p) return;
+    const start = p.start + r.start, end = p.start + r.end;
+    const f: Finding = {
+      id: `s${r.level}-${i}`, start, end, problem: doc.text.slice(start, end) || r.problem,
+      suggestions: r.level === 3 && r.suggestion ? [r.suggestion] : [],
+      code: `llm.${r.level === 3 ? 'style' : 'structure'}.${r.kind}`,
+      params: { note: r.note, problem: r.problem },
+      source: 'server', level: r.level,
+      mqm: r.level === 4 ? 'structure/organization' : r.kind === 'register' ? 'style/register' : 'style/awkward',
+      severity: r.level === 4 ? 'neutral' : 'minor',
+    };
+    f.location = locate(doc, start, end);
+    out.push(f);
+  });
+  return out;
+}

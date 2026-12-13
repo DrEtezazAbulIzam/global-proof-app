@@ -17,6 +17,7 @@ import { go, useRoute } from './route';
 import { useUser } from './useUser';
 import { api, currentUser } from './api';
 import type { Selection } from './selection';
+import { startServerLevels, toFindings, type ServerState } from './serverLevels';
 
 export type Status = 'pending' | 'accepted' | 'rejected';
 
@@ -32,6 +33,8 @@ export interface Session {
   reference: string;
   /** what goes into the report, per level (see selection.ts) */
   selection: Selection;
+  /** levels 3-4 job on the server, if asked for */
+  server?: ServerState;
 }
 
 type Stage = 'home' | 'checking' | 'review' | 'report';
@@ -44,11 +47,12 @@ function newReference() {
 }
 
 export default function App() {
-  const { c, f } = useI18n();
+  const { c, f, lang } = useI18n();
   const [stage, setStage] = useState<Stage>('home');
   const [session, setSession] = useState<Session | null>(null);
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string>('');
   const route = useRoute();
   // refresh the profile (name, signature) from the server when online; offline keeps the cached copy
   useEffect(() => { if (currentUser()) api.me().catch(() => {}); }, []);
@@ -56,9 +60,42 @@ export default function App() {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [stage, route.path]);
   const user = useUser();
 
+  // levels 3-4: poll the server job, then add its findings to the session
+  const jobId = session?.server?.jobId;
+  const jobActive = session?.server?.status === 'queued' || session?.server?.status === 'running';
+  useEffect(() => {
+    if (!jobId || !jobActive) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const j = await api.styleJob(jobId);
+        if (stop) return;
+        if (j.status === 'done') {
+          setSession((s) => {
+            if (!s || s.server?.jobId !== jobId) return s;
+            const extra = toFindings(s.doc, j.results);
+            const status = { ...s.status };
+            extra.forEach((x) => { status[x.id] = 'pending'; });
+            return { ...s, findings: [...s.findings, ...extra], status, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
+          });
+          api.deleteStyleJob(jobId).catch(() => {});
+          return;
+        }
+        setSession((s) => (s && s.server?.jobId === jobId
+          ? { ...s, server: { ...s.server, status: j.status === 'error' ? 'error' : j.status, progress: j.progress, total: j.total, ahead: j.ahead } } : s));
+        if (j.status !== 'error') setTimeout(tick, 3000);
+      } catch {
+        if (!stop) setTimeout(tick, 6000); // offline for a moment: keep trying
+      }
+    };
+    tick();
+    return () => { stop = true; };
+  }, [jobId, jobActive]);
+
   async function start(file: File, options: CheckOptions) {
     setError(null);
     setStage('checking');
+    setFileName(file.name);
     setProgress({ stage: 'extract', done: 0, total: 1 });
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -70,7 +107,8 @@ export default function App() {
       const findings = await runCheck(doc, opts, setProgress);
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
-      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {} });
+      const server = await startServerLevels(doc, opts.levels, lang, opts.dialect);
+      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server });
       setStage('review');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -103,7 +141,7 @@ export default function App() {
       {page}
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
-      {stage === 'checking' && progress && <Checking progress={progress} />}
+      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} />}
       {stage === 'review' && session && (
         <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} />
       )}
