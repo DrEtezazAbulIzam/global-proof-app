@@ -39,11 +39,16 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
             <span style={{ color: 'inherit', opacity: 0.75 }}>{before}</span>
             <ErrorMark text={s.slice(a, a + len) || ' '} color={col} />
             <span style={{ opacity: 0.75 }}>{after}</span>
-            {sug !== undefined && (
+            {sug !== undefined && (sug.length > 18 ? (
+              // a long rewording goes on its own line and wraps
+              <Box component="span" sx={{ display: 'block', mt: 0.6 }}>
+                → <Box component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.55), px: 0.6, borderRadius: 1, fontWeight: 700, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{suggestionText(fi.problem, sug, c.app)}</Box>
+              </Box>
+            ) : (
               <Box component="span" sx={{ whiteSpace: 'nowrap', ml: 0.8 }}>
                 → <Box component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.55), px: 0.6, borderRadius: 1, fontWeight: 800 }}>{suggestionText(fi.problem, sug, c.app)}</Box>
               </Box>
-            )}
+            ))}
           </Typography>
         )}
       </ButtonBase>

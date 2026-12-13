@@ -9,6 +9,8 @@ import TuneIcon from '@mui/icons-material/TuneRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import OfflineIcon from '@mui/icons-material/OfflineBoltRounded';
 import CloudIcon from '@mui/icons-material/CloudOutlined';
+import InfoIcon from '@mui/icons-material/InfoOutlined';
+import { go as goTo } from '../route';
 import type { CheckOptions, Dialect, Level } from '@tadqeeq/core';
 import { useI18n } from '../i18n';
 import { BRAND } from '../theme';
@@ -126,6 +128,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
             })}
           </Stack>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, lineHeight: 1.7 }}>{c.app.levelsNote}</Typography>
+          <Button size="small" startIcon={<InfoIcon />} sx={{ mt: 1, px: 0 }} onClick={() => { setOpen(false); goTo('/standards'); }} data-testid="standards-link">{c.std.title}</Button>
           {!online && levels.some((l) => l > 2) && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
 
           <FormControl fullWidth size="small" sx={{ mt: 3 }}>

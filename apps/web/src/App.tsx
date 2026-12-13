@@ -13,6 +13,7 @@ import Auth from './views/Auth';
 import History from './views/History';
 import Account from './views/Account';
 import Support from './views/Support';
+import Standards from './views/Standards';
 import { go, useRoute } from './route';
 import { useUser } from './useUser';
 import { api, currentUser } from './api';
@@ -139,6 +140,7 @@ export default function App() {
     : p === '/reset-password' ? <Auth mode="reset" token={token} onDone={() => go('/')} />
     : p === '/verify-email' ? <Auth mode="verify" token={token} onDone={() => go('/')} />
     : p === '/support' ? <Support />
+    : p === '/standards' ? <Standards />
     // an account is required for everything else: each report belongs to one reviewer
     : !user ? <Auth mode="signin" onDone={() => go(p === '/signin' ? '/' : p)} />
     : p === '/history' ? <History />

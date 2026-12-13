@@ -15,6 +15,7 @@ import { qualityScore, type Level } from '@tadqeeq/core';
 import type { Session } from '../App';
 import FindingCard from '../components/FindingCard';
 import FindingRow from '../components/FindingRow';
+import LevelInfo from '../components/LevelInfo';
 import PdfPage from '../components/PdfPage';
 import Stats, { computeStats } from '../components/Stats';
 import { useI18n } from '../i18n';
@@ -151,7 +152,10 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
       <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 2 }}>
         <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}>{level}</Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, lineHeight: 1.5 }}>{c.level[level].name}</Typography>
+          <Stack direction="row" sx={{ alignItems: 'center' }}>
+            <Typography sx={{ fontWeight: 800, lineHeight: 1.5 }}>{c.level[level].name}</Typography>
+            <LevelInfo level={level} />
+          </Stack>
           <Typography variant="body2" color="text.secondary">
             {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}` : n ? f(c.app.errorsN, { n }) : c.app.noErrorsLevel}
           </Typography>
