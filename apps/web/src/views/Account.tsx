@@ -3,6 +3,8 @@ import { Alert, Button, Card, CardContent, Chip, Container, Divider, Stack, Text
 import PersonIcon from '@mui/icons-material/ManageAccountsRounded';
 import KeyIcon from '@mui/icons-material/KeyRounded';
 import PageHeader from '../components/PageHeader';
+import DrawIcon from '@mui/icons-material/DrawRounded';
+import SignatureEditor from '../components/SignatureEditor';
 import DevicesIcon from '@mui/icons-material/DevicesRounded';
 import { api, type Device } from '../api';
 import { useI18n } from '../i18n';
@@ -39,6 +41,15 @@ export default function Account() {
             <Button variant="contained" onClick={() => api.updateMe({ name, language: lang }).then(() => setMsg({ ok: true, text: '✓' }))
               .catch((e) => setMsg({ ok: false, text: errText(e) }))}>{c.app.save}</Button>
           </Stack>
+        </CardContent>
+      </Card>
+
+      <Card sx={{ mb: 2 }} data-testid="signature-card">
+        <CardContent>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+            <DrawIcon color="primary" /><Typography variant="h6">{c.app.signatureSection}</Typography>
+          </Stack>
+          <SignatureEditor />
         </CardContent>
       </Card>
 

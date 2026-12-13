@@ -3,7 +3,7 @@ import { Box, Button, Stack, Typography } from '@mui/material';
 import { useI18n } from '../i18n';
 
 /** Draw a signature with mouse / finger, or upload an image. Value is a PNG data URL. */
-export default function SignaturePad({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+export default function SignaturePad({ value, onChange, label = true }: { value: string | null; onChange: (v: string | null) => void; label?: boolean }) {
   const { c } = useI18n();
   const cv = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
@@ -31,8 +31,8 @@ export default function SignaturePad({ value, onChange }: { value: string | null
 
   return (
     <Box>
-      <Typography variant="subtitle2" color="text.secondary" gutterBottom>{c.app.signature}</Typography>
-      <Box sx={{ position: 'relative', border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: '#fff', touchAction: 'none' }}>
+      {label && <Typography variant="subtitle2" color="text.secondary" gutterBottom>{c.app.signature}</Typography>}
+      <Box sx={{ position: 'relative', border: 1, borderColor: 'divider', borderRadius: '14px', overflow: 'hidden', bgcolor: '#fff', touchAction: 'none' }}>
         <canvas ref={cv} width={600} height={200} style={{ width: '100%', height: 130, display: 'block', cursor: 'crosshair' }}
           onPointerDown={(e) => {
             drawing.current = true;
@@ -62,7 +62,18 @@ export default function SignaturePad({ value, onChange }: { value: string | null
           const f = e.target.files?.[0];
           if (!f) return;
           const rd = new FileReader();
-          rd.onload = () => onChange(String(rd.result));
+          // uploaded photos are shrunk to the pad size so the account stores a small PNG
+          rd.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+              const k = Math.min(1, 600 / img.width, 200 / img.height);
+              const cvs = document.createElement('canvas');
+              cvs.width = Math.max(1, Math.round(img.width * k)); cvs.height = Math.max(1, Math.round(img.height * k));
+              cvs.getContext('2d')!.drawImage(img, 0, 0, cvs.width, cvs.height);
+              onChange(cvs.toDataURL('image/png'));
+            };
+            img.src = String(rd.result);
+          };
           rd.readAsDataURL(f);
         }} />
       </Stack>

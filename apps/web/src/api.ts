@@ -9,6 +9,8 @@ export const API = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api
 
 export interface User {
   id: number; email: string; name: string; role: 'user' | 'admin'; language: string; email_verified: boolean;
+  /** e-signature (data URL), set once in the account; cached with the session for offline use */
+  signature?: string | null;
 }
 export interface Device { id: number; name: string; platform: string; created_at: string; last_seen: string; current: boolean }
 export interface ReportRecord {
@@ -103,7 +105,7 @@ export const api = {
     if (tokens) setTokens({ ...tokens, user: u });
     return u;
   },
-  async updateMe(body: { name?: string; language?: string }) {
+  async updateMe(body: { name?: string; language?: string; signature?: string }) {
     const u = await call<User>('/me', { method: 'PATCH', body: JSON.stringify(body) });
     if (tokens) setTokens({ ...tokens, user: u });
     return u;

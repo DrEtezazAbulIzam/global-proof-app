@@ -1,0 +1,68 @@
+/**
+ * Which findings go into the report, per level.
+ *  - auto:   "N of the M errors of this level", spread over the whole file (core sampleFindings)
+ *  - manual: exactly the findings the reviewer ticked
+ * Findings marked "not an error" (status 'rejected') never count.
+ */
+import { sampleFindings, type Finding, type Level, type LevelSample } from '@tadqeeq/core';
+import type { Session } from './App';
+
+export interface LevelSelection { mode: 'auto' | 'manual'; count: number; picked: string[] }
+export type Selection = Partial<Record<Level, LevelSelection>>;
+
+export const DEFAULT_COUNT = 5;
+
+/** Findings of a level that can go into the report, with the reviewer's edits applied, in reading order. */
+export function pool(session: Session, level: Level): Finding[] {
+  return session.findings
+    .filter((f) => f.level === level && session.status[f.id] !== 'rejected')
+    .map((f) => (session.edits[f.id] !== undefined ? { ...f, suggestions: [session.edits[f.id]] } : f))
+    .sort((a, b) => a.start - b.start);
+}
+
+export function levelSel(session: Session, level: Level): LevelSelection {
+  return session.selection[level] ?? { mode: 'auto', count: DEFAULT_COUNT, picked: [] };
+}
+
+/** The findings of this level that will appear in the report. */
+export function chosen(session: Session, level: Level): Finding[] {
+  const p = pool(session, level);
+  const sel = levelSel(session, level);
+  if (sel.mode === 'manual') {
+    const set = new Set(sel.picked);
+    return p.filter((f) => set.has(f.id));
+  }
+  const want = Math.min(sel.count, p.length);
+  return sampleFindings(p, { [level]: want }, session.doc.text.length, 1)[0]?.shown ?? [];
+}
+
+export function chosenIds(session: Session, level: Level): Set<string> {
+  return new Set(chosen(session, level).map((f) => f.id));
+}
+
+/** Levels that were checked, for the report and the results list. */
+export function checkedLevels(session: Session): Level[] {
+  return ([1, 2, 3, 4] as Level[]).filter((l) => session.options.levels.includes(l) || session.findings.some((f) => f.level === l));
+}
+
+export function reportSamples(session: Session): LevelSample[] {
+  return checkedLevels(session).map((level) => ({ level, total: pool(session, level).length, shown: chosen(session, level) }));
+}
+
+/** Tick/untick one finding: switches the level to manual, starting from what was already chosen. */
+export function toggleFinding(session: Session, level: Level, id: string): Selection {
+  const sel = levelSel(session, level);
+  const current = sel.mode === 'manual' ? new Set(sel.picked) : chosenIds(session, level);
+  if (current.has(id)) current.delete(id); else current.add(id);
+  return { ...session.selection, [level]: { mode: 'manual', count: sel.count, picked: [...current] } };
+}
+
+export function setAuto(session: Session, level: Level, count: number): Selection {
+  const max = pool(session, level).length;
+  return { ...session.selection, [level]: { mode: 'auto', count: Math.max(0, Math.min(count, max)), picked: [] } };
+}
+
+export function selectAll(session: Session, level: Level, all: boolean): Selection {
+  const sel = levelSel(session, level);
+  return { ...session.selection, [level]: { mode: 'manual', count: sel.count, picked: all ? pool(session, level).map((f) => f.id) : [] } };
+}

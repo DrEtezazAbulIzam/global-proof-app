@@ -1,7 +1,8 @@
 import { forwardRef, useState } from 'react';
-import { Box, Button, Card, CardContent, Chip, IconButton, Menu, MenuItem, Stack, TextField, Typography, alpha } from '@mui/material';
+import { Box, Button, Card, CardContent, IconButton, Menu, MenuItem, Stack, TextField, Typography, alpha } from '@mui/material';
 import MoreIcon from '@mui/icons-material/MoreHorizRounded';
 import BookIcon from '@mui/icons-material/MenuBookRounded';
+import PageIcon from '@mui/icons-material/ArticleOutlined';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import EditIcon from '@mui/icons-material/EditOutlined';
@@ -10,18 +11,20 @@ import type { Finding } from '@tadqeeq/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import { SEV_COLOR } from './Stats';
-import type { Status } from '../App';
 
 interface Props {
   finding: Finding;
-  status: Status;
+  inReport: boolean;
+  dismissed: boolean;
   edit?: string;
-  selected: boolean;
-  onSelect: () => void;
-  onStatus: (s: Status) => void;
+  selected?: boolean;
+  onSelect?: () => void;
+  onToggleReport: () => void;
+  onDismiss: (dismissed: boolean) => void;
   onEdit: (text: string) => void;
   onIgnoreAll: () => void;
   onAddWord?: () => void;
+  onShowPage?: () => void;
 }
 
 /** The sentence with the error highlighted (English text, always left-to-right). */
@@ -44,7 +47,7 @@ export function SentenceWithError({ finding }: { finding: Finding }) {
 }
 
 const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
-  { finding: fi, status, edit, selected, onSelect, onStatus, onEdit, onIgnoreAll, onAddWord }, ref) {
+  { finding: fi, inReport, dismissed, edit, selected, onSelect, onToggleReport, onDismiss, onEdit, onIgnoreAll, onAddWord, onShowPage }, ref) {
   const { c, f, msg } = useI18n();
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState<HTMLElement | null>(null);
@@ -54,20 +57,19 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
   return (
     <Card ref={ref} onClick={onSelect} data-testid="finding"
       sx={{
-        cursor: 'pointer', overflow: 'hidden',
-        opacity: status === 'rejected' ? 0.6 : 1,
+        cursor: onSelect ? 'pointer' : 'default', overflow: 'hidden',
+        opacity: dismissed ? 0.55 : 1,
         borderColor: selected ? col : undefined,
-        boxShadow: selected ? `0 0 0 3px ${alpha(col, 0.22)}, 0 18px 40px -22px ${alpha(col, 0.6)}` : undefined,
-        transition: 'box-shadow .25s ease, opacity .25s ease, transform .25s ease, border-color .25s',
-        '@media (hover:hover)': { '&:hover': { transform: 'translateY(-2px)' } },
+        boxShadow: selected ? `0 0 0 3px ${alpha(col, 0.22)}` : 'none',
+        transition: 'box-shadow .25s ease, opacity .25s ease, border-color .25s',
         '&::before': { content: '""', position: 'absolute', insetBlock: 0, insetInlineStart: 0, width: 5, bgcolor: col },
       }}>
-      <CardContent sx={{ p: { xs: '18px 20px 16px', sm: '20px 24px 18px' }, '&:last-child': { pb: { xs: 2, sm: 2.25 } } }}>
-        {/* type + where */}
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-          <Box sx={{ px: 1.4, py: 0.4, borderRadius: 99, bgcolor: alpha(col, 0.12), color: col, fontWeight: 800, fontSize: 13.5 }}>
+      <CardContent sx={{ p: { xs: '16px 18px 14px', sm: '18px 22px 16px' }, '&:last-child': { pb: { xs: 1.75, sm: 2 } } }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.2 }}>
+          <Box sx={{ px: 1.3, py: 0.3, borderRadius: 99, bgcolor: alpha(col, 0.12), color: col, fontWeight: 800, fontSize: 13 }}>
             {c.mqm[fi.mqm as keyof typeof c.mqm] ?? fi.mqm}
           </Box>
+          <Typography variant="caption" sx={{ color: SEV_COLOR[fi.severity], fontWeight: 700 }}>{c.severity[fi.severity].name}</Typography>
           <Box sx={{ flex: 1 }} />
           {fi.location && (
             <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
@@ -76,16 +78,16 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
           )}
         </Stack>
 
-        <Typography sx={{ fontWeight: 700, fontSize: 15.5, lineHeight: 1.7, mb: 1.5 }}>{msg(fi.code, fi.params)}</Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: 15, lineHeight: 1.7, mb: 1.2 }}>{msg(fi.code, fi.params)}</Typography>
 
-        <Box sx={{ p: 1.6, borderRadius: 2.5, bgcolor: (t) => t.palette.mode === 'dark' ? alpha('#fff', 0.04) : alpha(BRAND.violetSoft, 0.7) }}>
+        <Box sx={{ p: 1.5, borderRadius: '14px', bgcolor: (t) => t.palette.mode === 'dark' ? alpha('#fff', 0.04) : alpha(BRAND.violetSoft, 0.7) }}>
           <SentenceWithError finding={fi} />
         </Box>
 
         {suggestion !== undefined && !editing && (
-          <Stack direction="row" spacing={1} sx={{ mt: 1.5, alignItems: 'center' }}>
+          <Stack direction="row" spacing={1} sx={{ mt: 1.2, alignItems: 'center' }}>
             <Typography variant="caption" color="text.secondary">{c.report.suggestion}</Typography>
-            <Box dir="ltr" sx={{ px: 1.4, py: 0.5, borderRadius: 2, bgcolor: alpha(BRAND.lime, 0.55), color: BRAND.ink, fontWeight: 800, fontSize: 15 }}>
+            <Box dir="ltr" sx={{ px: 1.3, py: 0.4, borderRadius: 2, bgcolor: alpha(BRAND.lime, 0.55), color: BRAND.ink, fontWeight: 800, fontSize: 14.5 }}>
               {suggestion === '' ? c.app.remove : suggestion}
             </Box>
           </Stack>
@@ -94,37 +96,41 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 1.5 }} onClick={(e) => e.stopPropagation()}>
             <TextField size="small" fullWidth value={text} onChange={(e) => setText(e.target.value)} slotProps={{ htmlInput: { dir: 'ltr' } }} autoFocus />
             <Stack direction="row" spacing={1}>
-              <Button variant="contained" onClick={() => { onEdit(text); onStatus('accepted'); setEditing(false); }}>{c.app.save}</Button>
+              <Button variant="contained" onClick={() => { onEdit(text); setEditing(false); }}>{c.app.save}</Button>
               <Button onClick={() => setEditing(false)}>{c.app.cancel}</Button>
             </Stack>
           </Stack>
         )}
 
-        <Stack direction="row" spacing={1} sx={{ mt: 2, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
-          {status === 'pending' ? (
-            <>
-              <Button size="small" variant="contained" startIcon={<CheckIcon />} onClick={() => onStatus('accepted')} data-testid="accept">{c.app.accept}</Button>
-              <Button size="small" variant="outlined" color="inherit" startIcon={<CloseIcon />} onClick={() => onStatus('rejected')}
-                sx={{ borderColor: 'divider' }}>{c.app.reject}</Button>
-            </>
+        <Stack direction="row" spacing={1} sx={{ mt: 1.6, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
+          {dismissed ? (
+            <Button size="small" startIcon={<UndoIcon />} onClick={() => onDismiss(false)}>{c.app.restore}</Button>
           ) : (
-            <>
-              <Chip size="small" color={status === 'accepted' ? 'primary' : 'default'}
-                icon={status === 'accepted' ? <CheckIcon /> : <CloseIcon />}
-                label={status === 'accepted' ? c.app.accepted : c.app.rejected} />
-              <Button size="small" startIcon={<UndoIcon />} onClick={() => onStatus('pending')}>{c.app.undo}</Button>
-            </>
+            <Box component="button" type="button" onClick={onToggleReport} data-testid="in-report" aria-pressed={inReport}
+              sx={(t) => ({
+                display: 'inline-flex', alignItems: 'center', gap: 0.8, font: 'inherit', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                px: 1.6, py: 0.8, borderRadius: 99, border: 1.5,
+                borderColor: inReport ? t.palette.primary.main : t.palette.divider,
+                bgcolor: inReport ? t.palette.primary.main : 'transparent',
+                color: inReport ? t.palette.primary.contrastText : t.palette.text.primary,
+                transition: 'all .2s',
+              })}>
+              {inReport ? <CheckIcon sx={{ fontSize: 18 }} /> : <Box sx={{ width: 16, height: 16, borderRadius: 1, border: 2, borderColor: 'text.secondary' }} />}
+              {c.app.inReport}
+            </Box>
           )}
           <Box sx={{ flex: 1 }} />
-          <Typography variant="caption" sx={{ color: SEV_COLOR[fi.severity], fontWeight: 700, display: { xs: 'none', sm: 'block' } }}>
-            {c.severity[fi.severity].name}
-          </Typography>
+          {onShowPage && (
+            <IconButton size="small" aria-label={c.app.showOnPage} onClick={onShowPage}><PageIcon fontSize="small" /></IconButton>
+          )}
           <IconButton size="small" aria-label={c.app.more} onClick={(e) => setMore(e.currentTarget)}><MoreIcon /></IconButton>
           <Menu anchorEl={more} open={!!more} onClose={() => setMore(null)} onClick={(e) => e.stopPropagation()}>
             <MenuItem disabled sx={{ opacity: '1 !important', fontSize: 13 }}>
               {fi.level}. {c.level[fi.level].name} · {c.severity[fi.severity].name}
             </MenuItem>
+            {!dismissed && <MenuItem onClick={() => { setMore(null); onDismiss(true); }}><CloseIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.notError}</MenuItem>}
             <MenuItem onClick={() => { setMore(null); setEditing(true); }}><EditIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.edit}</MenuItem>
+            {onShowPage && <MenuItem onClick={() => { setMore(null); onShowPage(); }}><PageIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.showOnPage}</MenuItem>}
             <MenuItem onClick={() => { setMore(null); onIgnoreAll(); }}><CloseIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.ignoreAll}</MenuItem>
             {onAddWord && <MenuItem onClick={() => { setMore(null); onAddWord(); }}><BookIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.addToDictionary}</MenuItem>}
           </Menu>

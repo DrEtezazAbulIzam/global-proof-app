@@ -22,8 +22,10 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
   const lints = await linter.lint(text);
   return lints.map((l) => {
     const { start, end } = l.span();
-    const suggestions = l.suggestions().map((s) => s.get_replacement_text()).slice(0, 3);
     const problem = text.slice(start, end);
+    let suggestions = l.suggestions().map((s) => s.get_replacement_text()).slice(0, 3);
+    // a doubled full stop ("organ..") is a typo for one, not an ellipsis
+    if (/^\.\.$/.test(problem)) suggestions = ['.'];
     const c = classifyHarper(l.lint_kind(), problem, suggestions[0]);
     return {
       start, end, problem, suggestions,

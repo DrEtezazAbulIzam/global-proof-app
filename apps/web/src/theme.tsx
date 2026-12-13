@@ -157,7 +157,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
         },
         MuiAlert: { styleOverrides: { root: { borderRadius: 14, alignItems: 'center' } } },
         MuiMenu: { styleOverrides: { paper: { borderRadius: 14, border: `1px solid ${alpha(BRAND.violetMid, 0.15)}`, minWidth: 180 } } },
-        MuiDialog: { styleOverrides: { paper: { borderRadius: 20, margin: 16, width: 'calc(100% - 32px)' } } },
+        MuiDialog: { styleOverrides: { paper: { borderRadius: 20, margin: 16, width: 'calc(100% - 32px)', '&.MuiDialog-paperFullScreen': { margin: 0, width: '100%', borderRadius: 0 } } } },
         MuiContainer: { styleOverrides: { root: { paddingLeft: 16, paddingRight: 16, '@media (min-width:600px)': { paddingLeft: 24, paddingRight: 24 } } } },
       },
     });

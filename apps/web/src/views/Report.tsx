@@ -1,82 +1,72 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  Box, Button, Card, CardContent, Container, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography,
+  Alert, Avatar, Box, Button, Card, CardContent, Collapse, Container, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, Stack, TextField, Typography, alpha, useMediaQuery, useTheme,
 } from '@mui/material';
-import PrintIcon from '@mui/icons-material/PrintRounded';
+import PrintIcon from '@mui/icons-material/TaskAltRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
-import QRCode from 'qrcode';
-import { Alert, Dialog, DialogActions, DialogContent, DialogTitle, Tab, Tabs, alpha, useMediaQuery, useTheme } from '@mui/material';
 import DrawIcon from '@mui/icons-material/DrawRounded';
-import { BRAND } from '../theme';
+import EventIcon from '@mui/icons-material/EventRounded';
+import TuneIcon from '@mui/icons-material/TuneRounded';
+import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
+import QRCode from 'qrcode';
+import { qualityScore, type Finding } from '@tadqeeq/core';
 import { api, sha256Hex } from '../api';
 import { useUser } from '../useUser';
 import { useErrorText } from './Auth';
-import { qualityScore, sampleFindings, type Finding, type Level } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
-import SignaturePad from '../components/SignaturePad';
 import ReportDocument from '../components/ReportDocument';
+import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
+import { reportSamples } from '../selection';
+import { BRAND } from '../theme';
 
 export const VERIFY_BASE = 'https://tadqeeq.elcdt.com/verify/';
+const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 
+/** Preview of the report; "Approve and export" registers it (QR) and opens print / save as PDF. */
 export default function Report({ session, onBack }: { session: Session; onBack: () => void }) {
-  const { c, dir } = useI18n();
-  const [counts, setCounts] = useState<Record<number, number>>(() => load('counts', { 1: 5, 2: 3, 3: 0, 4: 0 }));
-  const [reviewer, setReviewer] = useState<string>(() => load('reviewer', ''));
-  const [signature, setSignature] = useState<string | null>(() => load('signature', null));
-  const [dateMode, setDateMode] = useState<'auto' | 'manual'>('auto');
-  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [threshold, setThreshold] = useState<number>(() => load('threshold', 25));
-  const [qr, setQr] = useState<string>('');
-  const user = useUser();
-  const errText = useErrorText();
+  const { c, dir, lang } = useI18n();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
-  const [tab, setTab] = useState<'settings' | 'preview'>('settings');
+  const user = useUser();
+  const errText = useErrorText();
+  const reviewer = user?.name || user?.email || '';
+  const signature = user?.signature ?? null;
+  const [manualDate, setManualDate] = useState<string | null>(null);
+  const [threshold, setThreshold] = useState<number>(() => load('threshold', 25));
+  const [advanced, setAdvanced] = useState(false);
+  const [editDate, setEditDate] = useState(false);
+  const [signOpen, setSignOpen] = useState(false);
   const [askSign, setAskSign] = useState(false);
-  const sigBox = useRef<HTMLDivElement>(null);
+  const [qr, setQr] = useState('');
   const [reg, setReg] = useState<{ state: 'none' | 'busy' | 'done' | 'error'; text?: string }>({ state: 'none' });
-  useEffect(() => { if (user?.name && !reviewer) setReviewer(user.name); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { save('counts', counts); }, [counts]);
-  useEffect(() => { save('reviewer', reviewer); }, [reviewer]);
-  useEffect(() => { save('signature', signature); }, [signature]);
   useEffect(() => { save('threshold', threshold); }, [threshold]);
   useEffect(() => {
     QRCode.toDataURL(VERIFY_BASE + session.reference, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } })
       .then(setQr).catch(() => setQr(''));
   }, [session.reference]);
 
-  // rejected findings are not part of the report; edited suggestions replace the engine's
-  const included: Finding[] = useMemo(() => session.findings
-    .filter((f) => session.status[f.id] !== 'rejected')
-    .map((f) => (session.edits[f.id] !== undefined ? { ...f, suggestions: [session.edits[f.id]] } : f)),
-  [session]);
-  const levels = [...new Set(included.map((f) => f.level))].sort() as Level[];
-  const samples = useMemo(() => sampleFindings(included, counts, session.doc.text.length, 1),
-    [included, counts, session.doc.text.length]);
+  // everything not marked "not an error" counts for the score
+  const included: Finding[] = useMemo(() => session.findings.filter((x) => session.status[x.id] !== 'rejected'), [session]);
+  const samples = useMemo(() => reportSamples(session), [session]);
   const score = useMemo(() => qualityScore(included, session.doc.words, { passThreshold: threshold }), [included, session.doc.words, threshold]);
-  const date = dateMode === 'auto' ? new Date() : new Date(manualDate + 'T12:00:00');
-
-  const Back = dir === 'rtl' ? ArrowForwardIcon : ArrowBackIcon;
+  const date = manualDate ? new Date(manualDate + 'T12:00:00') : new Date();
   const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  const Back = dir === 'rtl' ? ArrowForwardIcon : ArrowBackIcon;
 
-  // on a phone the report preview is a separate tab; printing needs it on screen
-  const doPrint = () => {
-    if (!wide && tab !== 'preview') { setTab('preview'); setTimeout(() => window.print(), 500); } else window.print();
-  };
-
-  function onPrintClick() {
+  function onApprove() {
     if (!signature) { setAskSign(true); return; }
-    registerAndPrint();
+    approve();
   }
 
-  async function registerAndPrint() {
-    if (!user) { doPrint(); return; }
+  async function approve() {
     setReg({ state: 'busy' });
     try {
       const counts: Record<string, Record<string, number>> = {};
@@ -91,101 +81,107 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
       });
       setReg({ state: 'done' });
-      setTimeout(doPrint, 300); // let the QR code render first
+      setTimeout(() => window.print(), 400); // let the QR code render first
     } catch (e) {
       setReg({ state: 'error', text: errText(e) });
     }
   }
 
+  const approveButton = (
+    <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={onApprove}
+      disabled={reg.state === 'busy'} data-testid="print">
+      {reg.state === 'busy' ? c.acct.registering : c.app.approveExport}
+    </Button>
+  );
+
   return (
-    <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 } }}>
-      {!wide && (
-        <Tabs value={tab} onChange={(_, v) => { setTab(v); window.scrollTo({ top: 0 }); }} variant="fullWidth" className="no-print"
-          sx={{ mb: 2.5, minHeight: 46, p: 0.5, borderRadius: 99, bgcolor: alpha(BRAND.violetMid, 0.08),
-            '& .MuiTabs-indicator': { height: '100%', borderRadius: 99, bgcolor: 'background.paper', boxShadow: '0 4px 14px -6px rgba(49,27,66,.35)', zIndex: 0 },
-            '& .MuiTab-root': { zIndex: 1, minHeight: 38, fontWeight: 800, fontSize: 15, textTransform: 'none', borderRadius: 99 } }}>
-          <Tab value="settings" label={`1. ${c.app.settingsTab}`} />
-          <Tab value="preview" label={`2. ${c.app.previewTab}`} data-testid="preview-tab" />
-        </Tabs>
-      )}
-      <Stack sx={{ alignItems: "flex-start" }} direction={{ xs: 'column', lg: 'row' }} spacing={{ xs: 3, lg: 4 }}>
-        {/* settings */}
-        <Card className="no-print tq-accent" sx={{ display: !wide && tab !== 'settings' ? 'none' : undefined, width: { xs: '100%', lg: 400 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 }, maxHeight: { lg: 'calc(100vh - 104px)' }, overflowY: { lg: 'auto' } }}>
+    <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 }, pb: { xs: 14, lg: 4 } }}>
+      <Stack sx={{ alignItems: 'flex-start' }} direction={{ xs: 'column', lg: 'row' }} spacing={{ xs: 3, lg: 4 }}>
+        <Card className="no-print tq-accent" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
           <CardContent>
-            <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1.5, ml: -1 }}>{c.app.back}</Button>
-            <Typography variant="h6" sx={{ mb: 3 }}>{c.report.title}</Typography>
+            <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1, ml: -1 }}>{c.app.backToResults}</Button>
+            <Typography variant="h6" sx={{ mb: 2.5 }}>{c.app.reportPreview}</Typography>
 
-            <Group title={c.app.countPerLevel}>
-            <Stack spacing={1.8}>
-              {([1, 2, 3, 4] as Level[]).filter((l) => levels.includes(l) || l <= 2).map((l) => {
-                const total = included.filter((f) => f.level === l).length;
-                return (
-                  <Stack sx={{ alignItems: "center" }} key={l} direction="row" spacing={1}>
-                    <Typography sx={{ flex: 1, lineHeight: 1.6 }} variant="body2"><b>{l}.</b> {c.level[l].name} <Typography component="span" variant="caption" color="text.secondary">({total})</Typography></Typography>
-                    <TextField type="number" size="small" sx={{ width: 90 }} value={counts[l] ?? 0}
-                      slotProps={{ htmlInput: { min: 0, max: total, 'data-testid': `count-${l}` } }}
-                      onChange={(e) => setCounts({ ...counts, [l]: Math.max(0, Math.min(total, Number(e.target.value) || 0)) })} />
-                  </Stack>
-                );
-              })}
+            {/* reviewer + signature come from the account */}
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+              <Avatar sx={{ bgcolor: BRAND.lime, color: BRAND.ink, fontWeight: 800 }}>{reviewer.charAt(0).toUpperCase()}</Avatar>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="caption" color="text.secondary">{c.app.reviewerLabel}</Typography>
+                <Typography sx={{ fontWeight: 800 }} noWrap data-testid="reviewer">{reviewer}</Typography>
+              </Box>
             </Stack>
-            </Group>
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2, p: 1.5, borderRadius: '14px', border: 1, borderColor: 'divider' }}>
+              <Box sx={{ width: 110, height: 44, display: 'grid', placeItems: 'center', bgcolor: '#fff', borderRadius: 2, flexShrink: 0 }}>
+                {signature ? <Box component="img" src={signature} alt="" sx={{ maxWidth: 104, maxHeight: 40 }} />
+                  : <DrawIcon sx={{ color: '#B0AACB' }} />}
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>{signature ? c.app.signatureSection : c.app.noSignature}</Typography>
+                <Button size="small" onClick={() => setSignOpen(true)} sx={{ px: 0, minHeight: 0 }} data-testid="edit-signature">
+                  {signature ? c.app.changeSignature : c.app.addSignature}
+                </Button>
+              </Box>
+            </Stack>
 
-            <Group title={c.report.reviewer}>
-            <TextField label={c.app.reviewerName} fullWidth size="small" value={reviewer}
-              onChange={(e) => setReviewer(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'reviewer' } }} />
-            <Box ref={sigBox} sx={{ mt: 2.5 }}><SignaturePad value={signature} onChange={setSignature} /></Box>
-            </Group>
+            {/* date: today unless changed */}
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2 }}>
+              <EventIcon color="primary" />
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="caption" color="text.secondary">{c.report.date}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{dateText}{!manualDate && ` · ${c.app.today}`}</Typography>
+              </Box>
+              <Button size="small" onClick={() => setEditDate((v) => !v)}>{c.app.change}</Button>
+            </Stack>
+            <Collapse in={editDate}>
+              <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
+                <TextField type="date" size="small" fullWidth value={manualDate ?? ymd} onChange={(e) => setManualDate(e.target.value || null)} />
+                {manualDate && <Button onClick={() => { setManualDate(null); setEditDate(false); }}>{c.app.today}</Button>}
+              </Stack>
+            </Collapse>
 
-            <Group title={c.app.dateMode}>
-            <RadioGroup value={dateMode} onChange={(e) => setDateMode(e.target.value as 'auto' | 'manual')}>
-              <FormControlLabel value="auto" control={<Radio size="small" />} label={c.app.dateAuto} />
-              <FormControlLabel value="manual" control={<Radio size="small" />} label={c.app.dateManual} />
-            </RadioGroup>
-            {dateMode === 'manual' && (
-              <TextField type="date" size="small" value={manualDate} onChange={(e) => setManualDate(e.target.value)} />
-            )}
+            <Divider sx={{ my: 2.5 }} />
+            <Button fullWidth color="inherit" startIcon={<TuneIcon />} onClick={() => setAdvanced((v) => !v)}
+              endIcon={<ExpandIcon sx={{ transform: advanced ? 'rotate(180deg)' : 'none', transition: 'transform .3s' }} />}
+              sx={{ justifyContent: 'space-between', '& .MuiButton-endIcon': { marginInlineStart: 'auto' } }}>
+              {c.app.advanced}
+            </Button>
+            <Collapse in={advanced}>
+              <TextField type="number" label={c.app.passThreshold} fullWidth size="small" sx={{ mt: 2 }} value={threshold}
+                onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{c.app.excluded}</Typography>
+            </Collapse>
 
-            </Group>
-
-            <Group title={c.report.threshold}>
-            <TextField type="number" label={c.app.passThreshold} fullWidth size="small" value={threshold}
-              onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{c.app.excluded}</Typography>
-            </Group>
             {reg.state === 'done' && <Alert severity="success" sx={{ mt: 2 }}>{c.acct.registered}</Alert>}
             {reg.state === 'error' && <Alert severity="error" sx={{ mt: 2 }}>{reg.text}</Alert>}
-            <Stack spacing={1.2} sx={{ mt: 3 }}>
-              <Button variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={onPrintClick}
-                disabled={reg.state === 'busy'} data-testid="print">
-                {reg.state === 'busy' ? c.acct.registering : c.acct.registerAndPrint}
-              </Button>
-              {!wide && <Button variant="contained" size="large" onClick={() => { setTab('preview'); window.scrollTo({ top: 0 }); }}>{c.app.previewTab}</Button>}
+            <Stack spacing={1.2} sx={{ mt: 2.5 }}>
+              {wide && approveButton}
               <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportMarked}</Button>
             </Stack>
           </CardContent>
         </Card>
 
         {/* the report itself (this is what gets printed) */}
-        <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%', display: !wide && tab !== 'preview' ? 'none' : undefined }}>
+        <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%' }}>
           <ReportDocument session={session} samples={samples} score={score} reviewer={reviewer}
             signature={signature} date={date} qr={reg.state === 'done' ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />
         </Box>
       </Stack>
 
-      {!wide && tab === 'preview' && (
+      {!wide && (
         <Box className="no-print" sx={{
           position: 'fixed', insetInline: 0, bottom: 0, zIndex: 10, px: 2, pt: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))',
           bgcolor: (t) => alpha(t.palette.background.paper, 0.92), backdropFilter: 'blur(12px)',
           borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 30px -18px rgba(49,27,66,.45)',
         }}>
-          <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={onPrintClick}
-            disabled={reg.state === 'busy'}>
-            {reg.state === 'busy' ? c.acct.registering : c.acct.registerAndPrint}
-          </Button>
+          {approveButton}
         </Box>
       )}
-      {!wide && tab === 'preview' && <Box sx={{ height: 90 }} />}
+
+      {/* signature: set once, saved in the account */}
+      <Dialog open={signOpen} onClose={() => setSignOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 800 }}>{c.app.signatureSection}</DialogTitle>
+        <DialogContent><SignatureEditor onSaved={() => setTimeout(() => setSignOpen(false), 500)} /></DialogContent>
+      </Dialog>
 
       <Dialog open={askSign} onClose={() => setAskSign(false)} maxWidth="xs">
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.2, fontWeight: 800 }}>
@@ -193,22 +189,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         </DialogTitle>
         <DialogContent><Typography color="text.secondary">{c.app.noSignatureText}</Typography></DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
-          <Button color="inherit" onClick={() => { setAskSign(false); registerAndPrint(); }}>{c.app.printAnyway}</Button>
-          <Button variant="contained" onClick={() => {
-            setAskSign(false); setTab('settings');
-            setTimeout(() => sigBox.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
-          }}>{c.app.signNow}</Button>
+          <Button color="inherit" onClick={() => { setAskSign(false); approve(); }}>{c.app.printAnyway}</Button>
+          <Button variant="contained" onClick={() => { setAskSign(false); setSignOpen(true); }}>{c.app.signNow}</Button>
         </DialogActions>
       </Dialog>
     </Container>
-  );
-}
-
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Box sx={{ pb: 3, mb: 3, borderBottom: 1, borderColor: 'divider' }}>
-      <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.8 }}>{title}</Typography>
-      {children}
-    </Box>
   );
 }

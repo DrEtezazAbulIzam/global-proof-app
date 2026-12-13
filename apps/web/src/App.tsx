@@ -15,6 +15,8 @@ import Account from './views/Account';
 import Support from './views/Support';
 import { go, useRoute } from './route';
 import { useUser } from './useUser';
+import { api, currentUser } from './api';
+import type { Selection } from './selection';
 
 export type Status = 'pending' | 'accepted' | 'rejected';
 
@@ -28,6 +30,8 @@ export interface Session {
   edits: Record<string, string>;
   options: CheckOptions;
   reference: string;
+  /** what goes into the report, per level (see selection.ts) */
+  selection: Selection;
 }
 
 type Stage = 'home' | 'checking' | 'review' | 'report';
@@ -46,6 +50,8 @@ export default function App() {
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const route = useRoute();
+  // refresh the profile (name, signature) from the server when online; offline keeps the cached copy
+  useEffect(() => { if (currentUser()) api.me().catch(() => {}); }, []);
   // every new screen starts at the top
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [stage, route.path]);
   const user = useUser();
@@ -64,7 +70,7 @@ export default function App() {
       const findings = await runCheck(doc, opts, setProgress);
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
-      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference() });
+      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {} });
       setStage('review');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

@@ -3,6 +3,7 @@ import type { Finding, Level, Severity } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
+import { checkedLevels, chosenIds } from '../selection';
 
 export const SEV_ORDER: Severity[] = ['critical', 'major', 'minor', 'neutral'];
 export const SEV_COLOR: Record<Severity, string> = { critical: '#C62828', major: '#F76B15', minor: '#703E98', neutral: '#A99BB6' };
@@ -30,6 +31,8 @@ export function computeStats(session: Session, only?: Finding[]): DocStats {
   const byPage = Array.from({ length: session.doc.pages }, () => 0);
   fs.forEach((f) => { if (f.location) byPage[f.location.page - 1]++; });
   const st = Object.values(session.status);
+  const inReport = checkedLevels(session).reduce((n, l) => n + chosenIds(session, l).size, 0);
+  const rejected = st.filter((s) => s === 'rejected').length;
   return {
     total: fs.length,
     per1000: session.doc.words ? Math.round((fs.length / session.doc.words) * 10000) / 10 : 0,
@@ -37,9 +40,9 @@ export function computeStats(session: Session, only?: Finding[]): DocStats {
     bySeverity: SEV_ORDER.map((sev) => ({ sev, n: sv.get(sev) ?? 0 })),
     byType: [...ty.entries()].map(([mqm, n]) => ({ mqm, n })).sort((a, b) => b.n - a.n),
     byPage,
-    accepted: st.filter((s) => s === 'accepted').length,
-    rejected: st.filter((s) => s === 'rejected').length,
-    pending: st.filter((s) => s === 'pending').length,
+    accepted: inReport,
+    rejected,
+    pending: Math.max(0, st.length - inReport - rejected),
   };
 }
 
@@ -154,9 +157,9 @@ export default function Stats({ session, stats, progress, score }: {
             <Box sx={{ width: `${(stats.rejected / all) * 100}%`, bgcolor: '#C9BED3', transition: 'width .4s' }} />
           </Box>
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 2.5 }}>
-            <Typography sx={{ fontSize: 14 }}><b>{stats.accepted}</b> {c.app.accepted}</Typography>
-            <Typography sx={{ fontSize: 14 }}><b>{stats.rejected}</b> {c.app.rejected}</Typography>
-            <Typography sx={{ fontSize: 14 }}><b>{stats.pending}</b> {c.app.pending}</Typography>
+            <Typography sx={{ fontSize: 14 }}><b>{stats.accepted}</b> {c.app.inReport}</Typography>
+            <Typography sx={{ fontSize: 14 }}><b>{stats.rejected}</b> {c.app.notError}</Typography>
+            <Typography sx={{ fontSize: 14 }}><b>{stats.pending}</b> {c.app.notInReport}</Typography>
           </Stack>
         </Section>
       )}
