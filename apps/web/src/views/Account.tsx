@@ -5,6 +5,8 @@ import KeyIcon from '@mui/icons-material/KeyRounded';
 import PageHeader from '../components/PageHeader';
 import DrawIcon from '@mui/icons-material/DrawRounded';
 import SignatureEditor from '../components/SignatureEditor';
+import ScoringEditor from '../components/ScoringEditor';
+import ScoreIcon from '@mui/icons-material/CalculateOutlined';
 import DevicesIcon from '@mui/icons-material/DevicesRounded';
 import { api, type Device } from '../api';
 import { useI18n } from '../i18n';
@@ -50,6 +52,15 @@ export default function Account() {
             <DrawIcon color="primary" /><Typography variant="h6">{c.app.signatureSection}</Typography>
           </Stack>
           <SignatureEditor />
+        </CardContent>
+      </Card>
+
+      <Card sx={{ mb: 2 }} data-testid="scoring-card">
+        <CardContent>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+            <ScoreIcon color="primary" /><Typography variant="h6">{c.app.scoringTitle}</Typography>
+          </Stack>
+          <ScoringEditor />
         </CardContent>
       </Card>
 

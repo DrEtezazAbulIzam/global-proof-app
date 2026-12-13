@@ -5,10 +5,12 @@ import PageHeader from '../components/PageHeader';
 import { LevelExplain } from '../components/LevelInfo';
 import { SEV_COLOR } from '../components/Stats';
 import { useI18n } from '../i18n';
+import { useScoring } from '../scoring';
 
 /** The standards behind the levels, the severity scale and the quality score, in plain words. */
 export default function Standards() {
-  const { c } = useI18n();
+  const { c, f } = useI18n();
+  const { scoring } = useScoring();
   return (
     <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
       <PageHeader icon={<GavelIcon />} title={c.std.title} />
@@ -40,7 +42,7 @@ export default function Standards() {
         <Card>
           <CardContent>
             <Typography variant="h6" sx={{ mb: 1 }}>{c.std.scoreTitle}</Typography>
-            <Typography>{c.std.score}</Typography>
+            <Typography>{f(c.std.score, { ...scoring.weights, per: scoring.per, pass: scoring.passScore })}</Typography>
             <Typography variant="h6" sx={{ mt: 3, mb: 1 }}>{c.std.sampleTitle}</Typography>
             <Typography>{c.std.sample}</Typography>
           </CardContent>

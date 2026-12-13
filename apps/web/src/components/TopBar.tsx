@@ -21,6 +21,10 @@ import { useUser } from '../useUser';
 import { useI18n } from '../i18n';
 import { useColorMode, BRAND } from '../theme';
 
+/** The admin dashboard is a separate site (global-proof-dashboard); not offered inside the phone apps. */
+const DASHBOARD_URL = (import.meta.env.VITE_DASHBOARD_URL as string | undefined) ?? 'https://admin.tadqeeq.elcdt.com/';
+const NATIVE = import.meta.env.BASE_URL === './';
+
 export function Logo({ size = 34 }: { size?: number }) {
   return <Box component="img" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" sx={{ width: size, height: size, borderRadius: 1.5 }} />;
 }
@@ -77,7 +81,7 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           {user && <MenuItem onClick={() => nav('/history')} sx={{ py: 1.3 }}><ListItemIcon><HistoryIcon /></ListItemIcon>{c.acct.history}</MenuItem>}
           {user && <MenuItem onClick={() => nav('/stats')} sx={{ py: 1.3 }}><ListItemIcon><StatsIcon /></ListItemIcon>{c.app.myStats}</MenuItem>}
           {user && <MenuItem onClick={() => nav('/account')} sx={{ py: 1.3 }}><ListItemIcon><PersonIcon /></ListItemIcon>{c.acct.account}</MenuItem>}
-          {user?.role === 'admin' && <MenuItem onClick={() => nav('/admin')} sx={{ py: 1.3 }}><ListItemIcon><AdminIcon /></ListItemIcon>{c.app.admin}</MenuItem>}
+          {user?.role === 'admin' && !NATIVE && <MenuItem component="a" href={DASHBOARD_URL} target="_blank" rel="noopener" onClick={() => setAnchor(null)} sx={{ py: 1.3 }}><ListItemIcon><AdminIcon /></ListItemIcon>{c.app.admin}</MenuItem>}
           <MenuItem onClick={() => nav('/standards')} sx={{ py: 1.3 }}><ListItemIcon><StandardsIcon /></ListItemIcon>{c.std.menu}</MenuItem>
           <MenuItem onClick={() => nav('/support')} sx={{ py: 1.3 }}><ListItemIcon><HelpIcon /></ListItemIcon>{c.acct.support}</MenuItem>
           <Divider />

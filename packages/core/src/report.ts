@@ -62,37 +62,60 @@ export function sampleFindings(findings: Finding[], request: SampleRequest, text
   return out;
 }
 
-export interface ScoreOptions {
-  weights?: Record<Severity, number>;
-  /** Maximum penalty points per 1000 words to pass. */
-  passThreshold?: number;
+/**
+ * How the quality score is computed. Defaults follow the Global-Proof specification:
+ * MQM weights 10 / 5 / 1 / 0, penalty per 100 words, score = 100 − (points × 100 ÷ words).
+ * Every value can be changed (platform default in the admin dashboard, per reviewer in the app),
+ * and the values used are printed on each report.
+ */
+export interface Scoring {
+  weights: Record<Severity, number>;
+  /** Penalty is counted per this many words (100 or 1000). */
+  per: number;
+  /** Lowest score that passes. */
+  passScore: number;
+}
+
+export const DEFAULT_WEIGHTS: Record<Severity, number> = { critical: 10, major: 5, minor: 1, neutral: 0 };
+export const DEFAULT_SCORING: Scoring = { weights: DEFAULT_WEIGHTS, per: 100, passScore: 95 };
+
+/** Fill missing or invalid values from the defaults (settings come from storage or the server). */
+export function normalizeScoring(x: Partial<Scoring> | null | undefined, base: Scoring = DEFAULT_SCORING): Scoring {
+  const num = (v: unknown, d: number, lo: number, hi: number) =>
+    typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : d;
+  const w = (x?.weights ?? {}) as Partial<Record<Severity, number>>;
+  return {
+    weights: {
+      critical: num(w.critical, base.weights.critical, 0, 1000), major: num(w.major, base.weights.major, 0, 1000),
+      minor: num(w.minor, base.weights.minor, 0, 1000), neutral: num(w.neutral, base.weights.neutral, 0, 1000),
+    },
+    per: x?.per === 100 || x?.per === 1000 ? x.per : base.per,
+    passScore: num(x?.passScore, base.passScore, 0, 100),
+  };
 }
 
 export interface QualityScore {
   words: number;
   counts: Record<Severity, number>;
   penaltyPoints: number;
-  /** Penalty points per 1000 words. */
+  /** Penalty points per `scoring.per` words. */
   normalizedPenalty: number;
   /** 100 minus the normalised penalty, floored at 0. */
   score: number;
-  passThreshold: number;
   pass: boolean;
+  scoring: Scoring;
 }
 
-export const DEFAULT_WEIGHTS: Record<Severity, number> = { neutral: 0, minor: 1, major: 5, critical: 25 };
-
-export function qualityScore(findings: Finding[], words: number, o: ScoreOptions = {}): QualityScore {
-  const w = o.weights ?? DEFAULT_WEIGHTS;
+export function qualityScore(findings: Finding[], words: number, scoring: Partial<Scoring> = {}): QualityScore {
+  const sc = normalizeScoring(scoring);
   const counts: Record<Severity, number> = { critical: 0, major: 0, minor: 0, neutral: 0 };
   for (const f of findings) counts[f.severity]++;
-  const penaltyPoints = (Object.keys(counts) as Severity[]).reduce((s, k) => s + counts[k] * w[k], 0);
-  const normalizedPenalty = words ? (penaltyPoints * 1000) / words : 0;
-  const passThreshold = o.passThreshold ?? 25;
+  const penaltyPoints = (Object.keys(counts) as Severity[]).reduce((s, k) => s + counts[k] * sc.weights[k], 0);
+  const normalizedPenalty = words ? (penaltyPoints * sc.per) / words : 0;
+  const score = Math.max(0, Math.round((100 - normalizedPenalty) * 10) / 10);
   return {
     words, counts, penaltyPoints,
-    normalizedPenalty: Math.round(normalizedPenalty * 10) / 10,
-    score: Math.max(0, Math.round((100 - normalizedPenalty) * 10) / 10),
-    passThreshold, pass: normalizedPenalty <= passThreshold,
+    normalizedPenalty: Math.round(normalizedPenalty * 100) / 100,
+    score, pass: score >= sc.passScore, scoring: sc,
   };
 }

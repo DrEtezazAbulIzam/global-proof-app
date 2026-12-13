@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dialectRule, variantRule, capitalisationRule } from '../src/rules/consistency.js';
 import { lowercaseSentenceStart } from '../src/rules/mechanics.js';
 import { classifyGector, classifyHarper } from '../src/classify.js';
-import { sampleFindings, qualityScore } from '../src/report.js';
+import { sampleFindings, qualityScore, normalizeScoring, DEFAULT_SCORING } from '../src/report.js';
 import { sentenceBounds } from '../src/check.js';
 import type { Finding, Level, Severity } from '../src/types.js';
 
@@ -104,11 +104,24 @@ describe('sampling', () => {
 });
 
 describe('quality score', () => {
-  it('computes penalty per 1000 words and pass/fail', () => {
-    const q = qualityScore([...fake(10, 1, 'minor', 1), ...fake(2, 2, 'major', 1)], 2000, { passThreshold: 15 });
-    expect(q.penaltyPoints).toBe(20);
+  it('follows the specification by default: weights 10/5/1/0, penalty per 100 words', () => {
+    // 10 minor + 2 major + 1 critical = 10 + 10 + 10 = 30 points over 2000 words -> 1.5 per 100 words
+    const q = qualityScore([...fake(10, 1, 'minor', 1), ...fake(2, 2, 'major', 1), ...fake(1, 2, 'critical', 1)], 2000);
+    expect(q.penaltyPoints).toBe(30);
+    expect(q.normalizedPenalty).toBe(1.5);
+    expect(q.score).toBe(98.5);
+    expect(q.pass).toBe(true);
+    expect(q.scoring.weights.critical).toBe(10);
+  });
+  it('uses custom weights, per-1000 counting and pass score', () => {
+    const q = qualityScore([...fake(10, 1, 'minor', 1), ...fake(2, 2, 'major', 1)], 2000,
+      { weights: { critical: 25, major: 5, minor: 1, neutral: 0 }, per: 1000, passScore: 95 });
     expect(q.normalizedPenalty).toBe(10);
     expect(q.score).toBe(90);
-    expect(q.pass).toBe(true);
+    expect(q.pass).toBe(false);
+  });
+  it('ignores invalid settings', () => {
+    const sc = normalizeScoring({ per: 7, passScore: 400, weights: { critical: -1 } as never });
+    expect(sc).toEqual(DEFAULT_SCORING);
   });
 });

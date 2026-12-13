@@ -3,6 +3,7 @@
  * Checking works without an account; the account adds report registration
  * (QR verification), history, devices and support.
  */
+import type { Scoring } from '@tadqeeq/core';
 import { load, save } from './storage';
 
 export const API = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
@@ -11,23 +12,21 @@ export interface User {
   id: number; email: string; name: string; role: 'user' | 'admin'; language: string; email_verified: boolean;
   /** e-signature (data URL), set once in the account; cached with the session for offline use */
   signature?: string | null;
+  /** own quality-score settings; null = platform default */
+  scoring?: Scoring | null;
 }
 export interface Device { id: number; name: string; platform: string; created_at: string; last_seen: string; current: boolean }
 export interface ReportRecord {
   reference: string; file_name: string; file_sha256: string; pages: number; words: number; dialect: string;
   reviewer_name: string; report_date: string; score: number; passed: boolean; counts: Record<string, unknown>;
   shown: Record<string, [number, number]>; created_at: string; revoked: boolean; verify_url: string;
+  scoring?: Scoring | null;
 }
 
 export interface MyStats {
   reports: number; pages: number; words: number; errors: number; per_1000: number; avg_score: number; passed: number;
   by_level: Record<string, number>; by_severity: Record<string, number>;
   months: { month: string; reports: number; pages: number; errors: number }[];
-}
-export interface AdminUser extends User { disabled: boolean; reports: number; devices: number; created_at: string }
-export interface AdminTicket {
-  id: number; name: string; email: string; subject: string; message: string; status: string;
-  admin_note: string; created_at: string; user_id: number | null;
 }
 export interface StyleResult {
   paragraph: number; start: number; end: number; level: 3 | 4; kind: string;
@@ -124,7 +123,7 @@ export const api = {
     if (tokens) setTokens({ ...tokens, user: u });
     return u;
   },
-  async updateMe(body: { name?: string; language?: string; signature?: string }) {
+  async updateMe(body: { name?: string; language?: string; signature?: string; scoring?: Scoring; scoring_reset?: boolean }) {
     const u = await call<User>('/me', { method: 'PATCH', body: JSON.stringify(body) });
     if (tokens) setTokens({ ...tokens, user: u });
     return u;
@@ -136,14 +135,8 @@ export const api = {
     post<StyleJob>('/style/jobs', body, true),
   styleJob: (id: string) => call<StyleJob>(`/style/jobs/${id}`),
   deleteStyleJob: (id: string) => call(`/style/jobs/${id}`, { method: 'DELETE' }),
+  scoringSettings: () => call<Scoring & { allow_user: boolean }>('/settings/scoring', {}, false),
   myStats: () => call<MyStats>('/me/stats'),
-  adminStats: () => call<Record<string, number>>('/admin/stats'),
-  adminUsers: (q = '') => call<AdminUser[]>(`/admin/users?q=${encodeURIComponent(q)}`),
-  adminUpdateUser: (id: number, body: { disabled?: boolean; role?: 'user' | 'admin' }) =>
-    call<User>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-  adminTickets: (status = '') => call<AdminTicket[]>(`/admin/tickets?status=${status}`),
-  adminUpdateTicket: (id: number, body: { status?: string; admin_note?: string }) =>
-    call(`/admin/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),

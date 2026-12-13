@@ -1,4 +1,4 @@
-# Tadqeeq — App
+# Global-Proof — App
 
 Proofreading of English PDF documents with levelled errors and a signed
 proofreading report. One TypeScript codebase for web (PWA), Android and iOS.
@@ -8,9 +8,18 @@ proofreading report. One TypeScript codebase for web (PWA), Android and iOS.
 packages/core/   checking engine: PDF text + positions, Harper, GEC model (ONNX),
                  consistency rules, MQM classification, sampling, report
 packages/i18n/   Arabic, English and Turkish texts (formal, neutral Arabic)
-apps/web/        React app + PWA (also the admin pages); Capacitor wraps it in android/ and ios/
-apps/landing/    public site in three languages, privacy and terms, sitemap, robots, SEO
+apps/web/        React app (web version + Android/iPhone via Capacitor in android/ and ios/)
 ```
+
+## The four repositories
+| Repository | What | Server |
+|---|---|---|
+| **global-proof-app** (this one) | app code and engine; Android and iPhone builds (GitHub Actions) | — |
+| global-proof-web | public site + web version of the app (built from this repository, as a submodule) + model files | Docker |
+| global-proof-api | accounts, reports, verification, AI levels 3-4 | Docker |
+| global-proof-dashboard | administration (users, reports, messages, score settings) | Docker |
+
+Engine benchmarks live in `global-proof-lab`.
 
 ## Checking levels (Editors Canada PES 2024)
 | level | scope | runs |
@@ -22,18 +31,22 @@ apps/landing/    public site in three languages, privacy and terms, sitemap, rob
 
 Severity: Critical / Major / Minor / Neutral (MQM, ISO 5060:2024).
 
+## Quality score
+Score = 100 − (sum of weights × 100 ÷ words). Default weights 10 / 5 / 1 / 0, pass from 95.
+The platform default is set in the admin dashboard; each reviewer may change it for their own account
+(unless the administration locks it). The values used are printed on every report and its verification page.
+
 ## Settings
 - Package name: `com.medtechle.tadqeeq`
 - URL: `https://tadqeeq.elcdt.com` (site `/`, `/en/`, `/tr/`; app `/app/`; `/verify/`, `/api/`)
 - Support WhatsApp: +963 934 618 750
 
-Engine benchmarks live in `tadqeeq-lab`.
 
 ## Development
 ```bash
 npm install
 npm run build                      # packages + web app
-cd packages/core && npx vitest run # engine tests (uses the tadqeeq-lab test set)
+cd packages/core && npx vitest run # engine tests (uses the global-proof-lab test set)
 TADQEEQ_MODELS_DIR=/path/to/models/v1 npm run dev -w @tadqeeq/web   # http://localhost:5173/app/
 ```
 
@@ -43,9 +56,10 @@ TADQEEQ_MODELS_DIR=/path/to/models/v1 npm run dev -w @tadqeeq/web   # http://loc
 
 ## Status — complete
 - Engine: PDF extraction (images ignored, text-less pages reported), Harper + GECToR, MQM classification,
-  consistency rules, sampling, quality score. Held-out test set: 95% recall / 96% precision.
+  consistency rules, sampling, quality score. Held-out test set: 97.6% recall / 98.8% precision.
 - Flow: sign in → choose the PDF (check starts) → results with a counter per level, the total, error types
   that can be left out, details in place → report preview → save (registered, QR verification).
 - Levels 3-4 on the server with progress; standards page; live checking while typing; my statistics;
-  history; account (devices, e-signature); support; administration (users, messages); dark mode; 3 languages.
-- Public site with SEO; Android and iPhone projects with automatic Android builds.
+  history; account (devices, e-signature, score settings); support; dark mode; 3 languages.
+- Administration is a separate site (global-proof-dashboard).
+- Android and iPhone projects with automatic builds. The public site is in global-proof-web.

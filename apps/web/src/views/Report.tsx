@@ -13,12 +13,13 @@ import TuneIcon from '@mui/icons-material/TuneRounded';
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
 import QRCode from 'qrcode';
 import { qualityScore, type Finding } from '@tadqeeq/core';
+import { useScoring } from '../scoring';
+import ScoringEditor from '../components/ScoringEditor';
 import { api, sha256Hex } from '../api';
 import { useUser } from '../useUser';
 import { useErrorText } from './Auth';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
-import { load, save } from '../storage';
 import ReportDocument from '../components/ReportDocument';
 import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
@@ -38,7 +39,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const reviewer = user?.name || user?.email || '';
   const signature = user?.signature ?? null;
   const [manualDate, setManualDate] = useState<string | null>(null);
-  const [threshold, setThreshold] = useState<number>(() => load('threshold', 25));
+  const { scoring } = useScoring();
   const [advanced, setAdvanced] = useState(false);
   const [editDate, setEditDate] = useState(false);
   const [signOpen, setSignOpen] = useState(false);
@@ -46,7 +47,6 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const [qr, setQr] = useState('');
   const [reg, setReg] = useState<{ state: 'none' | 'busy' | 'done' | 'error'; text?: string }>({ state: 'none' });
 
-  useEffect(() => { save('threshold', threshold); }, [threshold]);
   useEffect(() => {
     QRCode.toDataURL(VERIFY_BASE + session.reference, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } })
       .then(setQr).catch(() => setQr(''));
@@ -55,7 +55,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   // everything not marked "not an error" counts for the score
   const included: Finding[] = useMemo(() => session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), [session]);
   const samples = useMemo(() => reportSamples(session), [session]);
-  const score = useMemo(() => qualityScore(included, session.doc.words, { passThreshold: threshold }), [included, session.doc.words, threshold]);
+  const score = useMemo(() => qualityScore(included, session.doc.words, scoring), [included, session.doc.words, scoring]);
   const date = manualDate ? new Date(manualDate + 'T12:00:00') : new Date();
   const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
@@ -77,7 +77,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
       await api.registerReport({
         reference: session.reference, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
-        reviewer_name: reviewer, report_date: ymd, score: score.score, passed: score.pass, counts,
+        reviewer_name: reviewer, report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
       });
       setReg({ state: 'done' });
@@ -155,8 +155,8 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
               {c.app.advanced}
             </Button>
             <Collapse in={advanced}>
-              <TextField type="number" label={c.app.passThreshold} fullWidth size="small" sx={{ mt: 2 }} value={threshold}
-                onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+              <Typography sx={{ fontWeight: 700, mt: 2, mb: 1 }}>{c.app.scoringTitle}</Typography>
+              <ScoringEditor compact />
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{c.app.excluded}</Typography>
             </Collapse>
 

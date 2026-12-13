@@ -7,5 +7,5 @@ export { consistencyRules, dialectRule, variantRule, capitalisationRule } from '
 export { mechanicsRules, lowercaseSentenceStart } from './rules/mechanics.js';
 export { domainWords, AVAILABLE_DOMAINS } from './rules/domains.js';
 export { checkDocument, locate, sentenceBounds, type Engines } from './check.js';
-export { sampleFindings, qualityScore, DEFAULT_WEIGHTS, type SampleRequest, type LevelSample,
-  type QualityScore, type ScoreOptions } from './report.js';
+export { sampleFindings, qualityScore, DEFAULT_WEIGHTS, DEFAULT_SCORING, normalizeScoring, type Scoring, type SampleRequest, type LevelSample,
+  type QualityScore } from './report.js';

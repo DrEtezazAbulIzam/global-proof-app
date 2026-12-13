@@ -61,7 +61,8 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
       <Box sx={{ mb: 4 }}>
         <Stats session={session} stats={stats} score={score} />
         <Typography sx={{ fontSize: 12.5, color: '#5E5368', mt: 1.5 }}>
-          {c.report.penalty}: <b>{score.normalizedPenalty}</b> · {c.report.threshold}: <b>{score.passThreshold}</b>
+          {f(c.report.penalty, { per: score.scoring.per })}: <b>{score.normalizedPenalty}</b> · {c.report.threshold}: <b>{score.scoring.passScore}</b>
+          <br />{c.app.scoringMethod}: {f(c.app.weightsShort, score.scoring.weights)} · {f(c.app.formula, { per: score.scoring.per })}
         </Typography>
       </Box>
 

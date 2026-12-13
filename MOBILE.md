@@ -12,7 +12,7 @@ They talk to `https://tadqeeq.elcdt.com` (API and model files), so the site must
 
 ## Android — getting the APK (no computer setup needed)
 
-1. On GitHub open the `tadqeeq-app` repository → **Actions** → **Android app** → **Run workflow**.
+1. On GitHub open the `global-proof-app` repository → **Actions** → **Android app** → **Run workflow**.
 2. When it finishes (about 10 minutes), open the run and download **tadqeeq-android-…** at the bottom.
 3. Inside is the `.apk`. Send it to the phone and open it to install
    (Android asks once to allow installing apps from this source).
@@ -56,4 +56,4 @@ The **iOS app** workflow on GitHub checks on every tag that the iPhone project s
 - Checking levels 1 and 2 runs on the phone; the grammar model (about 130 MB) downloads once on first use.
 - After changing the web app, run `npm run build:native && npx cap sync` in `apps/web` (the workflows do this).
 - The server must allow the app's origins (`https://localhost` for Android, `capacitor://localhost` for iPhone);
-  this is the default of `CORS_ORIGINS` in `tadqeeq-server`.
+  this is the default of `CORS_ORIGINS` in `global-proof-api`.

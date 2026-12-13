@@ -14,6 +14,7 @@ import TaskAltIcon from '@mui/icons-material/TaskAltRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import BlockIcon from '@mui/icons-material/BlockRounded';
 import { qualityScore, type Level } from '@tadqeeq/core';
+import { useScoring } from '../scoring';
 import type { Session } from '../App';
 import FindingCard from '../components/FindingCard';
 import FindingRow from '../components/FindingRow';
@@ -47,8 +48,9 @@ export default function Review({ session, onChange, onReport, onNew }: Props) {
   const stats = useMemo(() => computeStats(session), [session]);
   const total = levels.reduce((n, l) => n + pool(session, l).length, 0);
   const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
+  const { scoring } = useScoring();
   const score = useMemo(() => qualityScore(session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), session.doc.words,
-    { passThreshold: load('threshold', 25) }), [session]);
+    scoring), [session, scoring]);
   const Next = dir === 'rtl' ? ArrowBackIcon : ArrowForwardIcon;
 
   return (
