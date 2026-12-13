@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import {
-  AppBar, Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Switch, Toolbar, Typography,
+  AppBar, Avatar, Box, Collapse, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Switch, Toolbar, Typography,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/MenuRounded';
 import DarkModeIcon from '@mui/icons-material/DarkModeOutlined';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMoreRounded';
+import CheckIcon from '@mui/icons-material/CheckRounded';
 import TranslateIcon from '@mui/icons-material/Translate';
 import HistoryIcon from '@mui/icons-material/HistoryEduRounded';
 import PersonIcon from '@mui/icons-material/ManageAccountsOutlined';
@@ -32,6 +34,7 @@ export function Logo({ size = 34 }: { size?: number }) {
 /** Same bar on phone and desktop: logo + one menu (account, language, theme, support). */
 export default function TopBar({ onHome }: { onHome?: () => void }) {
   const { lang, setLang, c, dir } = useI18n();
+  const [langOpen, setLangOpen] = useState(false);
   const side = dir === 'rtl' ? 'left' : 'right';
   const { mode, toggle } = useColorMode();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -86,24 +89,24 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           <MenuItem onClick={() => nav('/support')} sx={{ py: 1.3 }}><ListItemIcon><HelpIcon /></ListItemIcon>{c.acct.support}</MenuItem>
           <Divider />
 
-          {/* language: three choices in one row */}
-          <Box sx={{ px: 2, py: 1.2 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, color: 'text.secondary' }}>
-              <TranslateIcon fontSize="small" /><Typography variant="body2">{c.app.interfaceLanguage}</Typography>
-            </Stack>
-            <Stack direction="row" spacing={0.8}>
-              {(Object.keys(LANGS) as Lang[]).map((l) => (
-                <Box key={l} component="button" onClick={() => setLang(l)} dir={LANGS[l].meta.dir}
-                  sx={{
-                    flex: 1, py: 0.9, borderRadius: 99, cursor: 'pointer', font: 'inherit', fontWeight: 700, fontSize: 14,
-                    border: 1, borderColor: l === lang ? 'primary.main' : 'divider',
-                    bgcolor: l === lang ? 'primary.main' : 'transparent', color: l === lang ? 'primary.contrastText' : 'text.primary',
-                  }}>
-                  {LANGS[l].meta.name}
-                </Box>
-              ))}
-            </Stack>
-          </Box>
+          {/* language: a drop-down list that opens inside the menu */}
+          <MenuItem onClick={() => setLangOpen((v) => !v)} sx={{ py: 1.2 }} data-testid="lang-menu">
+            <ListItemIcon><TranslateIcon /></ListItemIcon>
+            <Typography sx={{ flex: 1 }}>{c.app.interfaceLanguage}</Typography>
+            <Flag lang={lang} />
+            <Typography sx={{ fontWeight: 700, color: 'text.secondary', mx: 1 }}>{LANGS[lang].meta.name}</Typography>
+            <ExpandMoreIcon fontSize="small" sx={{ color: 'text.secondary', transition: 'transform .2s', transform: langOpen ? 'rotate(180deg)' : 'none' }} />
+          </MenuItem>
+          <Collapse in={langOpen} unmountOnExit>
+            {(Object.keys(LANGS) as Lang[]).map((l) => (
+              <MenuItem key={l} selected={l === lang} lang={l} data-testid={`lang-${l}`}
+                onClick={() => { setLang(l); setLangOpen(false); }} sx={{ py: 1, paddingInlineStart: '56px', fontWeight: l === lang ? 700 : 500 }}>
+                <Flag lang={l} />
+                <Typography sx={{ flex: 1, fontWeight: 'inherit', mx: 1.2 }}>{LANGS[l].meta.name}</Typography>
+                {l === lang && <CheckIcon fontSize="small" color="primary" />}
+              </MenuItem>
+            ))}
+          </Collapse>
 
           <MenuItem onClick={toggle} sx={{ py: 1 }}>
             <ListItemIcon><DarkModeIcon /></ListItemIcon>
@@ -122,4 +125,9 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
       </Toolbar>
     </AppBar>
   );
+}
+
+/** Small flag next to a language name. */
+function Flag({ lang }: { lang: Lang }) {
+  return <Box component="img" src={`${import.meta.env.BASE_URL}flags/${lang}.svg`} alt="" sx={{ width: 22, height: 15, borderRadius: '3px', objectFit: 'cover', boxShadow: '0 0 0 1px rgba(0,0,0,.12)', flexShrink: 0 }} />;
 }

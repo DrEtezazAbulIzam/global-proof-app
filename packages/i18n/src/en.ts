@@ -500,6 +500,7 @@ export const en = {
     err_wrong_email_or_password: 'Wrong email or password.',
     err_email_not_verified: 'Please confirm your email first.',
     err_pending_approval: 'Your account is waiting for the administration’s approval. You will get an email when it is active.',
+    err_account_rejected: 'The administration did not approve this account. For questions, please contact support.',
     err_email_taken: 'An account with this email already exists.',
     err_invalid_or_expired_link: 'This link is invalid or has expired.',
     err_too_many_requests: 'Too many attempts. Please wait a few minutes.',

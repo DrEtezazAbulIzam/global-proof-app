@@ -502,6 +502,7 @@ export const ar: Catalogue = {
     err_wrong_email_or_password: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
     err_email_not_verified: 'يلزم تأكيد البريد الإلكتروني أولاً.',
     err_pending_approval: 'الحساب بانتظار موافقة الإدارة، ويصل بريد إلكتروني عند تفعيله.',
+    err_account_rejected: 'لم توافق الإدارة على طلب فتح هذا الحساب. وللاستفسار يمكن التواصل مع الدعم.',
     err_email_taken: 'يوجد حساب بهذا البريد الإلكتروني.',
     err_invalid_or_expired_link: 'هذا الرابط غير صالح أو منتهي الصلاحية.',
     err_too_many_requests: 'محاولات كثيرة. يُرجى الانتظار بضع دقائق.',

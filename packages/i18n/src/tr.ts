@@ -502,6 +502,7 @@ export const tr: Catalogue = {
     err_wrong_email_or_password: 'E-posta veya şifre hatalı.',
     err_email_not_verified: 'Lütfen önce e-postanızı doğrulayın.',
     err_pending_approval: 'Hesabınız yönetimin onayını bekliyor. Etkinleştiğinde e-posta alacaksınız.',
+    err_account_rejected: 'Yönetim bu hesabı onaylamadı. Sorularınız için destekle iletişime geçebilirsiniz.',
     err_email_taken: 'Bu e-posta ile bir hesap zaten var.',
     err_invalid_or_expired_link: 'Bu bağlantı geçersiz veya süresi dolmuş.',
     err_too_many_requests: 'Çok fazla deneme. Lütfen birkaç dakika bekleyin.',

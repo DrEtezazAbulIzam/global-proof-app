@@ -58,14 +58,14 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
   const lh = d.letterhead;
   const T = ACADEMIC[d.lang];
   const rtl = d.lang === 'ar';
-  const footer = `@media print { @page { size: A4; margin: 14mm 16mm 16mm; @bottom-center { content: "${T.footer}  |  ${T.page} " counter(page) " ${T.of} " counter(pages); font: 8pt Arial, Helvetica, Tahoma, sans-serif; color: #999; } } }`;
+  const footer = `@media print { @page { size: A4; margin: 14mm 16mm 16mm; @bottom-center { content: "${T.footer}  |  ${T.page} " counter(page) " ${T.of} " counter(pages); font: 8pt Tajawal, Arial, Tahoma, sans-serif; color: #999; } } }`;
   return (
     <>
     {/* the template's footer on every printed page (only while this report is on screen) */}
     <style>{footer}</style>
     <Box className="report-page academic-report" dir={rtl ? 'rtl' : 'ltr'} data-testid="report" lang={d.lang}
       sx={{
-        bgcolor: '#fff', color: '#000', fontFamily: rtl ? 'Tajawal, Arial, Tahoma, sans-serif' : 'Arial, Helvetica, "Liberation Sans", sans-serif', fontSize: 12.5, lineHeight: 1.45,
+        bgcolor: '#fff', color: '#000', fontFamily: 'Tajawal, Arial, Tahoma, sans-serif', fontSize: 12.5, lineHeight: 1.45,
         p: { xs: 2, sm: 5 }, borderRadius: 3, border: '1px solid #e5e0ea', boxShadow: '0 24px 60px -30px rgba(49,27,66,.4)',
         '& table': { width: '100%', borderCollapse: 'collapse', fontSize: 12 },
       }}>

@@ -14,7 +14,7 @@ import { fmtDate, rowParts, type AcademicData } from './components/AcademicRepor
 import { ACADEMIC, REC_ORDER, SEVERITY_ORDER } from './academicText';
 import { suggestionText } from './components/ErrorMark';
 
-const V = '311B42', LIME = 'E4F23A', GREY = 'BBBBBB', SOFT = 'F4F1F7', FONT = 'Arial';
+const V = '311B42', LIME = 'E4F23A', GREY = 'BBBBBB', SOFT = 'F4F1F7', FONT = 'Tajawal';
 const line = { style: BorderStyle.SINGLE, size: 4, color: GREY };
 const borders = { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line };
 const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
@@ -42,6 +42,15 @@ const headCell = (text: string, w?: number, center = false) => c([p([t(text, { b
   { shading: { type: ShadingType.CLEAR, fill: V, color: 'auto' }, ...(w ? { width: { size: w, type: WidthType.PERCENTAGE } } : {}) });
 const section = (n: number, title: string) => p([t(`${n}. ${title}`, { bold: true, color: V, size: 24 })],
   { spacing: { before: 260, after: 100 }, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: LIME, space: 2 } } });
+
+/** Tajawal is embedded in the file, so the report looks the same on a computer without the font. */
+async function embeddedFonts() {
+  try {
+    const get = async (f: string) => new Uint8Array(await (await fetch(`${import.meta.env.BASE_URL}fonts/${f}`)).arrayBuffer());
+    const [data, bold] = await Promise.all([get('tajawal-regular.ttf'), get('tajawal-bold.ttf')]);
+    return [{ name: FONT, data: data as unknown as Buffer, bold: bold as unknown as Buffer }];
+  } catch { return []; }
+}
 
 function download(blob: Blob, name: string) {
   const a = document.createElement('a');
@@ -138,6 +147,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
     ] })],
   });
   const doc = new Document({
+    fonts: await embeddedFonts(),
     creator: 'Global-Proof', title: T.footer, styles: { default: { document: { run: { font: FONT, size: 20 } } } },
     sections: [{
       properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1000, bottom: 1000, left: 1134, right: 1134 } } },
@@ -199,6 +209,7 @@ export async function standardDocx(o: {
   }
   const total = o.counts.critical + o.counts.major + o.counts.minor + o.counts.neutral;
   const doc = new Document({
+    fonts: await embeddedFonts(),
     creator: 'Global-Proof', title: cat.report.title, styles: { default: { document: { run: { font: FONT, size: 20 } } } },
     sections: [{
       properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1000, bottom: 1000, left: 1134, right: 1134 } } },
