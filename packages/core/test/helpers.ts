@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { extractPdf } from '../src/pdf/extract.js';
 
-export const LAB = process.env.PROOFLE_LAB ?? '/home/claude/proofle-lab';
+export const LAB = process.env.TADQEEQ_LAB ?? '/home/claude/tadqeeq-lab';
 
 export async function loadPdf(path: string) {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');

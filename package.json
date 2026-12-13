@@ -1,5 +1,5 @@
 {
-  "name": "proofle-app",
+  "name": "tadqeeq-app",
   "private": true,
   "workspaces": [
     "packages/*",

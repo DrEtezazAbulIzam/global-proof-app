@@ -1,7 +1,7 @@
 /**
- * Map engine output to the ProofLE standards:
+ * Map engine output to the Tadqeeq standards:
  *   MQM error type, PES editing level, MQM / ISO 5060 severity,
- *   and a language-neutral message code for @proofle/i18n.
+ *   and a language-neutral message code for @tadqeeq/i18n.
  */
 import type { Level, MqmType, Severity } from './types.js';
 

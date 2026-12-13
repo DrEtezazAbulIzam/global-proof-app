@@ -10,7 +10,7 @@ describe.skipIf(!existsSync(PDF))('PDF extraction', () => {
     const d = await loadPdf(PDF);
     expect(d.pages).toBe(2);
     expect(d.text.startsWith('Simulation-Based Training in Laparoscopic Surgery\n\n')).toBe(true);
-    expect(d.text).not.toContain('ProofLE test set');
+    expect(d.text).not.toContain('Tadqeeq test set');
     expect(d.text.split('\n\n')).toHaveLength(8);
     expect(d.text).toMatch(/progression\s+should depend|should depend/);
   });

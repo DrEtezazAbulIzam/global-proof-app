@@ -1,7 +1,7 @@
 /**
  * PDF -> DocText: body text with page / line / box for every character.
  *
- * Port of proofle-lab/tools/pdf_extract.py on top of pdf.js:
+ * Port of tadqeeq-lab/tools/pdf_extract.py on top of pdf.js:
  *  - running headers/footers are removed (text repeating in the top/bottom band,
  *    bare page numbers, or small print in the band of a one-page document)
  *  - lines are numbered per page, counting body lines only

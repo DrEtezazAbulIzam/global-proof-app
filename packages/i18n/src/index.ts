@@ -17,7 +17,7 @@ export function fill(template: string, params: Record<string, string | number> =
   });
 }
 
-/** Translate a finding message code (from @proofle/core) into the interface language. */
+/** Translate a finding message code (from @tadqeeq/core) into the interface language. */
 export function message(code: string, params: Record<string, string>, lang: Lang): string {
   const cat = LANGS[lang] ?? en;
   const tpl = (cat.msg as Record<string, string>)[code] ?? (en.msg as Record<string, string>)[code] ?? code;

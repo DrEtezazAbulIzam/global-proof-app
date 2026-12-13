@@ -8,7 +8,7 @@ import { Gector } from '../src/engines/gector.js';
 import { LAB } from './helpers.js';
 import type { Dialect as D } from '../src/types.js';
 
-export const MODEL_DIR = process.env.PROOFLE_MODEL_DIR ?? `${LAB}/engines/models/gector-roberta-base-5k/`;
+export const MODEL_DIR = process.env.TADQEEQ_MODEL_DIR ?? `${LAB}/engines/models/gector-roberta-base-5k/`;
 
 export async function harperFor(dialect: D) {
   const l = new LocalLinter({ binary, dialect: dialect === 'uk' ? Dialect.British : dialect === 'au'

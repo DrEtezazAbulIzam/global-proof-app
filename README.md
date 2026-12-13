@@ -1,4 +1,4 @@
-# ProofLE — App
+# Tadqeeq — App
 
 Proofreading of English PDF documents with levelled errors and a signed
 proofreading report. One TypeScript codebase for web (PWA), Android and iOS.
@@ -24,8 +24,8 @@ apps/admin/      admin dashboard (users, support tickets, statistics)
 Severity: Critical / Major / Minor / Neutral (MQM, ISO 5060:2024).
 
 ## Settings
-- Package name: `com.medtechle.proofle`
-- URL: `https://proofle.elcdt.com` (`/app`, `/verify`, `/admin`, `/api`)
+- Package name: `com.medtechle.tadqeeq`
+- URL: `https://tadqeeq.elcdt.com` (`/app`, `/verify`, `/admin`, `/api`)
 - Support WhatsApp: +963 934 618 750
 
-Engine benchmarks live in `proofle-lab`.
+Engine benchmarks live in `tadqeeq-lab`.

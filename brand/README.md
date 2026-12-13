@@ -1,7 +1,7 @@
 # Brand
 
-ProofLE is a MedTechLE product. Until the ProofLE logo is ready, the app uses
-the MedTechLE logo.
+The Tadqeeq logo is not ready yet. The files and colours below are temporary
+(taken from the MedTechLE logo) and will be replaced.
 
 | file | use |
 |---|---|
