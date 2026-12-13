@@ -7,6 +7,8 @@ import { join } from 'node:path';
 // During development the model files are served from a local folder
 // (production: the Nginx container serves /models/).
 const MODELS_DIR = process.env.TADQEEQ_MODELS_DIR;
+// VITE_NATIVE=1: build for the Android / iOS app (Capacitor): relative paths, no service worker
+const NATIVE = process.env.VITE_NATIVE === '1';
 
 const isolation = {
   'Cross-Origin-Opener-Policy': 'same-origin',
@@ -14,7 +16,7 @@ const isolation = {
 };
 
 export default defineConfig({
-  base: '/app/',
+  base: NATIVE ? './' : '/app/',
   plugins: [
     react(),
     {
@@ -30,6 +32,7 @@ export default defineConfig({
       },
     },
     VitePWA({
+      disable: NATIVE,
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'icon-32.png'],
@@ -62,5 +65,5 @@ export default defineConfig({
   preview: { headers: isolation },
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['onnxruntime-web', 'harper.js'] },
-  build: { target: 'es2022', chunkSizeWarningLimit: 5000 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 5000, outDir: NATIVE ? 'dist-native' : 'dist' },
 });

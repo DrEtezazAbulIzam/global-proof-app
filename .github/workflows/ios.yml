@@ -1,0 +1,22 @@
+# Checks that the iPhone app builds (simulator, no signing). Publishing to the App Store needs
+# an Apple Developer account: open apps/web/ios/App in Xcode on a Mac, sign, then Product > Archive.
+name: iOS app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build -w @tadqeeq/i18n -w @tadqeeq/core
+      - run: npm run build:native -w @tadqeeq/web
+      - run: npx cap sync ios
+        working-directory: apps/web
+      - name: Build for the simulator
+        working-directory: apps/web/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

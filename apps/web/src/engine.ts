@@ -17,16 +17,25 @@ import {
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-export const MODEL_ROOT = '/models/v1/';
+export const MODEL_ROOT = (import.meta.env.VITE_MODEL_ROOT as string | undefined) ?? '/models/v1/';
 const MODEL = 'gector-roberta-base-5k';
 const CACHE = 'tadqeeq-models-v1';
 
-ort.env.wasm.wasmPaths = `${import.meta.env.BASE_URL}ort/`;
+// resolved against the page, so it also works with the relative base of the native app
+ort.env.wasm.wasmPaths = new URL(`${import.meta.env.BASE_URL}ort/`, document.baseURI).href;
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
 
-env.allowLocalModels = true;
-env.allowRemoteModels = false;
-env.localModelPath = MODEL_ROOT;
+if (/^https?:\/\//.test(MODEL_ROOT)) {
+  // native app: the model files come from the site, so use the library's "remote host" mode
+  env.allowLocalModels = false;
+  env.allowRemoteModels = true;
+  env.remoteHost = MODEL_ROOT;
+  env.remotePathTemplate = '{model}/';
+} else {
+  env.allowLocalModels = true;
+  env.allowRemoteModels = false;
+  env.localModelPath = MODEL_ROOT;
+}
 
 export type PdfDocument = pdfjs.PDFDocumentProxy;
 

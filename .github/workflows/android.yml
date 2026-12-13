@@ -1,0 +1,47 @@
+# Builds the Android app (APK + AAB). Run it from the "Actions" tab or by pushing a tag like v1.0.0.
+# Without signing secrets it produces a debug APK (installable for testing).
+# With the secrets below it produces signed release files for Google Play or direct install:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
+name: Android app
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run build -w @tadqeeq/i18n -w @tadqeeq/core
+      - run: npm run build:native -w @tadqeeq/web
+      - run: npx cap sync android
+        working-directory: apps/web
+      - name: Version
+        run: |
+          echo "VC=${{ github.run_number }}" >> $GITHUB_ENV
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VN=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV; else echo "VN=1.0.${{ github.run_number }}" >> $GITHUB_ENV; fi
+      - name: Build (signed release when secrets exist, debug otherwise)
+        working-directory: apps/web/android
+        env:
+          KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > $RUNNER_TEMP/release.jks
+            ./gradlew assembleRelease bundleRelease -PtqVersionCode=$VC -PtqVersionName=$VN \
+              -PtqStoreFile=$RUNNER_TEMP/release.jks -PtqStorePassword='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
+              -PtqKeyAlias='${{ secrets.ANDROID_KEY_ALIAS }}' -PtqKeyPassword='${{ secrets.ANDROID_KEY_PASSWORD }}'
+          else
+            ./gradlew assembleDebug -PtqVersionCode=$VC -PtqVersionName=$VN
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tadqeeq-android-${{ env.VN }}
+          path: |
+            apps/web/android/app/build/outputs/apk/**/*.apk
+            apps/web/android/app/build/outputs/bundle/**/*.aab

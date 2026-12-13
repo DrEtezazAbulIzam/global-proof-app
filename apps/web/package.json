@@ -8,9 +8,16 @@
     "dev": "vite",
     "prebuild": "node scripts/copy-assets.mjs",
     "build": "tsc --noEmit -p . && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:native": "node scripts/copy-assets.mjs && tsc --noEmit -p . && VITE_NATIVE=1 VITE_API_URL=https://tadqeeq.elcdt.com/api VITE_MODEL_ROOT=https://tadqeeq.elcdt.com/models/v1/ vite build",
+    "cap:sync": "npm run build:native && cap sync"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -33,6 +40,7 @@
     "stylis-plugin-rtl": "^2.1.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

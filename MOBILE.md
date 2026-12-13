@@ -1,0 +1,59 @@
+# Android and iPhone apps
+
+The apps are the same web app packaged with Capacitor (package name `com.medtechle.tadqeeq`).
+They talk to `https://tadqeeq.elcdt.com` (API and model files), so the site must be running first.
+
+| | Where |
+|---|---|
+| Android project | `apps/web/android` |
+| iPhone project | `apps/web/ios/App` |
+| App settings | `apps/web/capacitor.config.json` |
+| Automatic builds | `.github/workflows/android.yml`, `.github/workflows/ios.yml` |
+
+## Android — getting the APK (no computer setup needed)
+
+1. On GitHub open the `tadqeeq-app` repository → **Actions** → **Android app** → **Run workflow**.
+2. When it finishes (about 10 minutes), open the run and download **tadqeeq-android-…** at the bottom.
+3. Inside is the `.apk`. Send it to the phone and open it to install
+   (Android asks once to allow installing apps from this source).
+
+Without signing keys the workflow builds a **debug** APK: fine for testing and direct installation.
+
+### Signed release (Google Play or official distribution)
+
+Create a keystore once and keep it safe (losing it means the app can no longer be updated):
+
+```bash
+keytool -genkey -v -keystore tadqeeq-release.jks -alias tadqeeq -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 tadqeeq-release.jks > keystore.txt
+```
+
+In the repository: **Settings → Secrets and variables → Actions → New repository secret**, add:
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | contents of `keystore.txt` |
+| `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
+| `ANDROID_KEY_ALIAS` | `tadqeeq` |
+| `ANDROID_KEY_PASSWORD` | the key password |
+
+Then run the workflow again (or push a tag such as `v1.0.0`): it produces a signed `.apk` and an `.aab`
+(the `.aab` is what Google Play asks for; a Play developer account costs a one-time 25 USD).
+
+## iPhone
+
+Building for iPhone needs a Mac with Xcode and an **Apple Developer account** (99 USD per year).
+
+1. On the Mac: `npm ci`, then `npm run build -w @tadqeeq/i18n -w @tadqeeq/core`, then in `apps/web`:
+   `npm run build:native && npx cap sync ios`.
+2. Open `apps/web/ios/App/App.xcodeproj` in Xcode, choose the team under **Signing & Capabilities**.
+3. **Product → Archive**, then **Distribute App** to TestFlight / the App Store.
+
+The **iOS app** workflow on GitHub checks on every tag that the iPhone project still builds.
+
+## Notes
+
+- Checking levels 1 and 2 runs on the phone; the grammar model (about 130 MB) downloads once on first use.
+- After changing the web app, run `npm run build:native && npx cap sync` in `apps/web` (the workflows do this).
+- The server must allow the app's origins (`https://localhost` for Android, `capacitor://localhost` for iPhone);
+  this is the default of `CORS_ORIGINS` in `tadqeeq-server`.

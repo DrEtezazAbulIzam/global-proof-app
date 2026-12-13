@@ -1,0 +1,12 @@
+{
+  "appId": "com.medtechle.tadqeeq",
+  "appName": "Tadqeeq",
+  "webDir": "dist-native",
+  "backgroundColor": "#311B42",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 900, "backgroundColor": "#311B42", "showSpinner": false },
+    "StatusBar": { "style": "DARK", "backgroundColor": "#1D0F29" }
+  }
+}
