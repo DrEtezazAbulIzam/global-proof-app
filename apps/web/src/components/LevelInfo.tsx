@@ -20,6 +20,7 @@ export function LevelExplain({ level }: { level: Level }) {
   return (
     <Box>
       {row(c.std.what, <Typography>{s.what}</Typography>)}
+      {row(c.std.depthTitle, <Typography>{s.depth}<Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>{c.std.depthBasis}</Typography></Typography>)}
       {row(c.std.covers, (
         <Stack spacing={0.6}>
           {s.covers.map((x) => (
