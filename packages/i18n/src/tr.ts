@@ -7,8 +7,8 @@ export const tr: Catalogue = {
   level: {
     1: { name: 'Son okuma', desc: 'Yazım, noktalama, dizgi hataları ve sayfa düzeni' },
     2: { name: 'Redaksiyon', desc: 'Dil bilgisi, tutarlılık, terminoloji ve yazım kılavuzu' },
-    3: { name: 'Üslup düzeltisi', desc: 'Açıklık, akış ve ifade (isteğe bağlı)' },
-    4: { name: 'Yapısal düzenleme', desc: 'Metnin düzeni ve yapısına ilişkin notlar (isteğe bağlı)' },
+    3: { name: 'Üslup düzeltisi', desc: 'Açıklık, akış ve ifade' },
+    4: { name: 'Yapısal düzenleme', desc: 'Metnin düzeni ve yapısına ilişkin notlar' },
   },
   severity: {
     critical: { name: 'Kritik', desc: 'Anlamı değiştirir veya belirsizleştirir' },

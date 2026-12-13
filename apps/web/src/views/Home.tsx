@@ -120,9 +120,9 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                   <Box sx={{ flex: 1 }}>
                     <Typography sx={{ fontWeight: 700, lineHeight: 1.5 }}>{l}. {c.level[l].name}</Typography>
                     <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.5, display: 'block' }}>{c.level[l].desc}</Typography>
+                    <Chip size="small" icon={offline ? <OfflineIcon /> : <CloudIcon />} label={offline ? c.app.offlineBadge : c.app.onlineBadge}
+                      sx={{ mt: 0.8, height: 24, bgcolor: offline ? alpha(BRAND.lime, 0.55) : alpha(BRAND.violetMid, 0.12), color: offline ? BRAND.ink : 'primary.main', '& .MuiChip-icon': { color: 'inherit', fontSize: 16 } }} />
                   </Box>
-                  <Chip size="small" icon={offline ? <OfflineIcon /> : <CloudIcon />} label={offline ? c.app.offlineBadge : c.app.onlineBadge}
-                    sx={{ bgcolor: offline ? alpha(BRAND.lime, 0.55) : alpha(BRAND.violetMid, 0.12), color: offline ? BRAND.ink : 'primary.main', '& .MuiChip-icon': { color: 'inherit' } }} />
                 </Box>
               );
             })}

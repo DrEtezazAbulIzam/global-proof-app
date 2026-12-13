@@ -5,8 +5,8 @@ export const en = {
   level: {
     1: { name: 'Proofreading', desc: 'Spelling, punctuation, typos and layout' },
     2: { name: 'Copy editing', desc: 'Grammar, consistency, terminology and style guide' },
-    3: { name: 'Stylistic editing', desc: 'Clarity, flow and wording (optional)' },
-    4: { name: 'Structural editing', desc: 'Notes on organisation and structure (optional)' },
+    3: { name: 'Stylistic editing', desc: 'Clarity, flow and wording' },
+    4: { name: 'Structural editing', desc: 'Notes on organisation and structure' },
   },
   severity: {
     critical: { name: 'Critical', desc: 'Changes or obscures the meaning' },
