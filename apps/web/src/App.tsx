@@ -59,7 +59,7 @@ function newReference() {
   const d = new Date();
   const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-  return `TQ-${ymd}-${rnd}`;
+  return `GP-${ymd}-${rnd}`;
 }
 
 export default function App() {

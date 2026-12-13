@@ -1,7 +1,7 @@
 # Android and iPhone apps
 
 The apps are the same web app packaged with Capacitor (package name `com.medtechle.tadqeeq`).
-They talk to `https://tadqeeq.elcdt.com` (API and model files), so the site must be running first.
+They talk to `https://global-proof.elcdt.com` (API and model files), so the site must be running first.
 
 | | Where |
 |---|---|

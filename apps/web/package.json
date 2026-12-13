@@ -9,7 +9,7 @@
     "prebuild": "node scripts/copy-assets.mjs",
     "build": "tsc --noEmit -p . && vite build",
     "preview": "vite preview",
-    "build:native": "node scripts/copy-assets.mjs && tsc --noEmit -p . && VITE_NATIVE=1 VITE_API_URL=https://tadqeeq.elcdt.com/api VITE_MODEL_ROOT=https://tadqeeq.elcdt.com/models/v1/ vite build",
+    "build:native": "node scripts/copy-assets.mjs && tsc --noEmit -p . && VITE_NATIVE=1 VITE_API_URL=https://global-proof.elcdt.com/api VITE_MODEL_ROOT=https://global-proof.elcdt.com/models/v1/ vite build",
     "cap:sync": "npm run build:native && cap sync"
   },
   "dependencies": {
@@ -29,6 +29,7 @@
     "@mui/material": "^9.6.0",
     "@tadqeeq/core": "*",
     "@tadqeeq/i18n": "*",
+    "docx": "^9.16.2",
     "harper.js": "^3.2.0",
     "onnxruntime-web": "^1.31.0-dev.20260914-8d85527a0",
     "pdf-lib": "^1.17.1",

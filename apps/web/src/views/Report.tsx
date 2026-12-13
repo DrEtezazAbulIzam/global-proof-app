@@ -26,7 +26,7 @@ import { exportMarkedPdf } from '../exportPdf';
 import { isExcluded, reportSamples } from '../selection';
 import { BRAND } from '../theme';
 
-export const VERIFY_BASE = 'https://tadqeeq.elcdt.com/verify/';
+export const VERIFY_BASE = 'https://global-proof.elcdt.com/verify/';
 const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 
 /** Preview of the report; "Approve and export" registers it (QR) and opens print / save as PDF. */

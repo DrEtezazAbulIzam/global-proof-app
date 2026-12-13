@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
+    # a new build after every change to the app code
+    branches: [main]
+    paths: ['apps/web/**', 'packages/**', 'package-lock.json']
 jobs:
   build:
     runs-on: macos-latest

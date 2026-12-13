@@ -44,7 +44,7 @@ word choice, style (level 3) and structure (level 4): `packages/core/src/categor
 
 ## Settings
 - Package name: `com.medtechle.tadqeeq`
-- URL: `https://tadqeeq.elcdt.com` (site `/`, `/en/`, `/tr/`; app `/app/`; `/verify/`, `/api/`)
+- URL: `https://global-proof.elcdt.com` (site `/`, `/en/`, `/tr/`; app `/app/`; `/verify/`, `/api/`)
 - Support WhatsApp: +963 934 618 750
 
 
