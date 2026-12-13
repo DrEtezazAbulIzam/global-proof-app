@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Snackbar } from '@mui/material';
+import { Alert, Box, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding } from '@tadqeeq/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
@@ -89,6 +89,7 @@ export default function App() {
   return (
     <>
       <TopBar onHome={stage === 'checking' ? undefined : () => go('/')} />
+      <Box key={p + (page ? '' : stage)} className="tq-page">
       {page}
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
@@ -100,6 +101,7 @@ export default function App() {
         <Report session={session} onBack={() => setStage('review')} />
       )}
       </>}
+      </Box>
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setError(null)}>
           {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}

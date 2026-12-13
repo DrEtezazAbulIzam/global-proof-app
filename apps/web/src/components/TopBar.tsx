@@ -81,7 +81,7 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
               <AccountCircleIcon />
             </IconButton>
             <Button variant="contained" color="secondary" onClick={() => go('/signin')} data-testid="signin"
-              sx={{ display: { xs: 'none', sm: 'inline-flex' }, ms: 1 }}>{c.acct.signIn}</Button>
+              sx={{ display: { xs: 'none', sm: 'inline-flex' }, ml: 1 }}>{c.acct.signIn}</Button>
           </>
         )}
       </Toolbar>

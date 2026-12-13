@@ -9,4 +9,6 @@
   .no-print { display: none !important; }
   .report-page { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
   .avoid-break { break-inside: avoid; }
+  html, body { background: #fff !important; background-image: none !important; }
+  .tq-page { animation: none !important; transform: none !important; }
 }

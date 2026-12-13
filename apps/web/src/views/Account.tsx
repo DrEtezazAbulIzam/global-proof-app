@@ -52,7 +52,7 @@ export default function Account() {
               {i > 0 && <Divider />}
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 1.2, flexWrap: 'wrap', rowGap: 1 }}>
                 <Stack sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 600 }}>{d.name} {d.current && <Chip size="small" color="secondary" label={c.acct.thisDevice} sx={{ ms: 1 }} />}</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{d.name} {d.current && <Chip size="small" color="secondary" label={c.acct.thisDevice} sx={{ ml: 1 }} />}</Typography>
                   <Typography variant="caption" color="text.secondary">{f(c.acct.lastSeen, { date: fmt(d.last_seen) })}</Typography>
                 </Stack>
                 {!d.current && (

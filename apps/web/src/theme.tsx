@@ -42,9 +42,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
 
   const theme = useMemo(() => {
     const dark = mode === 'dark';
-    const font = lang === 'ar'
-      ? 'Cairo, Inter, "Segoe UI", Tahoma, system-ui, sans-serif'
-      : 'Inter, Cairo, system-ui, "Segoe UI", Roboto, Arial, sans-serif';
+    const font = 'Tajawal, Inter, system-ui, "Segoe UI", Tahoma, Roboto, Arial, sans-serif';
     return createTheme({
       direction: dir,
       palette: {
@@ -61,16 +59,29 @@ export function AppTheme({ children }: { children: ReactNode }) {
       breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 } },
       typography: {
         fontFamily: font,
-        h3: { fontWeight: 800, letterSpacing: lang === 'ar' ? 0 : -0.5 },
-        h4: { fontWeight: 800 },
-        h5: { fontWeight: 700 },
-        h6: { fontWeight: 700 },
+        fontSize: 15,
+        h3: { fontWeight: 800, lineHeight: 1.55 },
+        h4: { fontWeight: 800, lineHeight: 1.5 },
+        h5: { fontWeight: 800, lineHeight: 1.5 },
+        h6: { fontWeight: 700, lineHeight: 1.5 },
+        subtitle1: { lineHeight: 1.7 },
+        body1: { lineHeight: 1.8 },
+        body2: { lineHeight: 1.75 },
+        caption: { lineHeight: 1.6 },
         button: { fontWeight: 700, textTransform: 'none' },
       },
       components: {
         MuiCssBaseline: {
           styleOverrides: {
-            html: { WebkitTextSizeAdjust: '100%' },
+            html: { WebkitTextSizeAdjust: '100%', scrollBehavior: 'smooth', WebkitTapHighlightColor: 'transparent' },
+            '@keyframes tqIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
+            '.tq-page': { animation: 'tqIn .45s cubic-bezier(.2,.8,.2,1) both' },
+            '@media (prefers-reduced-motion: reduce)': {
+              html: { scrollBehavior: 'auto' },
+              '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
+            },
+            'button, a, .MuiChip-root': { transition: 'background-color .2s, color .2s, box-shadow .2s, transform .15s' },
+            '.MuiButton-root:active': { transform: 'scale(.98)' },
             body: {
               minHeight: '100dvh',
               overflowX: 'hidden',

@@ -82,21 +82,21 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   }
 
   return (
-    <Container maxWidth="xl" sx={{ py: 3 }}>
-      <Stack sx={{ alignItems: "flex-start" }} direction={{ xs: 'column', lg: 'row' }} spacing={3}>
+    <Container maxWidth="xl" sx={{ py: { xs: 2.5, md: 4 } }}>
+      <Stack sx={{ alignItems: "flex-start" }} direction={{ xs: 'column', lg: 'row' }} spacing={{ xs: 3, lg: 4 }}>
         {/* settings */}
-        <Card className="no-print tq-accent" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
+        <Card className="no-print tq-accent" sx={{ width: { xs: '100%', lg: 400 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 }, maxHeight: { lg: 'calc(100vh - 104px)' }, overflowY: { lg: 'auto' } }}>
           <CardContent>
-            <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1 }}>{c.app.back}</Button>
-            <Typography variant="h6" gutterBottom>{c.report.title}</Typography>
+            <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1.5, ml: -1 }}>{c.app.back}</Button>
+            <Typography variant="h6" sx={{ mb: 3 }}>{c.report.title}</Typography>
 
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2, mb: 1 }}>{c.app.countPerLevel}</Typography>
-            <Stack spacing={1.2}>
+            <Group title={c.app.countPerLevel}>
+            <Stack spacing={1.8}>
               {([1, 2, 3, 4] as Level[]).filter((l) => levels.includes(l) || l <= 2).map((l) => {
                 const total = included.filter((f) => f.level === l).length;
                 return (
                   <Stack sx={{ alignItems: "center" }} key={l} direction="row" spacing={1}>
-                    <Typography sx={{ flex: 1 }} variant="body2"><b>{l}.</b> {c.level[l].name} <Typography component="span" variant="caption" color="text.secondary">({total})</Typography></Typography>
+                    <Typography sx={{ flex: 1, lineHeight: 1.6 }} variant="body2"><b>{l}.</b> {c.level[l].name} <Typography component="span" variant="caption" color="text.secondary">({total})</Typography></Typography>
                     <TextField type="number" size="small" sx={{ width: 90 }} value={counts[l] ?? 0}
                       slotProps={{ htmlInput: { min: 0, max: total, 'data-testid': `count-${l}` } }}
                       onChange={(e) => setCounts({ ...counts, [l]: Math.max(0, Math.min(total, Number(e.target.value) || 0)) })} />
@@ -104,12 +104,15 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
                 );
               })}
             </Stack>
+            </Group>
 
-            <TextField label={c.app.reviewerName} fullWidth size="small" sx={{ mt: 3 }} value={reviewer}
+            <Group title={c.report.reviewer}>
+            <TextField label={c.app.reviewerName} fullWidth size="small" value={reviewer}
               onChange={(e) => setReviewer(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'reviewer' } }} />
-            <Box sx={{ mt: 2 }}><SignaturePad value={signature} onChange={setSignature} /></Box>
+            <Box sx={{ mt: 2.5 }}><SignaturePad value={signature} onChange={setSignature} /></Box>
+            </Group>
 
-            <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2 }}>{c.app.dateMode}</Typography>
+            <Group title={c.app.dateMode}>
             <RadioGroup value={dateMode} onChange={(e) => setDateMode(e.target.value as 'auto' | 'manual')}>
               <FormControlLabel value="auto" control={<Radio size="small" />} label={c.app.dateAuto} />
               <FormControlLabel value="manual" control={<Radio size="small" />} label={c.app.dateManual} />
@@ -118,10 +121,13 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
               <TextField type="date" size="small" value={manualDate} onChange={(e) => setManualDate(e.target.value)} />
             )}
 
-            <TextField type="number" label={c.app.passThreshold} fullWidth size="small" sx={{ mt: 2 }} value={threshold}
-              onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+            </Group>
 
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{c.app.excluded}</Typography>
+            <Group title={c.report.threshold}>
+            <TextField type="number" label={c.app.passThreshold} fullWidth size="small" value={threshold}
+              onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>{c.app.excluded}</Typography>
+            </Group>
             {reg.state === 'done' && <Alert severity="success" sx={{ mt: 2 }}>{c.acct.registered}</Alert>}
             {reg.state === 'error' && <Alert severity="error" sx={{ mt: 2 }}>{reg.text}</Alert>}
             {!user && (
@@ -129,7 +135,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
                 {c.acct.notRegistered} <Link component="button" onClick={() => go('/signin')}>{c.acct.signIn}</Link>
               </Alert>
             )}
-            <Stack spacing={1} sx={{ mt: 2 }}>
+            <Stack spacing={1.2} sx={{ mt: 3 }}>
               <Button variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={registerAndPrint}
                 disabled={reg.state === 'busy'} data-testid="print">
                 {reg.state === 'busy' ? c.acct.registering : user ? c.acct.registerAndPrint : c.app.print}
@@ -146,5 +152,14 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         </Box>
       </Stack>
     </Container>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Box sx={{ pb: 3, mb: 3, borderBottom: 1, borderColor: 'divider' }}>
+      <Typography variant="subtitle2" color="primary" sx={{ fontWeight: 800, mb: 1.8 }}>{title}</Typography>
+      {children}
+    </Box>
   );
 }

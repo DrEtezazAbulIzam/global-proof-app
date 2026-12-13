@@ -38,12 +38,17 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
       {/* hero: violet band */}
       <Box sx={{
         background: `radial-gradient(900px 420px at 50% -20%, #4A2A63 0%, ${BRAND.violet} 60%, ${BRAND.violetDeep} 100%)`,
-        color: '#fff', pt: { xs: 5, md: 8 }, pb: { xs: 10, md: 12 },
+        color: '#fff', pt: { xs: 5, md: 9 }, pb: { xs: 11, md: 13 },
       }}>
         <Container maxWidth="md" sx={{ textAlign: 'center' }}>
-          <Chip label="PDF · EN" sx={{ bgcolor: BRAND.lime, color: BRAND.ink, mb: 2, fontWeight: 800 }} />
-          <Typography variant="h3" component="h1" sx={{ fontSize: { xs: 30, md: 46 }, mb: 1.5 }}>{c.app.heroTitle}</Typography>
-          <Typography sx={{ opacity: 0.9, fontSize: { xs: 16, md: 18 }, maxWidth: 640, mx: 'auto' }}>{c.app.heroSubtitle}</Typography>
+          <Chip label="PDF · EN" sx={{ bgcolor: BRAND.lime, color: BRAND.ink, mb: 3, fontWeight: 800 }} />
+          <Typography variant="h3" component="h1"
+            sx={{ fontSize: { xs: 26, sm: 34, md: 44 }, lineHeight: { xs: 1.7, md: 1.6 }, mb: { xs: 2.5, md: 3 }, maxWidth: 760, mx: 'auto', textWrap: 'balance' }}>
+            {c.app.heroTitle}
+          </Typography>
+          <Typography sx={{ opacity: 0.88, fontSize: { xs: 15.5, md: 18 }, lineHeight: 2, maxWidth: 600, mx: 'auto', textWrap: 'pretty' }}>
+            {c.app.heroSubtitle}
+          </Typography>
         </Container>
       </Box>
 

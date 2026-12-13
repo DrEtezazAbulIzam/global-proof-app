@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Container, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Container, Stack, TextField, Typography } from '@mui/material';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import SupportIcon from '@mui/icons-material/SupportAgentRounded';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
@@ -74,13 +74,12 @@ export default function Support() {
             <InfoIcon color="primary" /><Typography variant="h6">{c.acct.about}</Typography>
           </Stack>
           <Typography color="text.secondary">Tadqeeq · {f(c.acct.version, { v: APP_VERSION })}</Typography>
-          <Divider sx={{ my: 2 }} />
-          <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-            <Typography variant="body2" color="text.secondary">{c.acct.developedBy}</Typography>
-            <Box component="a" href={SUPPORT.developerUrl} target="_blank" rel="noopener" sx={{ display: 'inline-flex', bgcolor: '#fff', borderRadius: 2, p: 0.8 }}>
-              <Box component="img" src={`${import.meta.env.BASE_URL}about/developer.png`} alt={SUPPORT.developer} sx={{ height: 36 }} />
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, opacity: 0.8 }}>
+            © {new Date().getFullYear()}{' '}
+            <Box component="a" href={SUPPORT.developerUrl} target="_blank" rel="noopener" sx={{ color: 'inherit', textDecoration: 'none' }}>
+              {SUPPORT.developer}
             </Box>
-          </Stack>
+          </Typography>
         </CardContent>
       </Card>
     </Container>

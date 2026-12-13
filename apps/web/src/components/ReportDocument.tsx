@@ -1,5 +1,7 @@
-import { Box, Divider, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography, alpha } from '@mui/material';
-import type { LevelSample, QualityScore, Severity } from '@tadqeeq/core';
+import { Box, Divider, Paper, Stack, Typography, alpha } from '@mui/material';
+import { useMemo } from 'react';
+import Stats, { SEV_COLOR, computeStats } from './Stats';
+import type { LevelSample, QualityScore } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
@@ -23,117 +25,95 @@ const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 export default function ReportDocument({ session, samples, score, reviewer, signature, date, qr, verifyUrl }: Props) {
   const { c, f, msg, lang, dir } = useI18n();
   const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
-  const sevOrder: Severity[] = ['critical', 'major', 'minor', 'neutral'];
-  const cell = { py: 0.8, px: 1, fontSize: 13, verticalAlign: 'top' };
+  const stats = useMemo(() => computeStats(session), [session]);
 
   return (
     <Paper className="report-page" dir={dir} data-testid="report"
-      sx={{ bgcolor: '#fff', color: BRAND.ink, p: { xs: 2.5, md: 5 }, borderRadius: 3, boxShadow: '0 10px 40px rgba(49,27,66,.12)' }}>
+      sx={{ bgcolor: '#fff', color: BRAND.ink, p: { xs: 2.5, sm: 4, md: 6 }, borderRadius: 5, border: `1.5px solid ${alpha(BRAND.violetMid, 0.15)}`, boxShadow: '0 24px 60px -30px rgba(49,27,66,.4)' }}>
       {/* header */}
-      <Stack direction="row" spacing={2} sx={{ alignItems: "center",  mb: 2 }}>
-        <Logo size={46} />
+      <Stack direction="row" spacing={2} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 2.5 }}>
+        <Logo size={50} />
         <Box sx={{ flex: 1 }}>
-          <Typography sx={{ fontSize: 26, fontWeight: 800, color: BRAND.violet, lineHeight: 1.2 }}>{c.report.title}</Typography>
+          <Typography sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 800, color: BRAND.violet, lineHeight: 1.5 }}>{c.report.title}</Typography>
           <Typography sx={{ color: '#5E5368', fontSize: 13 }}>Tadqeeq · {c.app.tagline}</Typography>
         </Box>
-        <Box sx={{ textAlign: 'end' }}>
+        <Box sx={{ textAlign: 'end', width: { xs: '100%', sm: 'auto' } }}>
           <Typography sx={{ fontSize: 12, color: '#5E5368' }}>{c.report.reference}</Typography>
-          <Typography dir="ltr" sx={{ fontWeight: 800, fontFamily: 'Inter, monospace' }}>{session.reference}</Typography>
+          <Typography dir="ltr" sx={{ fontWeight: 800, letterSpacing: 0.5 }}>{session.reference}</Typography>
         </Box>
       </Stack>
-      <Box sx={{ height: 4, bgcolor: BRAND.lime, borderRadius: 2, mb: 3 }} />
+      <Box sx={{ height: 5, borderRadius: 2, mb: 4, backgroundImage: `linear-gradient(90deg, ${BRAND.violet}, ${BRAND.violetMid} 55%, ${BRAND.lime})`, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
 
       {/* document info */}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ mb: 3 }}>
-        <Info label={c.report.document} value={<span dir="ltr">{session.fileName}</span>} />
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '2fr 1fr 1fr 1.4fr' }, gap: { xs: 2.5, sm: 3 }, mb: 4,
+        p: { xs: 2, sm: 2.5 }, borderRadius: '16px', bgcolor: alpha(BRAND.violetSoft, 0.7), printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
+        <Box sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' }, minWidth: 0 }}>
+          <Info label={c.report.document} value={<span dir="ltr" style={{ wordBreak: 'break-word' }}>{session.fileName}</span>} />
+        </Box>
         <Info label={c.report.pages} value={session.doc.pages} />
         <Info label={c.report.words} value={session.doc.words.toLocaleString(LOCALES[lang])} />
         <Info label={c.report.language} value={c.dialect[session.options.dialect]} />
-      </Stack>
+      </Box>
 
-      {/* summary */}
-      <Typography sx={{ fontWeight: 800, fontSize: 18, mb: 1 }}>{c.report.summary}</Typography>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 3 }} className="avoid-break">
-        <Box sx={{ flex: 1, p: 2, borderRadius: 2, bgcolor: BRAND.violet, color: '#fff' }}>
-          <Typography sx={{ opacity: 0.85, fontSize: 13 }}>{c.report.qualityScore}</Typography>
-          <Stack sx={{ alignItems: "baseline" }} direction="row" spacing={1.5}>
-            <Typography sx={{ fontSize: 40, fontWeight: 800 }}>{score.score}</Typography>
-            <Box component="span" sx={{ bgcolor: score.pass ? BRAND.lime : '#FFD7D9', color: BRAND.ink, px: 1.2, py: 0.3, borderRadius: 99, fontWeight: 800, fontSize: 13 }}>
-              {score.pass ? c.report.pass : c.report.fail}
-            </Box>
-          </Stack>
-          <Typography sx={{ fontSize: 12, opacity: 0.85 }}>
-            {c.report.penalty}: <b>{score.normalizedPenalty}</b> · {c.report.threshold}: <b>{score.passThreshold}</b>
-          </Typography>
-        </Box>
-        <Box sx={{ flex: 1.4 }}>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell sx={cell}>{c.report.level}</TableCell>
-                {sevOrder.map((s) => <TableCell key={s} sx={cell} align="center">{c.severity[s].name}</TableCell>)}
-                <TableCell sx={cell} align="center"><b>Σ</b></TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {samples.map((s) => {
-                const all = session.findings.filter((x) => x.level === s.level && session.status[x.id] !== 'rejected');
-                return (
-                  <TableRow key={s.level}>
-                    <TableCell sx={cell}>{s.level}. {c.level[s.level].name}</TableCell>
-                    {sevOrder.map((sv) => <TableCell key={sv} sx={cell} align="center">{all.filter((x) => x.severity === sv).length}</TableCell>)}
-                    <TableCell sx={cell} align="center"><b>{s.total}</b></TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Box>
-      </Stack>
+      {/* statistics */}
+      <SectionTitle>{c.app.statistics}</SectionTitle>
+      <Box sx={{ mb: 4 }}>
+        <Stats session={session} stats={stats} score={score} />
+        <Typography sx={{ fontSize: 12.5, color: '#5E5368', mt: 1.5 }}>
+          {c.report.penalty}: <b>{score.normalizedPenalty}</b> · {c.report.threshold}: <b>{score.passThreshold}</b>
+        </Typography>
+      </Box>
 
-      {/* per level */}
+      {/* findings shown, per level */}
+      <SectionTitle>{c.app.errorsList}</SectionTitle>
       {samples.map((s) => (
-        <Box key={s.level} sx={{ mb: 3 }}>
-          <Stack direction="row" spacing={1.5} sx={{ alignItems: "baseline",  mb: 1 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 17, color: BRAND.violet }}>{s.level}. {c.level[s.level].name}</Typography>
-            <Typography sx={{ fontSize: 13, color: '#5E5368' }}>
+        <Box key={s.level} sx={{ mb: 4 }}>
+          <Stack direction="row" spacing={1.5} useFlexGap className="avoid-break"
+            sx={{ alignItems: 'baseline', flexWrap: 'wrap', mb: 2, pb: 1, borderBottom: `2px solid ${alpha(BRAND.violet, 0.1)}` }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 18, color: BRAND.violet }}>{s.level}. {c.level[s.level].name}</Typography>
+            <Typography sx={{ fontSize: 13.5, color: '#5E5368' }}>
               {s.total ? f(c.report.shownOf, { shown: s.shown.length, total: s.total }) : c.report.noErrors}
             </Typography>
           </Stack>
-          {s.shown.length > 0 && (
-            <Table size="small" sx={{ '& td, & th': { borderColor: alpha(BRAND.violet, 0.12) } }}>
-              <TableHead>
-                <TableRow sx={{ bgcolor: BRAND.violetSoft }}>
-                  <TableCell sx={{ ...cell, width: 64 }}>{c.report.page}</TableCell>
-                  <TableCell sx={{ ...cell, width: 54 }}>{c.report.line}</TableCell>
-                  <TableCell sx={cell}>{c.report.sentence}</TableCell>
-                  <TableCell sx={{ ...cell, width: 150 }}>{c.report.type}</TableCell>
-                  <TableCell sx={{ ...cell, width: 150 }}>{c.report.suggestion}</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {s.shown.map((x) => (
-                  <TableRow key={x.id} className="avoid-break">
-                    <TableCell sx={cell}>{x.location?.page}</TableCell>
-                    <TableCell sx={cell}>{x.location?.line}</TableCell>
-                    <TableCell sx={cell}>
-                      <SentenceWithError finding={x} />
-                      <Typography sx={{ fontSize: 12, color: '#5E5368', mt: 0.5 }}>{msg(x.code, x.params)}</Typography>
-                    </TableCell>
-                    <TableCell sx={cell}>
-                      <Box component="span" sx={{ color: typeColor(x.mqm), fontWeight: 700 }}>{c.mqm[x.mqm as keyof typeof c.mqm]}</Box>
-                      <br /><Typography component="span" sx={{ fontSize: 12, color: '#5E5368' }}>{c.severity[x.severity].name}</Typography>
-                    </TableCell>
-                    <TableCell sx={cell}><Typography dir="ltr" sx={{ fontWeight: 700, fontSize: 14 }}>{x.suggestions[0] === '' ? c.app.remove : x.suggestions[0] ?? '—'}</Typography></TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <Stack spacing={1.5}>
+            {s.shown.map((x, i) => {
+              const col = typeColor(x.mqm);
+              return (
+                <Box key={x.id} className="avoid-break" sx={{
+                  position: 'relative', p: { xs: 2, sm: 2.25 }, pl: { xs: 2.5, sm: 3 }, borderRadius: '16px',
+                  border: `1px solid ${alpha(BRAND.violet, 0.12)}`, bgcolor: '#fff', overflow: 'hidden',
+                  '&::before': { content: '""', position: 'absolute', insetBlock: 0, insetInlineStart: 0, width: 4, bgcolor: col, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' },
+                }}>
+                  <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 1.2 }}>
+                    <Box sx={{ width: 26, height: 26, borderRadius: 99, display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 800,
+                      bgcolor: BRAND.violetSoft, color: BRAND.violet, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>{i + 1}</Box>
+                    <Box component="span" sx={{ color: col, fontWeight: 800, fontSize: 14 }}>{c.mqm[x.mqm as keyof typeof c.mqm]}</Box>
+                    <Box component="span" sx={{ color: SEV_COLOR[x.severity], fontSize: 13, fontWeight: 700 }}>· {c.severity[x.severity].name}</Box>
+                    <Box sx={{ flex: 1 }} />
+                    {x.location && (
+                      <Typography sx={{ fontSize: 13, color: '#5E5368', whiteSpace: 'nowrap' }}>
+                        {c.report.page} {x.location.page} · {c.report.line} {x.location.line}
+                      </Typography>
+                    )}
+                  </Stack>
+                  <SentenceWithError finding={x} />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 2 }} sx={{ mt: 1.2, alignItems: { sm: 'center' } }}>
+                    <Typography sx={{ fontSize: 13.5, color: '#5E5368', flex: 1, lineHeight: 1.7 }}>{msg(x.code, x.params)}</Typography>
+                    {x.suggestions[0] !== undefined && (
+                      <Box dir="ltr" sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, px: 1.4, py: 0.4, borderRadius: 2, fontWeight: 800, fontSize: 14.5,
+                        bgcolor: alpha(BRAND.lime, 0.6), color: BRAND.ink, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
+                        {x.suggestions[0] === '' ? c.app.remove : x.suggestions[0]}
+                      </Box>
+                    )}
+                  </Stack>
+                </Box>
+              );
+            })}
+          </Stack>
         </Box>
       ))}
 
-      <Divider sx={{ my: 3 }} />
+      <Divider sx={{ my: 4 }} />
       {/* sign-off */}
       <Stack sx={{ alignItems: { sm: 'flex-end' } }} direction={{ xs: 'column', sm: 'row' }} spacing={3} className="avoid-break">
         <Box sx={{ flex: 1 }}>
@@ -154,16 +134,25 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
           </Stack>
         )}
       </Stack>
-      <Typography sx={{ fontSize: 11, color: '#7A7086', mt: 3 }}>{c.report.method} {c.report.sampleNote}</Typography>
+      <Typography sx={{ fontSize: 11.5, color: '#7A7086', mt: 4, lineHeight: 1.8 }}>{c.report.method} {c.report.sampleNote}</Typography>
     </Paper>
+  );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center', mb: 2 }} className="avoid-break">
+      <Box sx={{ width: 8, height: 22, borderRadius: 2, bgcolor: BRAND.lime, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
+      <Typography sx={{ fontWeight: 800, fontSize: 19 }}>{children}</Typography>
+    </Stack>
   );
 }
 
 function Info({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <Box>
-      <Typography sx={{ fontSize: 12, color: '#5E5368' }}>{label}</Typography>
-      <Typography sx={{ fontWeight: 700 }}>{value}</Typography>
+      <Typography sx={{ fontSize: 12.5, color: '#5E5368', mb: 0.3 }}>{label}</Typography>
+      <Typography component="div" sx={{ fontWeight: 800, fontSize: 15.5 }}>{value}</Typography>
     </Box>
   );
 }
