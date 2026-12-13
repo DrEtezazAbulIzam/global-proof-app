@@ -19,7 +19,7 @@ export const SUPPORT = {
 export const APP_VERSION = '1.0.0';
 
 export default function Support() {
-  const { c, f } = useI18n();
+  const { c, f, lang } = useI18n();
   const user = useUser();
   const errText = useErrorText();
   const [name, setName] = useState(user?.name ?? '');
@@ -74,6 +74,10 @@ export default function Support() {
             <InfoIcon color="primary" /><Typography variant="h6">{c.acct.about}</Typography>
           </Stack>
           <Typography color="text.secondary">Global-Proof · {f(c.acct.version, { v: APP_VERSION })}</Typography>
+          <Box component="a" href={`${import.meta.env.BASE_URL === './' ? 'https://global-proof.elcdt.com' : ''}${lang === 'ar' ? '/' : `/${lang}/`}licenses.html`}
+            target="_blank" rel="noopener" data-testid="licenses-link" sx={{ display: 'inline-block', mt: 1, color: 'primary.main', fontWeight: 700, textDecoration: 'none' }}>
+            {c.acct.licenses}
+          </Box>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, opacity: 0.8 }}>
             © {new Date().getFullYear()}{' '}
             <Box component="a" href={SUPPORT.developerUrl} target="_blank" rel="noopener" sx={{ color: 'inherit', textDecoration: 'none' }}>

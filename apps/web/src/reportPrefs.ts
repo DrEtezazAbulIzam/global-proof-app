@@ -15,6 +15,8 @@ export interface EffectivePrefs {
   template: 'academic' | 'standard';
   letterhead: Letterhead & { logoSrc: string };
   displayName: string;
+  /** the platform's default letterhead (what "reset" goes back to) */
+  defaultLetterhead: Letterhead;
   /** true when the account uses its own letterhead */
   customLetterhead: boolean;
   /** language of the academic report */
@@ -26,23 +28,30 @@ export interface EffectivePrefs {
 }
 
 // platform report options (set in the admin dashboard), kept on the device for offline use
-let platform: ReportSettings = load<ReportSettings>('platformReport', { qr: true, allow_user: true });
-const listeners = new Set<(p: ReportSettings) => void>();
+// plus the default letterhead the administration chose (null: the built-in University of Aleppo one)
+type Platform = ReportSettings & { letterhead: Letterhead | null };
+let platform: Platform = load<Platform>('platformReport', { qr: true, allow_user: true, letterhead: null });
+const listeners = new Set<(p: Platform) => void>();
 let fetched = false;
 export function refreshPlatformReport() {
   fetched = true;
-  return api.reportSettings().then((p) => {
+  return Promise.all([api.reportSettings(), api.letterheadSettings().catch(() => ({ letterhead: platform.letterhead ?? null }))]).then(([r, l]) => {
+    const p = { ...r, letterhead: l.letterhead };
     store('platformReport', p); platform = p; listeners.forEach((fn) => fn(p));
   }).catch(() => { /* keep the stored value */ });
 }
 
-export function effectivePrefs(user: User | null, pf: ReportSettings = platform): EffectivePrefs {
+/** Logo picture for a letterhead: its own logo, none (""), or the built-in one (null). */
+export const logoSrc = (lh: Letterhead) => (lh.logo === '' ? '' : lh.logo || DEFAULT_LOGO);
+
+export function effectivePrefs(user: User | null, pf: Platform = platform): EffectivePrefs {
   const p = user?.report_prefs;
-  const lh = p?.letterhead ?? DEFAULT_LETTERHEAD;
+  const lh = p?.letterhead ?? pf.letterhead ?? DEFAULT_LETTERHEAD;
   const own = pf.allow_user && typeof p?.qr === 'boolean' ? p.qr : null;
   return {
     template: p?.template === 'standard' ? 'standard' : 'academic',
-    letterhead: { ...lh, logoSrc: lh.logo || DEFAULT_LOGO },
+    letterhead: { ...lh, logoSrc: logoSrc(lh) },
+    defaultLetterhead: pf.letterhead ?? DEFAULT_LETTERHEAD,
     displayName: (p?.display_name || user?.name || '').trim(),
     customLetterhead: !!p?.letterhead,
     language: p?.language === 'ar' || p?.language === 'tr' ? p.language : 'en',
@@ -53,7 +62,7 @@ export function effectivePrefs(user: User | null, pf: ReportSettings = platform)
 
 export function useReportPrefs() {
   const user = useUser();
-  const [pf, setPf] = useState<ReportSettings>(platform);
+  const [pf, setPf] = useState<Platform>(platform);
   useEffect(() => {
     listeners.add(setPf);
     if (!fetched) refreshPlatformReport();

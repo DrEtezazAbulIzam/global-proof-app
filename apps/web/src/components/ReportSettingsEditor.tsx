@@ -3,7 +3,7 @@ import { Alert, Box, Button, Chip, FormControlLabel, MenuItem, Radio, RadioGroup
 import UploadIcon from '@mui/icons-material/UploadRounded';
 import type { Letterhead } from '../api';
 import { useI18n } from '../i18n';
-import { DEFAULT_LETTERHEAD, DEFAULT_LOGO, shrinkImage, useReportPrefs } from '../reportPrefs';
+import { logoSrc, shrinkImage, useReportPrefs } from '../reportPrefs';
 import { useErrorText } from '../views/Auth';
 
 /**
@@ -25,7 +25,8 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
   useEffect(() => { setTemplate(prefs.template); setName(prefs.displayName); setLanguage(prefs.language); setQr(prefs.qr); },
     [prefs.template, prefs.displayName, prefs.language, prefs.qr]);
 
-  const isDefault = !lh.logo && lh.name === DEFAULT_LETTERHEAD.name && lh.name2 === DEFAULT_LETTERHEAD.name2 && !lh.unit;
+  const D = prefs.defaultLetterhead;
+  const isDefault = (lh.logo ?? null) === (D.logo ?? null) && lh.name === D.name && lh.name2 === D.name2 && lh.unit === D.unit;
   const run = async (letterhead: Letterhead | null) => {
     setBusy(true); setMsg(null);
     try {
@@ -67,8 +68,9 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
           <Chip size="small" label={isDefault ? c.app.defaultLetterhead : c.app.customLetterhead} color={isDefault ? 'default' : 'secondary'} />
         </Stack>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2 }}>
-          <Box component="img" src={lh.logo || DEFAULT_LOGO} alt="" sx={{ width: 72, height: 72, objectFit: 'contain', bgcolor: '#fff', borderRadius: 2, border: 1, borderColor: 'divider', p: 0.5 }} />
+          <Box component="img" src={logoSrc(lh) || undefined} alt="" sx={{ width: 72, height: 72, objectFit: 'contain', bgcolor: '#fff', borderRadius: 2, border: 1, borderColor: 'divider', p: 0.5 }} />
           <Button variant="outlined" size="small" startIcon={<UploadIcon />} onClick={() => file.current?.click()}>{c.app.changeLogo}</Button>
+          {lh.logo !== '' && <Button size="small" color="inherit" onClick={() => setLh({ ...lh, logo: '' })} data-testid="no-logo">{c.app.noLogo}</Button>}
           <input ref={file} type="file" accept="image/png,image/jpeg" hidden data-testid="logo-input"
             onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const logo = await shrinkImage(f); setLh((x) => ({ ...x, logo })); } }} />
         </Stack>
@@ -83,7 +85,7 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         <Button variant="contained" disabled={busy} onClick={() => run(isDefault ? null : lh)} data-testid="save-report-settings">{c.app.save}</Button>
         {!isDefault && (
-          <Button disabled={busy} onClick={() => { setLh({ ...DEFAULT_LETTERHEAD }); run(null); }} data-testid="reset-letterhead">{c.app.resetLetterhead}</Button>
+          <Button disabled={busy} onClick={() => { setLh({ ...D }); run(null); }} data-testid="reset-letterhead">{c.app.resetLetterhead}</Button>
         )}
       </Stack>
     </Stack>

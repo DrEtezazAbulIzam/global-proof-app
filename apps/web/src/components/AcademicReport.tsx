@@ -71,7 +71,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
       }}>
       {/* letterhead */}
       <Box sx={{ display: 'grid', gridTemplateColumns: '90px 1fr 165px', alignItems: 'center', gap: 2, pb: 1.5, borderBottom: `1.5px solid ${V}`, ...exact }}>
-        <Box component="img" src={lh.logoSrc} alt="" sx={{ width: 86, height: 86, objectFit: 'contain' }} />
+        {lh.logoSrc ? <Box component="img" src={lh.logoSrc} alt="" sx={{ width: 86, height: 86, objectFit: 'contain' }} /> : <Box />}
         <Box sx={{ textAlign: 'center' }}>
           {lh.name && <Box sx={{ fontSize: 20, fontWeight: 700, color: V }}>{lh.name}</Box>}
           {lh.name2 && <Box dir="auto" sx={{ fontSize: 17, fontWeight: 700, color: V, fontFamily: 'Tajawal, Arial, sans-serif' }}>{lh.name2}</Box>}
