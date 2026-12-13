@@ -1,3 +1,4 @@
+import { categoryOf } from '@tadqeeq/core';
 /** Export the original PDF with the accepted / open errors marked on the page (pdf-lib). */
 import { PDFDocument, rgb } from 'pdf-lib';
 import type { Session } from './App';
@@ -13,7 +14,7 @@ export async function exportMarkedPdf(session: Session) {
   const pages = pdf.getPages();
   for (const fi of session.findings) {
     if (session.status[fi.id] === 'rejected') continue;
-    const col = hex(typeColor(fi.mqm));
+    const col = hex(typeColor(categoryOf(fi)));
     for (const r of fi.location?.rects ?? []) {
       const page = pages[r.page - 1];
       if (!page) continue;

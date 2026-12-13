@@ -1,6 +1,6 @@
 import { Box, ButtonBase, Checkbox, Stack, Typography, alpha } from '@mui/material';
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
-import type { Finding } from '@tadqeeq/core';
+import { categoryOf, type Finding } from '@tadqeeq/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import ErrorMark, { suggestionText } from './ErrorMark';
@@ -10,7 +10,7 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
   finding: Finding; inReport: boolean; dismissed: boolean; edit?: string; open?: boolean; onToggle: () => void; onOpen: () => void;
 }) {
   const { c, msg } = useI18n();
-  const col = typeColor(fi.mqm);
+  const col = typeColor(categoryOf(fi));
   const loc = fi.location;
   const s = loc?.sentence ?? fi.problem;
   const a = loc?.sentenceStart ?? 0;
@@ -27,7 +27,7 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
         slotProps={{ input: { 'aria-label': c.app.inReport } }} sx={{ p: 1.2 }} />
       <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'start', display: 'block', py: 1.4, pr: 0.5, borderRadius: 2 }}>
         <Typography variant="caption" sx={{ color: col, fontWeight: 700, display: 'block', lineHeight: 1.5 }} noWrap>
-          {fi.problem.trim() === '' ? c.app.kindSpacing : fi.code === 'harper.repetition' ? c.app.kindRepetition : c.mqm[fi.mqm as keyof typeof c.mqm] ?? fi.mqm}
+          {c.cat[categoryOf(fi)]}
           <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
             {fi.level >= 4 || !fi.location ? '' : ` · ${c.report.page} ${fi.location.page}`}
           </Box>

@@ -18,14 +18,14 @@ export const BRAND = {
   ink: '#14112B',
 };
 
-/** Colour of an error type on the page and in the list. */
-export function typeColor(mqm: string): string {
-  if (mqm === 'linguistic/spelling') return '#E5484D';
-  if (mqm === 'linguistic/punctuation') return '#F76B15';
-  if (mqm === 'linguistic/capitalization') return '#12A594';
-  if (mqm.startsWith('style') || mqm.startsWith('terminology') || mqm.startsWith('locale')) return '#D6409F';
-  return '#0091FF'; // grammar, agreement, word form
-}
+/** Colour of an error type (types of the Global-Proof specification) on the page and in the list. */
+const CAT_COLORS: Record<string, string> = {
+  spelling: '#E5484D', agreement: '#0091FF', tense: '#3E63DD', articles: '#8E4EC6', prepositions: '#6E56CF',
+  number: '#0090FF', punctuation: '#F76B15', capitalization: '#12A594', pronouns: '#E54666',
+  'missing-repeated': '#AB4ABA', spacing: '#978365', consistency: '#D6409F', 'word-choice': '#0D74CE',
+  style: '#D6409F', structure: '#703E98',
+};
+export function typeColor(category: string): string { return CAT_COLORS[category] ?? '#0091FF'; }
 
 const caches = {
   rtl: createCache({ key: 'mui-rtl', stylisPlugins: [prefixer, rtlPlugin] }),

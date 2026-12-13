@@ -34,7 +34,13 @@ Severity: Critical / Major / Minor / Neutral (MQM, ISO 5060:2024).
 ## Quality score
 Score = 100 − (sum of weights × 100 ÷ words). Default weights 10 / 5 / 1 / 0, pass from 95.
 The platform default is set in the admin dashboard; each reviewer may change it for their own account
-(unless the administration locks it). The values used are printed on every report and its verification page.
+(unless the administration locks it), with a history of changes. The score is a suggested indicator for the reviewer
+only: it is not printed on the report or shown on the verification page.
+
+## Error types
+The 12 types of the specification, in its order (spelling, subject–verb agreement, verb tense, articles, prepositions,
+singular / plural, punctuation, capitalization, pronouns, repeated or missing words, spacing, consistency), plus
+word choice, style (level 3) and structure (level 4): `packages/core/src/category.ts`.
 
 ## Settings
 - Package name: `com.medtechle.tadqeeq`

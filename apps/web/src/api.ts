@@ -112,6 +112,11 @@ export const api = {
     setTokens({ access_token: t.access_token, refresh_token: t.refresh_token, user: t.user });
     return { signedOutDevice: t.signed_out_device };
   },
+  async deleteAccount(password: string) {
+    await call('/me', { method: 'DELETE', body: JSON.stringify({ password }) });
+    setTokens(null);
+  },
+  scoringHistory: () => call<{ id: number; action: 'set' | 'reset'; value: Scoring | null; created_at: string; by: string }[]>('/me/scoring/history'),
   async logout() {
     try { await call('/auth/logout', { method: 'POST' }); } catch { /* offline: forget locally anyway */ }
     setTokens(null);

@@ -13,7 +13,7 @@ import DescriptionIcon from '@mui/icons-material/DescriptionRounded';
 import TaskAltIcon from '@mui/icons-material/TaskAltRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import BlockIcon from '@mui/icons-material/BlockRounded';
-import { qualityScore, type Level } from '@tadqeeq/core';
+import { categoryOf, qualityScore, type Level } from '@tadqeeq/core';
 import { useScoring } from '../scoring';
 import type { Session } from '../App';
 import FindingCard from '../components/FindingCard';
@@ -151,8 +151,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
     onChange({ ...session, status: next });
   };
   const kinds = kindsOf(session, level);
-  const kindLabel = (k: string) => (k === 'spacing' ? c.app.kindSpacing : k === 'repetition' ? c.app.kindRepetition
-    : k === 'consistency' ? c.app.kindConsistency : (c.mqm as Record<string, string>)[k] ?? k);
+  const kindLabel = (k: string) => (c.cat as Record<string, string>)[k] ?? k;
   const step = (d: number) => onChange({ ...session, selection: setAuto(session, level, count + d) });
 
   return (
@@ -237,7 +236,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
                   onDismiss={(d) => setStatus([fi.id], d ? 'rejected' : 'pending')}
                   onEdit={(t) => onChange({ ...session, edits: { ...session.edits, [fi.id]: t } })}
                   onIgnoreAll={() => setStatus(session.findings.filter((x) => x.code === fi.code && x.problem.toLowerCase() === fi.problem.toLowerCase()).map((x) => x.id), 'rejected')}
-                  onAddWord={fi.mqm === 'linguistic/spelling' ? () => {
+                  onAddWord={fi.mqm === 'linguistic/spelling' && categoryOf(fi) === 'spelling' ? () => {
                     const dict = load<string[]>('dictionary', []);
                     if (!dict.includes(fi.problem)) save('dictionary', [...dict, fi.problem]);
                     setStatus(session.findings.filter((x) => x.mqm === 'linguistic/spelling' && x.problem === fi.problem).map((x) => x.id), 'rejected');

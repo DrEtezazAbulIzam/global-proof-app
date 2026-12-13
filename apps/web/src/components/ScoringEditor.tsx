@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Collapse, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import HistoryIcon from '@mui/icons-material/HistoryRounded';
 import type { Scoring, Severity } from '@tadqeeq/core';
 import { api } from '../api';
 import { useI18n } from '../i18n';
@@ -31,6 +32,10 @@ export default function ScoringEditor({ compact = false }: { compact?: boolean }
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => setDraft(scoring), [scoring]);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState<Awaited<ReturnType<typeof api.scoringHistory>> | null>(null);
+  const loadHistory = () => api.scoringHistory().then(setHistory).catch(() => setHistory([]));
+  useEffect(() => { if (showHistory) loadHistory(); }, [showHistory, scoring]); // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(draft) !== JSON.stringify(scoring);
 
   const run = async (body: Parameters<typeof api.updateMe>[0]) => {
@@ -76,6 +81,29 @@ export default function ScoringEditor({ compact = false }: { compact?: boolean }
             )}
           </Stack>
         </>
+      )}
+      {!compact && (
+        <Box sx={{ mt: 2 }}>
+          <Button size="small" color="inherit" startIcon={<HistoryIcon />} onClick={() => setShowHistory((v) => !v)} data-testid="scoring-history-toggle">
+            {c.acct.historyTitle}
+          </Button>
+          <Collapse in={showHistory}>
+            <Stack spacing={1} sx={{ mt: 1 }} data-testid="scoring-history">
+              {history?.length === 0 && <Typography variant="body2" color="text.secondary">{c.acct.noHistory}</Typography>}
+              {history?.map((h) => (
+                <Box key={h.id} sx={{ p: 1.2, borderRadius: '12px', bgcolor: 'action.hover' }}>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    <bdi>{new Date(h.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</bdi> · {h.action === 'reset' ? c.acct.histReset : c.acct.histSet}
+                  </Typography>
+                  {h.value && <ScoringSummary scoring={h.value} />}
+                  {h.value && allowUser && (
+                    <Button size="small" sx={{ mt: 0.5, minHeight: 30 }} onClick={() => setDraft(h.value!)}>{c.app.restoreThis}</Button>
+                  )}
+                </Box>
+              ))}
+            </Stack>
+          </Collapse>
+        </Box>
       )}
     </Box>
   );

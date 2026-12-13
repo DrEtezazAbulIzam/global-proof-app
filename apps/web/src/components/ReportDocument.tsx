@@ -2,7 +2,7 @@ import { Box, Divider, Paper, Stack, Typography, alpha } from '@mui/material';
 import { useMemo } from 'react';
 import { suggestionText } from './ErrorMark';
 import Stats, { SEV_COLOR, computeStats } from './Stats';
-import type { LevelSample, QualityScore } from '@tadqeeq/core';
+import { categoryOf, type LevelSample } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
@@ -12,7 +12,6 @@ import { Logo } from './TopBar';
 interface Props {
   session: Session;
   samples: LevelSample[];
-  score: QualityScore;
   reviewer: string;
   signature: string | null;
   date: Date;
@@ -23,7 +22,7 @@ interface Props {
 const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 
 /** The proofreading report, in the interface language; always printed on white. */
-export default function ReportDocument({ session, samples, score, reviewer, signature, date, qr, verifyUrl }: Props) {
+export default function ReportDocument({ session, samples, reviewer, signature, date, qr, verifyUrl }: Props) {
   const { c, f, msg, lang, dir } = useI18n();
   const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
   const stats = useMemo(() => computeStats(session), [session]);
@@ -59,11 +58,8 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
       {/* statistics */}
       <SectionTitle>{c.app.statistics}</SectionTitle>
       <Box sx={{ mb: 4 }}>
-        <Stats session={session} stats={stats} score={score} />
-        <Typography sx={{ fontSize: 12.5, color: '#5E5368', mt: 1.5 }}>
-          {f(c.report.penalty, { per: score.scoring.per })}: <b>{score.normalizedPenalty}</b> · {c.report.threshold}: <b>{score.scoring.passScore}</b>
-          <br />{c.app.scoringMethod}: {f(c.app.weightsShort, score.scoring.weights)} · {f(c.app.formula, { per: score.scoring.per })}
-        </Typography>
+        {/* the quality score is a suggested indicator for the reviewer only: it is not printed */}
+        <Stats session={session} stats={stats} />
       </Box>
 
       {/* findings shown, per level */}
@@ -79,7 +75,7 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
           </Stack>
           <Stack spacing={1.5}>
             {s.shown.map((x, i) => {
-              const col = typeColor(x.mqm);
+              const col = typeColor(categoryOf(x));
               return (
                 <Box key={x.id} className="avoid-break" sx={{
                   position: 'relative', p: { xs: 2, sm: 2.25 }, pl: { xs: 2.5, sm: 3 }, borderRadius: '16px',
@@ -89,7 +85,7 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
                   <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', mb: 1.2 }}>
                     <Box sx={{ width: 26, height: 26, borderRadius: 99, display: 'grid', placeItems: 'center', fontSize: 12.5, fontWeight: 800,
                       bgcolor: BRAND.violetSoft, color: BRAND.violet, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>{i + 1}</Box>
-                    <Box component="span" sx={{ color: col, fontWeight: 800, fontSize: 14 }}>{c.mqm[x.mqm as keyof typeof c.mqm]}</Box>
+                    <Box component="span" sx={{ color: col, fontWeight: 800, fontSize: 14 }}>{c.cat[categoryOf(x)]}</Box>
                     <Box component="span" sx={{ color: SEV_COLOR[x.severity], fontSize: 13, fontWeight: 700 }}>· {c.severity[x.severity].name}</Box>
                     <Box sx={{ flex: 1 }} />
                     {x.location && (

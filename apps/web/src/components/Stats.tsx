@@ -1,5 +1,5 @@
 import { Box, Stack, Tooltip, Typography, alpha } from '@mui/material';
-import type { Finding, Level, Severity } from '@tadqeeq/core';
+import { categoryOf, type Finding, type Level, type Severity } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
@@ -14,7 +14,7 @@ export interface DocStats {
   per1000: number;
   byLevel: { level: Level; n: number }[];
   bySeverity: { sev: Severity; n: number }[];
-  byType: { mqm: string; n: number }[];
+  byType: { kind: string; n: number }[];
   byPage: number[];
   accepted: number; rejected: number; pending: number;
 }
@@ -27,7 +27,7 @@ export function computeStats(session: Session, only?: Finding[]): DocStats {
     fs.forEach((f) => m.set(key(f), (m.get(key(f)) ?? 0) + 1));
     return m;
   };
-  const lv = count((f) => f.level), sv = count((f) => f.severity), ty = count((f) => f.mqm);
+  const lv = count((f) => f.level), sv = count((f) => f.severity), ty = count((f) => categoryOf(f));
   const byPage = Array.from({ length: session.doc.pages }, () => 0);
   fs.forEach((f) => { if (f.location) byPage[f.location.page - 1]++; });
   const st = Object.values(session.status);
@@ -38,7 +38,7 @@ export function computeStats(session: Session, only?: Finding[]): DocStats {
     per1000: session.doc.words ? Math.round((fs.length / session.doc.words) * 10000) / 10 : 0,
     byLevel: ([1, 2, 3, 4] as Level[]).map((level) => ({ level, n: lv.get(level) ?? 0 })).filter((x) => x.n > 0),
     bySeverity: SEV_ORDER.map((sev) => ({ sev, n: sv.get(sev) ?? 0 })),
-    byType: [...ty.entries()].map(([mqm, n]) => ({ mqm, n })).sort((a, b) => b.n - a.n),
+    byType: [...ty.entries()].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n),
     byPage,
     accepted: inReport,
     rejected,
@@ -132,7 +132,7 @@ export default function Stats({ session, stats, progress, score }: {
 
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
         <Section title={c.app.byType}>
-          <Bars rows={stats.byType.slice(0, 8).map((x) => ({ label: c.mqm[x.mqm as keyof typeof c.mqm] ?? x.mqm, n: x.n, color: typeColor(x.mqm) }))} />
+          <Bars rows={stats.byType.map((x) => ({ label: (c.cat as Record<string, string>)[x.kind] ?? x.kind, n: x.n, color: typeColor(x.kind) }))} />
         </Section>
         {stats.byPage.length > 1 && <Section title={c.app.byPage}>
           <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '3px', height: 120, direction: 'ltr' }}>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, CardContent, Chip, Container, Divider, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Card, CardContent, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Stack, TextField, Typography, alpha } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/PersonRemoveRounded';
+import { go } from '../route';
 import PersonIcon from '@mui/icons-material/ManageAccountsRounded';
 import KeyIcon from '@mui/icons-material/KeyRounded';
 import PageHeader from '../components/PageHeader';
@@ -24,6 +26,9 @@ export default function Account() {
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [delOpen, setDelOpen] = useState(false);
+  const [delPw, setDelPw] = useState('');
+  const [delErr, setDelErr] = useState('');
 
   const loadDevices = () => api.devices().then(setDevices).catch((e) => setMsg({ ok: false, text: errText(e) }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,6 +115,35 @@ export default function Account() {
           </Stack>
         </CardContent>
       </Card>
+
+      <Card sx={{ mt: 2, borderColor: (t) => alpha(t.palette.error.main, 0.35) }} data-testid="delete-card">
+        <CardContent>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+            <DeleteIcon color="error" /><Typography variant="h6">{c.acct.deleteTitle}</Typography>
+          </Stack>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{c.acct.deleteHint}</Typography>
+          <Button variant="outlined" color="error" onClick={() => { setDelOpen(true); setDelPw(''); setDelErr(''); }} data-testid="delete-account">
+            {c.acct.deleteButton}
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Dialog open={delOpen} onClose={() => setDelOpen(false)} maxWidth="xs">
+        <DialogTitle>{c.acct.deleteTitle}</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" sx={{ mb: 2 }}>{c.acct.deleteConfirm}</Typography>
+          <TextField autoFocus fullWidth size="small" type="password" label={c.acct.currentPassword} value={delPw}
+            onChange={(e) => setDelPw(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'delete-password' } }} />
+          {delErr && <Alert severity="error" sx={{ mt: 2 }}>{delErr}</Alert>}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDelOpen(false)}>{c.acct.cancel}</Button>
+          <Button color="error" variant="contained" disabled={!delPw} data-testid="delete-confirm"
+            onClick={() => api.deleteAccount(delPw).then(() => { setDelOpen(false); go('/'); }).catch((e) => setDelErr(errText(e)))}>
+            {c.acct.deleteButton}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }

@@ -1,3 +1,4 @@
+import { categoryOf, CATEGORIES, type Category } from '@tadqeeq/core';
 /**
  * Which findings go into the report, per level.
  *  - auto:   "N of the M errors of this level", spread over the whole file (core sampleFindings)
@@ -13,11 +14,9 @@ export type Selection = Partial<Record<Level, LevelSelection>>;
 export const DEFAULT_COUNT = 5;
 
 /** The kind of an error, for grouping and leaving whole kinds out of the report (e.g. spacing). */
+/** Error type of the specification (spelling, agreement, … spacing, consistency; style / structure for levels 3-4). */
 export function kindOf(f: Finding): string {
-  if (f.problem.trim() === '') return 'spacing';
-  if (f.code === 'harper.repetition') return 'repetition';
-  if (f.source === 'consistency') return 'consistency';
-  return f.mqm;
+  return categoryOf(f);
 }
 
 export function isExcluded(session: Session, f: Finding): boolean {
@@ -29,7 +28,7 @@ export function kindsOf(session: Session, level: Level): { kind: string; n: numb
   const m = new Map<string, number>();
   session.findings.filter((f) => f.level === level && session.status[f.id] !== 'rejected')
     .forEach((f) => m.set(kindOf(f), (m.get(kindOf(f)) ?? 0) + 1));
-  return [...m.entries()].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n);
+  return [...m.entries()].map(([kind, n]) => ({ kind, n })).sort((a, b) => CATEGORIES.indexOf(a.kind as Category) - CATEGORIES.indexOf(b.kind as Category));
 }
 
 export function toggleKind(session: Session, level: Level, kind: string): Session['excluded'] {
