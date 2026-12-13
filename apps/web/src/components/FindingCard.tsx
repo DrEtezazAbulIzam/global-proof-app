@@ -7,7 +7,7 @@ import CheckIcon from '@mui/icons-material/CheckRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import UndoIcon from '@mui/icons-material/UndoRounded';
-import type { Finding } from '@tadqeeq/core';
+import { categoryOf, type Finding } from '@tadqeeq/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import { SEV_COLOR } from './Stats';
@@ -35,7 +35,7 @@ export function SentenceWithError({ finding }: { finding: Finding }) {
   const s = loc.sentence;
   const a = loc.sentenceStart;
   const len = finding.problem.replace(/\s+/g, ' ').length || 1;
-  const col = typeColor(finding.mqm);
+  const col = typeColor(categoryOf(finding));
   return (
     <Typography dir="ltr" component="div" sx={{ fontSize: 15.5, lineHeight: 1.85, textAlign: 'start' }}>
       {s.slice(0, a)}
@@ -51,7 +51,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState<HTMLElement | null>(null);
   const [text, setText] = useState(edit ?? fi.suggestions[0] ?? '');
-  const col = typeColor(fi.mqm);
+  const col = typeColor(categoryOf(fi));
   const suggestion = edit ?? fi.suggestions[0];
   return (
     <Card ref={ref} onClick={onSelect} data-testid="finding"
@@ -66,7 +66,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
       <CardContent sx={{ p: { xs: '16px 18px 14px', sm: '18px 22px 16px' }, '&:last-child': { pb: { xs: 1.75, sm: 2 } } }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.2 }}>
           <Box sx={{ px: 1.3, py: 0.3, borderRadius: 99, bgcolor: alpha(col, 0.12), color: col, fontWeight: 800, fontSize: 13 }}>
-            {c.mqm[fi.mqm as keyof typeof c.mqm] ?? fi.mqm}
+            {c.cat[categoryOf(fi)]}
           </Box>
           <Typography variant="caption" sx={{ color: SEV_COLOR[fi.severity], fontWeight: 700 }}>{c.severity[fi.severity].name}</Typography>
           <Box sx={{ flex: 1 }} />

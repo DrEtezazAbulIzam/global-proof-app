@@ -17,7 +17,8 @@ export function useErrorText() {
     const code = e instanceof ApiError ? e.code : String(e);
     if (code === 'offline') return c.acct.offline;
     const key = `err_${code}` as keyof typeof c.acct;
-    return (c.acct[key] as string | undefined) ?? code;
+    // an unknown code is never shown raw
+    return (c.acct[key] as string | undefined) ?? c.acct.err_generic;
   };
 }
 

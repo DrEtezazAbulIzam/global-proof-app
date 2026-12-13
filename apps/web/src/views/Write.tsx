@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Card, CardContent, CircularProgress, Container, Divider, Stack, TextField, Typography, alpha } from '@mui/material';
 import EditNoteIcon from '@mui/icons-material/EditNoteRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
-import type { DocText, Finding } from '@tadqeeq/core';
+import { categoryOf, type DocText, type Finding } from '@tadqeeq/core';
 import PageHeader from '../components/PageHeader';
 import ErrorMark, { suggestionText } from '../components/ErrorMark';
 import { runCheck } from '../engine';
@@ -57,7 +57,7 @@ export default function Write() {
   findings.forEach((fi) => {
     if (fi.start < last) return;
     marked.push(text.slice(last, fi.start));
-    marked.push(<ErrorMark key={fi.id} text={text.slice(fi.start, fi.end) || ' '} color={typeColor(fi.mqm)} />);
+    marked.push(<ErrorMark key={fi.id} text={text.slice(fi.start, fi.end) || ' '} color={typeColor(categoryOf(fi))} />);
     last = fi.end;
   });
   marked.push(text.slice(last));
@@ -90,7 +90,7 @@ export default function Write() {
               {i > 0 && <Divider />}
               <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1.8 }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="caption" sx={{ color: typeColor(fi.mqm), fontWeight: 700 }}>{c.mqm[fi.mqm as keyof typeof c.mqm]}</Typography>
+                  <Typography variant="caption" sx={{ color: typeColor(categoryOf(fi)), fontWeight: 700 }}>{c.cat[categoryOf(fi)]}</Typography>
                   <Typography sx={{ fontSize: 14.5 }}>{msg(fi.code, fi.params)}</Typography>
                 </Box>
                 {fi.suggestions[0] !== undefined && (

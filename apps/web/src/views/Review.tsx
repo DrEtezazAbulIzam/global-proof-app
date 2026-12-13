@@ -42,7 +42,7 @@ const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMi
  * report), the errors under it when opened, and the details of an error right under that error.
  */
 export default function Review({ session, onChange, onReport, onNew }: Props) {
-  const { c, f, dir } = useI18n();
+  const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
@@ -75,7 +75,7 @@ export default function Review({ session, onChange, onReport, onNew }: Props) {
           </Stack>
           {session.textlessPages.length > 0 && (
             <Alert severity="info" sx={{ mt: 2, textAlign: 'start' }} data-testid="textless">
-              {f(c.app.textlessPages, { pages: session.textlessPages.join('، ') })}
+              {f(c.app.textlessPages, { pages: session.textlessPages.join(lang === 'ar' ? '، ' : ', ') })}
             </Alert>
           )}
         </CardContent>
@@ -279,7 +279,7 @@ function PageView({ session, page, id }: { session: Session; page: number; id: s
   return (
     <Box sx={{ mt: 2 }}>
       <Typography variant="caption" color="text.secondary">{f(c.app.pageN, { n: page })}</Typography>
-      <Box ref={box} sx={{ overflow: 'auto', height: 260, borderRadius: 3, border: 1, borderColor: 'divider', mt: 0.5, bgcolor: '#fff' }}>
+      <Box ref={box} dir="ltr" sx={{ overflow: 'auto', height: 260, borderRadius: 3, border: 1, borderColor: 'divider', mt: 0.5, bgcolor: '#fff' }}>
         <PdfPage pdf={session.pdf} page={page} width={Math.max(w, 720)}
           findings={session.findings.filter((x) => x.id === id)} selected={id} onSelect={() => {}} />
       </Box>

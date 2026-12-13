@@ -53,7 +53,7 @@ export default defineConfig({
       },
       workbox: {
         // app shell is cached for offline use; the model is cached separately by the app
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,mjs,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,mjs,woff2,pfb,ttf}'],
         // ONNX Runtime copies pulled in by the tokenizer library are not used (we load /app/ort/)
         globIgnores: ['**/assets/ort-wasm-*', '**/ort/*jsep*'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,

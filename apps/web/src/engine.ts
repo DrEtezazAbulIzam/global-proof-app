@@ -41,7 +41,11 @@ export type PdfDocument = pdfjs.PDFDocumentProxy;
 
 export async function openPdf(bytes: Uint8Array): Promise<PdfDocument> {
   // pdf.js takes ownership of the buffer it is given, so pass a copy
-  return pdfjs.getDocument({ data: bytes.slice(), verbosity: 0 }).promise;
+  const base = new URL(`${import.meta.env.BASE_URL}pdfjs/`, document.baseURI).href;
+  return pdfjs.getDocument({
+    data: bytes.slice(), verbosity: 0,
+    standardFontDataUrl: `${base}standard_fonts/`, cMapUrl: `${base}cmaps/`, cMapPacked: true,
+  }).promise;
 }
 
 /** Glyph widths from the browser's own font engine, so underlines sit under the right letters. */

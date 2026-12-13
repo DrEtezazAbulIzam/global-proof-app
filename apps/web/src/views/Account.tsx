@@ -45,7 +45,7 @@ export default function Account() {
           <Typography variant="h6" gutterBottom>{c.acct.profile}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <TextField size="small" fullWidth label={c.acct.name} value={name} onChange={(e) => setName(e.target.value)} />
-            <Button variant="contained" onClick={() => api.updateMe({ name, language: lang }).then(() => setMsg({ ok: true, text: '✓' }))
+            <Button variant="contained" onClick={() => api.updateMe({ name, language: lang }).then(() => setMsg({ ok: true, text: c.app.saved }))
               .catch((e) => setMsg({ ok: false, text: errText(e) }))}>{c.app.save}</Button>
           </Stack>
         </CardContent>
@@ -110,7 +110,7 @@ export default function Account() {
             <TextField size="small" type="password" label={c.acct.newPassword} helperText={c.acct.passwordHint} value={newPw}
               onChange={(e) => setNewPw(e.target.value)} />
             <Button variant="outlined" disabled={newPw.length < 8 || !oldPw}
-              onClick={() => api.changePassword(oldPw, newPw).then(() => { setOldPw(''); setNewPw(''); setMsg({ ok: true, text: '✓' }); loadDevices(); })
+              onClick={() => api.changePassword(oldPw, newPw).then(() => { setOldPw(''); setNewPw(''); setMsg({ ok: true, text: c.app.saved }); loadDevices(); })
                 .catch((e) => setMsg({ ok: false, text: errText(e) }))}>{c.acct.changePassword}</Button>
           </Stack>
         </CardContent>

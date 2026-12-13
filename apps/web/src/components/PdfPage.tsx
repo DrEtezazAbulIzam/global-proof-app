@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Typography, alpha } from '@mui/material';
-import type { Finding } from '@tadqeeq/core';
+import { categoryOf, type Finding } from '@tadqeeq/core';
 import type { PdfDocument } from '../engine';
 import { typeColor } from '../theme';
 import { useI18n } from '../i18n';
@@ -61,21 +61,22 @@ export default function PdfPage({ pdf, page, width, findings, selected, onSelect
   const height = size ? size.h * scale : width * 1.414;
 
   return (
-    <Box ref={box} sx={{ position: 'relative', mx: 'auto', mb: 3, width }} data-page={page}>
+    // the page is always laid out left to right: the canvas text and the error boxes use PDF coordinates
+    <Box ref={box} dir="ltr" sx={{ position: 'relative', mx: 'auto', mb: 3, width }} data-page={page}>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>{f(c.app.page, { n: page })}</Typography>
       <Box sx={{ position: 'relative', width, height, bgcolor: '#fff', borderRadius: 1, overflow: 'hidden',
         boxShadow: '0 4px 24px rgba(49,27,66,.14)' }}>
-        <canvas ref={canvas} style={{ width, height, display: 'block' }} />
+        <canvas ref={canvas} dir="ltr" style={{ width, height, display: 'block' }} />
         {findings.flatMap((fi) => (fi.location?.rects ?? []).filter((r) => r.page === page).map((r, k) => {
-          const col = typeColor(fi.mqm);
+          const col = typeColor(categoryOf(fi));
           const sel = fi.id === selected;
           return (
             <Box key={`${fi.id}-${k}`} onClick={() => onSelect(fi.id)} data-finding={fi.id}
               title={fi.problem}
+              // inline style: not mirrored by the right-to-left stylesheet
+              style={{ left: r.x0 * scale - 2, top: r.y0 * scale - 1, width: Math.max(6, (r.x1 - r.x0) * scale + 4), height: (r.y1 - r.y0) * scale + 3 }}
               sx={{
                 position: 'absolute', cursor: 'pointer',
-                left: r.x0 * scale - 2, top: r.y0 * scale - 1,
-                width: Math.max(6, (r.x1 - r.x0) * scale + 4), height: (r.y1 - r.y0) * scale + 3,
                 bgcolor: alpha(col, sel ? 0.28 : 0.1),
                 borderBottom: `${sel ? 3 : 2}px solid ${col}`,
                 outline: sel ? `2px solid ${alpha(col, 0.6)}` : 'none',
