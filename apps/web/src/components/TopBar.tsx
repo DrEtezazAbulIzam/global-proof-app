@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { AppBar, Box, Button, IconButton, Menu, MenuItem, Toolbar, Tooltip, Typography } from '@mui/material';
-import TranslateIcon from '@mui/icons-material/Translate';
+import {
+  AppBar, Avatar, Box, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Switch, Toolbar, Typography,
+} from '@mui/material';
+import MenuIcon from '@mui/icons-material/MenuRounded';
 import DarkModeIcon from '@mui/icons-material/DarkModeOutlined';
-import LightModeIcon from '@mui/icons-material/LightModeOutlined';
-import AccountCircleIcon from '@mui/icons-material/AccountCircleOutlined';
+import TranslateIcon from '@mui/icons-material/Translate';
+import HistoryIcon from '@mui/icons-material/HistoryEduRounded';
+import PersonIcon from '@mui/icons-material/ManageAccountsOutlined';
 import HelpIcon from '@mui/icons-material/SupportAgentOutlined';
+import LogoutIcon from '@mui/icons-material/LogoutRounded';
+import LoginIcon from '@mui/icons-material/LoginRounded';
+import { LANGS, type Lang } from '@tadqeeq/i18n';
 import { api } from '../api';
 import { go } from '../route';
 import { useUser } from '../useUser';
-import { LANGS, type Lang } from '@tadqeeq/i18n';
 import { useI18n } from '../i18n';
 import { useColorMode, BRAND } from '../theme';
 
@@ -16,12 +21,17 @@ export function Logo({ size = 34 }: { size?: number }) {
   return <Box component="img" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" sx={{ width: size, height: size, borderRadius: 1.5 }} />;
 }
 
+/** Same bar on phone and desktop: logo + one menu (account, language, theme, support). */
 export default function TopBar({ onHome }: { onHome?: () => void }) {
-  const { lang, setLang, c } = useI18n();
+  const { lang, setLang, c, dir } = useI18n();
+  const side = dir === 'rtl' ? 'left' : 'right';
   const { mode, toggle } = useColorMode();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [acct, setAcct] = useState<HTMLElement | null>(null);
   const user = useUser();
+  const close = () => setAnchor(null);
+  const nav = (p: string) => { close(); go(p); };
+  const initial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
+
   return (
     <AppBar position="sticky" elevation={0} className="no-print"
       sx={{
@@ -32,58 +42,71 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
         borderBottom: `3px solid ${BRAND.lime}`,
         boxShadow: '0 10px 30px -18px rgba(29,15,41,.8)',
       }}>
-      <Toolbar sx={{ gap: { xs: 0.25, sm: 1 }, minHeight: { xs: 60, sm: 68 }, px: { xs: 1.5, sm: 3 } }}>
-        <Box onClick={onHome} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: onHome ? 'pointer' : 'default' }}>
+      <Toolbar sx={{ gap: 1, minHeight: { xs: 60, sm: 68 }, px: { xs: 2, sm: 3 } }}>
+        <Box onClick={onHome} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: onHome ? 'pointer' : 'default', minWidth: 0 }}>
           <Box sx={{ p: 0.4, borderRadius: 2, bgcolor: 'rgba(255,255,255,.12)', display: 'flex' }}><Logo size={32} /></Box>
-          <Box>
-            <Typography variant="h6" sx={{ lineHeight: 1.1, fontWeight: 800, fontSize: { xs: '1.05rem', sm: '1.25rem' } }}>Tadqeeq</Typography>
-            <Typography variant="caption" sx={{ opacity: 0.85, display: { xs: 'none', sm: 'block' } }}>{c.app.tagline}</Typography>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="h6" sx={{ lineHeight: 1.2, fontWeight: 800, fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>Tadqeeq</Typography>
+            <Typography variant="caption" noWrap sx={{ opacity: 0.8, display: { xs: 'none', sm: 'block' }, lineHeight: 1.4 }}>{c.app.tagline}</Typography>
           </Box>
         </Box>
         <Box sx={{ flex: 1 }} />
-        <Tooltip title={c.acct.support}>
-          <IconButton color="inherit" onClick={() => go('/support')} aria-label={c.acct.support}><HelpIcon /></IconButton>
-        </Tooltip>
-        <Tooltip title={mode === 'dark' ? c.app.light : c.app.dark}>
-          <IconButton color="inherit" onClick={toggle} aria-label={mode === 'dark' ? c.app.light : c.app.dark}>
-            {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
-          </IconButton>
-        </Tooltip>
-        <Button color="inherit" startIcon={<TranslateIcon />} onClick={(e) => setAnchor(e.currentTarget)}
-          aria-label={c.app.interfaceLanguage}
-          sx={{ borderRadius: 999, minWidth: 0, px: { xs: 1, sm: 2 }, '& .MuiButton-startIcon': { mx: { xs: 0, sm: undefined } } }}>
-          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{LANGS[lang].meta.name}</Box>
-        </Button>
-        <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-          {(Object.keys(LANGS) as Lang[]).map((l) => (
-            <MenuItem key={l} selected={l === lang} onClick={() => { setLang(l); setAnchor(null); }}
-              dir={LANGS[l].meta.dir === 'rtl' ? 'rtl' : 'ltr'}>
-              {LANGS[l].meta.name}
+
+        <IconButton color="inherit" onClick={(e) => setAnchor(e.currentTarget)} aria-label={c.app.menu}
+          data-testid={user ? 'account-menu' : 'menu'}
+          sx={{ width: 'auto', height: 44, px: 0.6, gap: 0.8, borderRadius: 99, bgcolor: 'rgba(255,255,255,.1)', '&:hover': { bgcolor: 'rgba(255,255,255,.18)' } }}>
+          <MenuIcon sx={{ mx: 0.4 }} />
+          {user && <Avatar sx={{ width: 32, height: 32, bgcolor: BRAND.lime, color: BRAND.ink, fontWeight: 800, fontSize: 15 }}>{initial}</Avatar>}
+        </IconButton>
+
+        <Menu anchorEl={anchor} open={!!anchor} onClose={close}
+          slotProps={{ paper: { sx: { width: 290, maxWidth: 'calc(100vw - 24px)', mt: 1, py: 0.5 } } }}
+          anchorOrigin={{ vertical: 'bottom', horizontal: side }} transformOrigin={{ vertical: 'top', horizontal: side }}>
+          {user && (
+            <Box sx={{ px: 2, pt: 1, pb: 1.5 }}>
+              <Typography sx={{ fontWeight: 800 }} noWrap>{user.name || user.email}</Typography>
+              <Typography variant="caption" color="text.secondary" dir="ltr" noWrap component="div" sx={{ textAlign: 'start' }}>{user.email}</Typography>
+            </Box>
+          )}
+          {user && <Divider />}
+          {user && <MenuItem onClick={() => nav('/history')} sx={{ py: 1.3 }}><ListItemIcon><HistoryIcon /></ListItemIcon>{c.acct.history}</MenuItem>}
+          {user && <MenuItem onClick={() => nav('/account')} sx={{ py: 1.3 }}><ListItemIcon><PersonIcon /></ListItemIcon>{c.acct.account}</MenuItem>}
+          <MenuItem onClick={() => nav('/support')} sx={{ py: 1.3 }}><ListItemIcon><HelpIcon /></ListItemIcon>{c.acct.support}</MenuItem>
+          <Divider />
+
+          {/* language: three choices in one row */}
+          <Box sx={{ px: 2, py: 1.2 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1, color: 'text.secondary' }}>
+              <TranslateIcon fontSize="small" /><Typography variant="body2">{c.app.interfaceLanguage}</Typography>
+            </Stack>
+            <Stack direction="row" spacing={0.8}>
+              {(Object.keys(LANGS) as Lang[]).map((l) => (
+                <Box key={l} component="button" onClick={() => setLang(l)} dir={LANGS[l].meta.dir}
+                  sx={{
+                    flex: 1, py: 0.9, borderRadius: 99, cursor: 'pointer', font: 'inherit', fontWeight: 700, fontSize: 14,
+                    border: 1, borderColor: l === lang ? 'primary.main' : 'divider',
+                    bgcolor: l === lang ? 'primary.main' : 'transparent', color: l === lang ? 'primary.contrastText' : 'text.primary',
+                  }}>
+                  {LANGS[l].meta.name}
+                </Box>
+              ))}
+            </Stack>
+          </Box>
+
+          <MenuItem onClick={toggle} sx={{ py: 1 }}>
+            <ListItemIcon><DarkModeIcon /></ListItemIcon>
+            <Typography sx={{ flex: 1 }}>{c.app.theme}</Typography>
+            <Switch edge="end" checked={mode === 'dark'} size="small" />
+          </MenuItem>
+          <Divider />
+          {user ? (
+            <MenuItem onClick={() => { close(); api.logout(); go('/'); }} sx={{ py: 1.3, color: 'error.main' }}>
+              <ListItemIcon><LogoutIcon color="error" /></ListItemIcon>{c.acct.signOut}
             </MenuItem>
-          ))}
+          ) : (
+            <MenuItem onClick={() => nav('/signin')} sx={{ py: 1.3 }}><ListItemIcon><LoginIcon /></ListItemIcon>{c.acct.signIn}</MenuItem>
+          )}
         </Menu>
-        {user ? (
-          <>
-            <IconButton color="inherit" onClick={(e) => setAcct(e.currentTarget)} aria-label={c.acct.account} data-testid="account-menu">
-              <AccountCircleIcon />
-            </IconButton>
-            <Menu anchorEl={acct} open={!!acct} onClose={() => setAcct(null)}>
-              <MenuItem disabled sx={{ opacity: '1 !important', fontWeight: 700 }}>{user.name || user.email}</MenuItem>
-              <MenuItem onClick={() => { setAcct(null); go('/history'); }}>{c.acct.history}</MenuItem>
-              <MenuItem onClick={() => { setAcct(null); go('/account'); }}>{c.acct.account}</MenuItem>
-              <MenuItem onClick={() => { setAcct(null); go('/support'); }}>{c.acct.support}</MenuItem>
-              <MenuItem onClick={() => { setAcct(null); api.logout(); go('/'); }}>{c.acct.signOut}</MenuItem>
-            </Menu>
-          </>
-        ) : (
-          <>
-            <IconButton color="inherit" onClick={() => go('/signin')} aria-label={c.acct.signIn} sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
-              <AccountCircleIcon />
-            </IconButton>
-            <Button variant="contained" color="secondary" onClick={() => go('/signin')} data-testid="signin"
-              sx={{ display: { xs: 'none', sm: 'inline-flex' }, ml: 1 }}>{c.acct.signIn}</Button>
-          </>
-        )}
       </Toolbar>
     </AppBar>
   );

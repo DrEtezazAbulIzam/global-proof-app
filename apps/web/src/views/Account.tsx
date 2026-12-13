@@ -47,7 +47,7 @@ export default function Account() {
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
             <DevicesIcon color="primary" /><Typography variant="h6">{c.acct.devices}</Typography>
           </Stack>
-          {devices.map((d, i) => (
+          {devices.slice(0, 5).map((d, i) => (
             <div key={d.id}>
               {i > 0 && <Divider />}
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 1.2, flexWrap: 'wrap', rowGap: 1 }}>
@@ -61,6 +61,15 @@ export default function Account() {
               </Stack>
             </div>
           ))}
+          {devices.length > 5 && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{f(c.app.lastDevices, { n: 5 })} · {devices.length}</Typography>
+          )}
+          {devices.length > 1 && (
+            <Button fullWidth variant="outlined" color="error" sx={{ mt: 2 }}
+              onClick={() => api.removeOtherDevices().then(loadDevices).catch((e) => setMsg({ ok: false, text: errText(e) }))}>
+              {c.app.signOutOthers}
+            </Button>
+          )}
         </CardContent>
       </Card>
 

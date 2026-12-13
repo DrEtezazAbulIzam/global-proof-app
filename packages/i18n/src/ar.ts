@@ -104,6 +104,18 @@ export const ar: Catalogue = {
   },
 
   app: {
+    soon: 'قريباً',
+    settingsTab: 'الإعدادات',
+    previewTab: 'المعاينة',
+    noSignatureTitle: 'التقرير غير موقّع',
+    noSignatureText: 'أضف توقيعك قبل الطباعة، أو اطبع التقرير بدون توقيع.',
+    signNow: 'التوقيع الآن',
+    printAnyway: 'طباعة بدون توقيع',
+    signOutOthers: 'تسجيل الخروج من كل الأجهزة الأخرى',
+    lastDevices: 'آخر {n} أجهزة',
+    theme: 'الوضع الليلي',
+    menu: 'القائمة',
+    levelHint: 'اضغط على المستوى لاختياره.',
     statistics: 'الإحصائيات',
     errorsTotal: 'الملاحظات',
     per1000: 'لكل 1000 كلمة',

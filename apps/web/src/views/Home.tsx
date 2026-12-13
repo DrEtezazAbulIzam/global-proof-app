@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import {
-  Box, Button, Card, CardContent, Checkbox, Chip, Container, FormControl, FormControlLabel, FormGroup,
+  Box, Button, Card, CardContent, Chip, Container, FormControl, FormControlLabel,
   InputLabel, MenuItem, Select, Stack, Switch, Typography, alpha,
 } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFileRounded';
 import LockIcon from '@mui/icons-material/LockOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrowRounded';
+import CheckIcon from '@mui/icons-material/CheckRounded';
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdfOutlined';
 import type { CheckOptions, Dialect, Level } from '@tadqeeq/core';
 import { useI18n } from '../i18n';
@@ -17,6 +18,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [drag, setDrag] = useState(false);
+  const [info, setInfo] = useState<Level | null>(null);
   const [levels, setLevels] = useState<Level[]>(() => load('levels', [1, 2] as Level[]));
   const [dialect, setDialect] = useState<Dialect>(() => load('dialect', 'us' as Dialect));
   const [medical, setMedical] = useState<boolean>(() => load('medical', true));
@@ -88,39 +90,57 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
             </Box>
 
             {/* options */}
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ mt: 3 }}>
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="subtitle2" color="text.secondary" gutterBottom>{c.app.levels}</Typography>
-                <FormGroup>
-                  {([1, 2] as Level[]).map((l) => (
-                    <FormControlLabel key={l}
-                      control={<Checkbox checked={levels.includes(l)} onChange={() => toggleLevel(l)} />}
-                      label={<span><b>{l}. {c.level[l].name}</b> — <Typography component="span" variant="body2" color="text.secondary">{c.level[l].desc}</Typography></span>} />
-                  ))}
-                  {([3, 4] as Level[]).map((l) => (
-                    <FormControlLabel key={l} disabled control={<Checkbox checked={false} />}
-                      label={<span><b>{l}. {c.level[l].name}</b> — <Typography component="span" variant="body2" color="text.secondary">{c.level[l].desc}</Typography></span>} />
-                  ))}
-                </FormGroup>
-              </Box>
-              <Stack sx={{ minWidth: 240 }} spacing={2}>
-                <FormControl fullWidth size="small">
-                  <InputLabel id="dialect">{c.app.dialect}</InputLabel>
-                  <Select labelId="dialect" label={c.app.dialect} value={dialect} onChange={(e) => setDialect(e.target.value as Dialect)}>
-                    {(['us', 'uk', 'ca', 'au'] as Dialect[]).map((d) => <MenuItem key={d} value={d}>{c.dialect[d]}</MenuItem>)}
-                  </Select>
-                </FormControl>
-                <FormControlLabel control={<Switch checked={medical} onChange={(e) => setMedical(e.target.checked)} />} label={c.app.medical} />
-              </Stack>
+            <Typography sx={{ fontWeight: 800, mt: 4, mb: 1.5 }}>{c.app.levels}</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: 1.2 }}>
+              {([1, 2, 3, 4] as Level[]).map((l) => {
+                const ready = l <= 2;
+                const on = ready && levels.includes(l);
+                return (
+                  <Box key={l} component="button" type="button" disabled={!ready}
+                    onClick={() => { setInfo(l); if (ready) toggleLevel(l); }}
+                    data-testid={`level-${l}`}
+                    sx={(t) => ({
+                      position: 'relative', textAlign: 'start', font: 'inherit', cursor: ready ? 'pointer' : 'default',
+                      p: 1.6, minHeight: 84, borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: 0.6,
+                      border: `1.5px solid ${on ? t.palette.primary.main : t.palette.divider}`,
+                      bgcolor: on ? alpha(t.palette.primary.main, t.palette.mode === 'dark' ? 0.18 : 0.06) : 'transparent',
+                      color: 'text.primary', opacity: ready ? 1 : 0.55,
+                      transition: 'border-color .2s, background-color .2s',
+                    })}>
+                    <Stack direction="row" sx={{ alignItems: 'center', width: '100%' }}>
+                      <Box sx={{ width: 26, height: 26, borderRadius: 99, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13,
+                        bgcolor: on ? 'primary.main' : 'action.hover', color: on ? 'primary.contrastText' : 'text.secondary' }}>
+                        {on ? <CheckIcon sx={{ fontSize: 16 }} /> : l}
+                      </Box>
+                      <Box sx={{ flex: 1 }} />
+                      {!ready && <Box sx={{ fontSize: 11.5, fontWeight: 700, px: 1, py: 0.2, borderRadius: 99, bgcolor: alpha(BRAND.lime, 0.6), color: BRAND.ink }}>{c.app.soon}</Box>}
+                    </Stack>
+                    <Typography sx={{ fontWeight: 800, fontSize: 14.5, lineHeight: 1.5 }}>{c.level[l].name}</Typography>
+                  </Box>
+                );
+              })}
+            </Box>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5, minHeight: 24 }}>
+              {info ? `${info}. ${c.level[info].name}: ${c.level[info].desc}` : c.app.levelHint}
+            </Typography>
+
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 3, alignItems: { sm: 'center' } }}>
+              <FormControl fullWidth size="small" sx={{ maxWidth: { sm: 300 } }}>
+                <InputLabel id="dialect">{c.app.dialect}</InputLabel>
+                <Select labelId="dialect" label={c.app.dialect} value={dialect} onChange={(e) => setDialect(e.target.value as Dialect)}>
+                  {(['us', 'uk', 'ca', 'au'] as Dialect[]).map((d) => <MenuItem key={d} value={d}>{c.dialect[d]}</MenuItem>)}
+                </Select>
+              </FormControl>
+              <FormControlLabel control={<Switch checked={medical} onChange={(e) => setMedical(e.target.checked)} />} label={c.app.medical} />
             </Stack>
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: "center",  mt: 3 }}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: "center",  flex: 1, color: 'text.secondary' }}>
+            <Stack direction={{ xs: 'column-reverse', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' }, mt: 4, pt: 3, borderTop: 1, borderColor: 'divider' }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flex: 1, color: 'text.secondary', justifyContent: { xs: 'center', sm: 'flex-start' } }}>
                 <LockIcon fontSize="small" />
                 <Typography variant="body2">{c.app.privacy}</Typography>
               </Stack>
-              <Button size="large" variant="contained" color="secondary" disabled={!file} onClick={start}
-                startIcon={<PlayArrowIcon />} sx={{ px: 4, py: 1.3, fontSize: 17 }} data-testid="start">
+              <Button size="large" variant="contained" color="secondary" disabled={!file || levels.length === 0} onClick={start}
+                startIcon={<PlayArrowIcon />} sx={{ px: 4, py: 1.3, fontSize: 17, width: { xs: '100%', sm: 'auto' } }} data-testid="start">
                 {c.app.start}
               </Button>
             </Stack>

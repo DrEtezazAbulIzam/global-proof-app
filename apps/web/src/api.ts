@@ -110,6 +110,7 @@ export const api = {
   },
   changePassword: (old_password: string, new_password: string) => post('/me/password', { old_password, new_password }, true),
   devices: () => call<Device[]>('/devices'),
+  removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),
   reports: (q = '', offset = 0) => call<{ total: number; items: ReportRecord[] }>(`/reports?q=${encodeURIComponent(q)}&offset=${offset}`),

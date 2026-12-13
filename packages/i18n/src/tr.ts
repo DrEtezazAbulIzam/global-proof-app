@@ -104,6 +104,18 @@ export const tr: Catalogue = {
   },
 
   app: {
+    soon: 'Yakında',
+    settingsTab: 'Ayarlar',
+    previewTab: 'Önizleme',
+    noSignatureTitle: 'Rapor imzalanmadı',
+    noSignatureText: 'Yazdırmadan önce imzanızı ekleyin veya raporu imzasız yazdırın.',
+    signNow: 'Şimdi imzala',
+    printAnyway: 'İmzasız yazdır',
+    signOutOthers: 'Diğer tüm cihazlardan çıkış yap',
+    lastDevices: 'Son {n} cihaz',
+    theme: 'Karanlık mod',
+    menu: 'Menü',
+    levelHint: 'Seçmek için bir düzeye dokunun.',
     statistics: 'İstatistikler',
     errorsTotal: 'Bulgular',
     per1000: '1.000 kelimede',

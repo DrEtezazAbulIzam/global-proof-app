@@ -102,6 +102,18 @@ export const en = {
   },
 
   app: {
+    soon: 'Soon',
+    settingsTab: 'Settings',
+    previewTab: 'Preview',
+    noSignatureTitle: 'The report is not signed',
+    noSignatureText: 'Add your signature before printing, or print the report without one.',
+    signNow: 'Sign now',
+    printAnyway: 'Print without signature',
+    signOutOthers: 'Sign out of all other devices',
+    lastDevices: 'Showing the {n} most recent devices',
+    theme: 'Dark mode',
+    menu: 'Menu',
+    levelHint: 'Tap a level to select it.',
     statistics: 'Statistics',
     errorsTotal: 'Findings',
     per1000: 'per 1,000 words',
