@@ -51,7 +51,7 @@ function Tile({ label, value, sub, accent }: { label: string; value: React.React
     <Box sx={{
       flex: '1 1 140px', minWidth: 0, p: 2, borderRadius: '16px',
       bgcolor: accent ? BRAND.violet : alpha(BRAND.violetSoft, 0.9), color: accent ? '#fff' : BRAND.ink,
-      border: `1px solid ${accent ? BRAND.violet : alpha(BRAND.violetMid, 0.15)}`,
+      border: `1.5px solid ${accent ? BRAND.violet : '#CDBFDD'}`,
     }}>
       <Typography sx={{ fontSize: 13, opacity: 0.8, lineHeight: 1.5 }}>{label}</Typography>
       <Typography sx={{ fontSize: 30, fontWeight: 800, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>

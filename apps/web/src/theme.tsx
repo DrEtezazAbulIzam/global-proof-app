@@ -51,9 +51,9 @@ export function AppTheme({ children }: { children: ReactNode }) {
         secondary: { main: BRAND.lime, contrastText: BRAND.ink },
         background: dark
           ? { default: BRAND.violetDeep, paper: '#26152F' }
-          : { default: '#F7F3FB', paper: '#FFFFFF' },
+          : { default: '#EFE8F5', paper: '#FFFFFF' },
         text: dark ? { primary: '#F5EFFA', secondary: BRAND.violetLight } : { primary: BRAND.ink, secondary: '#5E5368' },
-        divider: dark ? alpha(BRAND.violetLight, 0.18) : alpha(BRAND.violet, 0.12),
+        divider: dark ? alpha(BRAND.violetLight, 0.3) : alpha(BRAND.violet, 0.22),
       },
       shape: { borderRadius: 14 },
       breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 } },
@@ -93,7 +93,8 @@ export function AppTheme({ children }: { children: ReactNode }) {
                 : `radial-gradient(900px 500px at 0% -10%, ${alpha(BRAND.violetLight, 0.45)}, transparent 60%),
                    radial-gradient(700px 420px at 100% 0%, ${alpha(BRAND.lime, 0.28)}, transparent 60%),
                    radial-gradient(800px 500px at 50% 110%, ${alpha(BRAND.violetLight, 0.25)}, transparent 60%),
-                   linear-gradient(180deg, #F7F3FB, #FFFFFF 70%)`,
+                   linear-gradient(180deg, #F3EDF8, #EFE8F5)`,
+              backgroundColor: dark ? '#140A1C' : '#EFE8F5',
             },
             '::selection': { background: alpha(BRAND.lime, 0.7), color: BRAND.ink },
             // the PDF page and dialogs never overflow a phone screen
@@ -125,8 +126,8 @@ export function AppTheme({ children }: { children: ReactNode }) {
             root: {
               position: 'relative',
               borderRadius: 20,
-              border: `1.5px solid ${dark ? alpha(BRAND.violetLight, 0.22) : alpha(BRAND.violetMid, 0.18)}`,
-              background: dark ? alpha('#26152F', 0.92) : alpha('#FFFFFF', 0.94),
+              border: `1.5px solid ${dark ? alpha(BRAND.violetLight, 0.38) : '#CDBFDD'}`,
+              background: dark ? alpha('#26152F', 0.92) : '#FFFFFF',
               backdropFilter: 'blur(6px)',
               boxShadow: dark
                 ? `0 16px 40px -20px ${alpha('#000', 0.7)}`
