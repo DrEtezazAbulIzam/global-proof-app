@@ -36,7 +36,7 @@ export default function Auth({ mode, token, onDone }: { mode: Mode; token?: stri
   useEffect(() => { setError(null); setInfo(null); setUnverified(false); }, [mode]);
   useEffect(() => {
     if (mode !== 'verify' || !token) return;
-    api.verifyEmail(token).then(() => setInfo(c.acct.emailVerified)).catch((e) => setError(errText(e)));
+    api.verifyEmail(token).then((r) => setInfo(r?.approved === false ? c.acct.err_pending_approval : c.acct.emailVerified)).catch((e) => setError(errText(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, token]);
 
@@ -67,7 +67,7 @@ export default function Auth({ mode, token, onDone }: { mode: Mode; token?: stri
               if (r.signedOutDevice) alert(f(c.acct.signedOutOther, { device: r.signedOutDevice }));
               onDone();
             });
-            if (mode === 'signup') run(async () => { await api.register(email, password, name, lang); setInfo(f(c.acct.verifySent, { email })); });
+            if (mode === 'signup') run(async () => { const r = await api.register(email, password, name, lang); setInfo(f(r?.approval ? c.acct.verifySentApproval : c.acct.verifySent, { email })); });
             if (mode === 'forgot') run(async () => { await api.forgot(email); setInfo(c.acct.resetSent); });
             if (mode === 'reset') run(async () => { await api.reset(token ?? '', password); setInfo(c.acct.passwordChanged); go('/signin'); });
           }}>

@@ -33,6 +33,8 @@ interface Props {
   onChange: (s: Session) => void;
   onReport: () => void;
   onNew: () => void;
+  /** start levels 3-4 again after they could not run */
+  onRetryServer?: () => void;
 }
 
 const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMid, 3: '#B57BD8', 4: '#8A9A00' };
@@ -41,7 +43,7 @@ const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMi
  * Results on one screen: the total, then each level with its own counter (how many errors go into the
  * report), the errors under it when opened, and the details of an error right under that error.
  */
-export default function Review({ session, onChange, onReport, onNew }: Props) {
+export default function Review({ session, onChange, onReport, onNew, onRetryServer }: Props) {
   const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
   const levels = checkedLevels(session);
@@ -94,7 +96,10 @@ export default function Review({ session, onChange, onReport, onNew }: Props) {
       </Stack>
 
       {(session.server?.status === 'unavailable' || session.server?.status === 'error') && (
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 2, px: 0.5 }}>{c.app.levels34Unavailable}</Typography>
+        <Stack direction="row" spacing={1} sx={{ mt: 2, px: 0.5, alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
+          <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 220 }}>{c.app.levels34Unavailable}</Typography>
+          {onRetryServer && <Button size="small" variant="outlined" onClick={onRetryServer} data-testid="retry-server">{c.app.retryAdvanced}</Button>}
+        </Stack>
       )}
 
       <Card sx={{ mt: 3 }}>

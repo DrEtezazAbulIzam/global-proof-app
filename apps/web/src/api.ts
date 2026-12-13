@@ -114,8 +114,8 @@ const post = <T>(path: string, body: unknown, auth = false) => call<T>(path, { m
 
 export const api = {
   register: (email: string, password: string, name: string, language: string) =>
-    post('/auth/register', { email, password, name, language }),
-  verifyEmail: (token: string) => post('/auth/verify-email', { token }),
+    post<{ ok: boolean; approval?: boolean }>('/auth/register', { email, password, name, language }),
+  verifyEmail: (token: string) => post<{ ok: boolean; approved?: boolean }>('/auth/verify-email', { token }),
   resendVerification: (email: string) => post('/auth/resend-verification', { email }),
   async login(email: string, password: string): Promise<{ signedOutDevice: string | null }> {
     const t = await post<Tokens & { signed_out_device: string | null }>('/auth/login',

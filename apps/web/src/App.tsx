@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
@@ -108,6 +108,22 @@ export default function App() {
     return () => { stop = true; };
   }, [jobId, jobActive]);
 
+  // levels 3-4 could not start (offline, or the AI server was down): try again, by hand or when back online
+  const retrying = useRef(false);
+  const retryServer = useCallback(async () => {
+    const s = session;
+    if (!s || retrying.current || !(s.server?.status === 'unavailable' || s.server?.status === 'error')) return;
+    retrying.current = true;
+    try {
+      const server = await startServerLevels(s.doc, s.options.levels, lang, s.options.dialect);
+      if (server) setSession((x) => (x && x.reference === s.reference ? { ...x, server } : x));
+    } finally { retrying.current = false; }
+  }, [session, lang]);
+  useEffect(() => {
+    window.addEventListener('online', retryServer);
+    return () => window.removeEventListener('online', retryServer);
+  }, [retryServer]);
+
   async function start(file: File, options: CheckOptions) {
     setError(null);
     setStage('checking');
@@ -162,7 +178,7 @@ export default function App() {
       {stage === 'home' && <Home onStart={start} />}
       {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} />}
       {stage === 'review' && session && (
-        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} />
+        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} />
       )}
       {stage === 'report' && session && (
         <Report session={session} onBack={() => setStage('review')} />

@@ -16,7 +16,8 @@ import QRCode from 'qrcode';
 import { qualityScore, type Finding } from '@global-proof/core';
 import { useScoring } from '../scoring';
 import ScoringEditor from '../components/ScoringEditor';
-import { api, sha256Hex } from '../api';
+import { ApiError, api, sha256Hex } from '../api';
+import { queueReport } from '../pendingReports';
 import { useUser } from '../useUser';
 import { useErrorText } from './Auth';
 import type { Session } from '../App';
@@ -65,7 +66,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const [signOpen, setSignOpen] = useState(false);
   const [askSign, setAskSign] = useState(false);
   const [qr, setQr] = useState('');
-  const [reg, setReg] = useState<{ state: 'none' | 'busy' | 'done' | 'error'; text?: string }>({ state: 'none' });
+  const [reg, setReg] = useState<{ state: 'none' | 'busy' | 'done' | 'error'; text?: string; queued?: boolean }>({ state: 'none' });
 
   useEffect(() => {
     QRCode.toDataURL(VERIFY_BASE + session.reference, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } })
@@ -108,13 +109,21 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         levelCounts[fi.level] ??= {};
         levelCounts[fi.level][fi.severity] = (levelCounts[fi.level][fi.severity] ?? 0) + 1;
       }
-      await api.registerReport({
+      const payload = {
         reference: session.reference, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
         reviewer_name: reviewer.split('\n')[0].slice(0, 160), report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts: levelCounts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
-      });
-      setReg({ state: 'done' });
+      };
+      let queued = false;
+      try {
+        await api.registerReport(payload);
+      } catch (e) {
+        // no connection: export now, register when the device is online again (the QR code verifies from then on)
+        if (!(e instanceof ApiError && e.status === 0)) throw e;
+        queueReport(payload); queued = true;
+      }
+      setReg({ state: 'done', queued });
       const base = `${session.reference} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
       if (kind === 'pdf') { setTimeout(() => window.print(), 400); return; } // let the QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
@@ -263,7 +272,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{c.app.excluded}</Typography>
             </Collapse>
 
-            {reg.state === 'done' && <Alert severity="success" sx={{ mt: 2 }}>{c.acct.registered}</Alert>}
+            {reg.state === 'done' && <Alert severity={reg.queued ? 'info' : 'success'} sx={{ mt: 2 }} data-testid="reg-status">{reg.queued ? c.app.reportQueued : c.acct.registered}</Alert>}
             {reg.state === 'error' && <Alert severity="error" sx={{ mt: 2 }}>{reg.text}</Alert>}
             <Stack spacing={1.2} sx={{ mt: 2.5 }}>
               {wide && approveButton}
