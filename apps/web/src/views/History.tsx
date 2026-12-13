@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Chip, Container, InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
 import HistoryIcon from '@mui/icons-material/HistoryEduRounded';
@@ -14,6 +14,7 @@ export default function History() {
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ReportRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<ReportRecord | null>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -45,15 +46,28 @@ export default function History() {
               {r.revoked && <Chip label={c.acct.withdrawn} color="error" variant="outlined" />}
               <Button size="small" endIcon={<OpenInNewIcon />} href={r.verify_url} target="_blank" rel="noopener">{c.acct.open}</Button>
               {!r.revoked && (
-                <Button size="small" color="inherit" onClick={async () => {
-                  await api.withdrawReport(r.reference);
-                  setItems((xs) => xs?.map((x) => (x.reference === r.reference ? { ...x, revoked: true } : x)) ?? null);
-                }}>{c.acct.withdraw}</Button>
+                <Button size="small" color="error" onClick={() => setConfirm(r)} data-testid="withdraw">{c.acct.withdraw}</Button>
               )}
             </CardContent>
           </Card>
         ))}
       </Stack>
+
+      {/* cancelling keeps the report; only its verification page changes */}
+      <Dialog open={!!confirm} onClose={() => setConfirm(null)} maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 800 }}>{c.acct.withdrawTitle}</DialogTitle>
+        <DialogContent><Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>{c.acct.withdrawText}</Typography></DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+          <Button color="inherit" onClick={() => setConfirm(null)}>{c.acct.keepReport}</Button>
+          <Button variant="contained" color="error" data-testid="confirm-withdraw" onClick={async () => {
+            const r = confirm!; setConfirm(null);
+            try {
+              await api.withdrawReport(r.reference);
+              setItems((xs) => xs?.map((x) => (x.reference === r.reference ? { ...x, revoked: true } : x)) ?? null);
+            } catch (e) { setError(errText(e)); }
+          }}>{c.acct.withdraw}</Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }
