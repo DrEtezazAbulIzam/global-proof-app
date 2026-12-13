@@ -46,7 +46,7 @@ Building for iPhone needs a Mac with Xcode and an **Apple Developer account** (9
 
 1. On the Mac: `npm ci`, then `npm run build -w @tadqeeq/i18n -w @tadqeeq/core`, then in `apps/web`:
    `npm run build:native && npx cap sync ios`.
-2. Open `apps/web/ios/App/App.xcodeproj` in Xcode, choose the team under **Signing & Capabilities**.
+2. `cd ios/App && pod install`, then open `apps/web/ios/App/App.xcworkspace` in Xcode and choose the team under **Signing & Capabilities**.
 3. **Product → Archive**, then **Distribute App** to TestFlight / the App Store.
 
 The **iOS app** workflow on GitHub checks on every tag that the iPhone project still builds.

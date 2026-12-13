@@ -17,6 +17,9 @@ jobs:
       - run: npm run build:native -w @tadqeeq/web
       - run: npx cap sync ios
         working-directory: apps/web
+      - name: Install pods
+        working-directory: apps/web/ios/App
+        run: pod install
       - name: Build for the simulator
         working-directory: apps/web/ios/App
-        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
