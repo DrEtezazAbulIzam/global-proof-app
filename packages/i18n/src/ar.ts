@@ -496,7 +496,6 @@ export const ar: Catalogue = {
     whatsapp: 'واتساب',
     developedBy: 'تطوير',
     about: 'حول التطبيق',
-    licenses: 'تراخيص البرامج والمعايير',
     version: 'الإصدار {v}',
     signedOutOther: 'تم تسجيل الخروج من «{device}» (بلوغ الحد الأقصى للأجهزة).',
     offline: 'لا يوجد اتصال. تُعاد المحاولة عند توفّر الاتصال.',

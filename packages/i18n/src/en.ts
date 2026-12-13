@@ -494,7 +494,6 @@ export const en = {
     whatsapp: 'WhatsApp',
     developedBy: 'Developed by',
     about: 'About',
-    licenses: 'Software and standards licences',
     version: 'Version {v}',
     signedOutOther: 'You were signed out on “{device}” (device limit reached).',
     offline: 'No connection. Try again when online.',

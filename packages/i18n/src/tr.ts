@@ -496,7 +496,6 @@ export const tr: Catalogue = {
     whatsapp: 'WhatsApp',
     developedBy: 'Geliştiren',
     about: 'Hakkında',
-    licenses: 'Yazılım ve standart lisansları',
     version: 'Sürüm {v}',
     signedOutOther: '“{device}” cihazından çıkış yapıldı (cihaz sınırına ulaşıldı).',
     offline: 'Bağlantı yok. Çevrimiçi olunca tekrar deneyin.',
