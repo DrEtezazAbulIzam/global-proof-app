@@ -13,7 +13,7 @@ const LEVEL_COLOR: Record<string, string> = { 1: BRAND.violet, 2: BRAND.violetMi
 
 /** The signed-in reviewer's own statistics, over all the reports they issued. */
 export default function MyStats() {
-  const { c, lang } = useI18n();
+  const { c, f, lang } = useI18n();
   const errText = useErrorText();
   const [s, setS] = useState<S | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,10 +21,11 @@ export default function MyStats() {
   const nf = (n: number) => n.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB');
   const monthName = (m: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { month: 'short', year: '2-digit' }).format(new Date(m + '-15'));
 
-  const tile = (label: string, value: string | number, accent = false) => (
+  const tile = (label: string, value: string | number, accent = false, sub?: string) => (
     <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', bgcolor: accent ? BRAND.violet : (t) => alpha(t.palette.primary.main, 0.06), color: accent ? '#fff' : 'text.primary' }}>
       <Typography sx={{ fontSize: 13, opacity: 0.8 }}>{label}</Typography>
       <Typography sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.3 }}>{value}</Typography>
+      {sub && <Typography sx={{ fontSize: 12, opacity: 0.75 }}>{sub}</Typography>}
     </Box>
   );
   const bars = (rows: { label: string; n: number; color: string }[]) => {
@@ -55,10 +56,10 @@ export default function MyStats() {
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
             {tile(c.app.avgScore, s.avg_score, true)}
             {tile(c.app.reportsCount, nf(s.reports))}
-            {tile(c.app.passedReports, `${nf(s.passed)} / ${nf(s.reports)}`)}
+            {tile(c.app.passedReports, f(c.app.kOfN, { k: nf(s.passed), n: nf(s.reports) }))}
             {tile(c.app.pagesChecked, nf(s.pages))}
             {tile(c.app.errorsFound, nf(s.errors))}
-            {tile(c.app.density, `${s.per_1000} · ${c.app.per1000}`)}
+            {tile(c.app.density, s.per_1000, false, c.app.per1000)}
           </Stack>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.byLevel}</Typography>

@@ -81,7 +81,7 @@ export default function Admin() {
             <Card key={t.id} sx={{ opacity: t.status === 'open' ? 1 : 0.7 }}><CardContent>
               <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
                 <Typography sx={{ fontWeight: 800, flex: 1 }}>{t.subject}</Typography>
-                <Chip size="small" label={t.status} color={t.status === 'open' ? 'secondary' : 'default'} />
+                <Chip size="small" label={t.status === 'open' ? c.app.statusOpen : c.app.statusClosed} color={t.status === 'open' ? 'secondary' : 'default'} />
               </Stack>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{t.name} · <span dir="ltr">{t.email}</span> · {fmt(t.created_at)}</Typography>
               <Typography sx={{ whiteSpace: 'pre-wrap', mb: 1.5 }}>{t.message}</Typography>

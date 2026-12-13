@@ -117,6 +117,9 @@ export const ar: Catalogue = {
   },
 
   app: {
+    kOfN: '{k} من {n}',
+    statusOpen: 'مفتوحة',
+    statusClosed: 'مغلقة',
     myStats: 'إحصائياتي',
     reportsCount: 'التقارير',
     avgScore: 'متوسط درجة الجودة',

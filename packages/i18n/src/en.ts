@@ -115,6 +115,9 @@ export const en = {
   },
 
   app: {
+    kOfN: '{k} of {n}',
+    statusOpen: 'Open',
+    statusClosed: 'Closed',
     myStats: 'My statistics',
     reportsCount: 'Reports',
     avgScore: 'Average quality score',

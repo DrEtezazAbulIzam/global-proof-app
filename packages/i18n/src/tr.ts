@@ -117,6 +117,9 @@ export const tr: Catalogue = {
   },
 
   app: {
+    kOfN: '{n} içinden {k}',
+    statusOpen: 'Açık',
+    statusClosed: 'Kapalı',
     myStats: 'İstatistiklerim',
     reportsCount: 'Raporlar',
     avgScore: 'Ortalama kalite puanı',
