@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, CardContent, Chip, Container, Divider, Stack, TextField, Typography } from '@mui/material';
+import PersonIcon from '@mui/icons-material/ManageAccountsRounded';
+import KeyIcon from '@mui/icons-material/KeyRounded';
+import PageHeader from '../components/PageHeader';
 import DevicesIcon from '@mui/icons-material/DevicesRounded';
 import { api, type Device } from '../api';
 import { useI18n } from '../i18n';
@@ -25,14 +28,13 @@ export default function Account() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Typography variant="h5" gutterBottom>{c.acct.account}</Typography>
+      <PageHeader icon={<PersonIcon />} title={c.acct.account} subtitle={user?.email} />
       {msg && <Alert severity={msg.ok ? 'success' : 'error'} sx={{ mb: 2 }} onClose={() => setMsg(null)}>{msg.text}</Alert>}
 
-      <Card sx={{ mb: 2 }}>
+      <Card className="tq-accent" sx={{ mb: 2 }}>
         <CardContent>
           <Typography variant="h6" gutterBottom>{c.acct.profile}</Typography>
-          <Typography color="text.secondary" dir="ltr" sx={{ textAlign: 'start', mb: 2 }}>{user?.email}</Typography>
-          <Stack direction="row" spacing={1}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
             <TextField size="small" fullWidth label={c.acct.name} value={name} onChange={(e) => setName(e.target.value)} />
             <Button variant="contained" onClick={() => api.updateMe({ name, language: lang }).then(() => setMsg({ ok: true, text: '✓' }))
               .catch((e) => setMsg({ ok: false, text: errText(e) }))}>{c.app.save}</Button>
@@ -48,7 +50,7 @@ export default function Account() {
           {devices.map((d, i) => (
             <div key={d.id}>
               {i > 0 && <Divider />}
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 1.2 }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 1.2, flexWrap: 'wrap', rowGap: 1 }}>
                 <Stack sx={{ flex: 1 }}>
                   <Typography sx={{ fontWeight: 600 }}>{d.name} {d.current && <Chip size="small" color="secondary" label={c.acct.thisDevice} sx={{ ms: 1 }} />}</Typography>
                   <Typography variant="caption" color="text.secondary">{f(c.acct.lastSeen, { date: fmt(d.last_seen) })}</Typography>
@@ -64,7 +66,9 @@ export default function Account() {
 
       <Card>
         <CardContent>
-          <Typography variant="h6" gutterBottom>{c.acct.changePassword}</Typography>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+            <KeyIcon color="primary" /><Typography variant="h6">{c.acct.changePassword}</Typography>
+          </Stack>
           <Stack spacing={1.5}>
             <TextField size="small" type="password" label={c.acct.currentPassword} value={oldPw} onChange={(e) => setOldPw(e.target.value)} />
             <TextField size="small" type="password" label={c.acct.newPassword} helperText={c.acct.passwordHint} value={newPw}

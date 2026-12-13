@@ -48,7 +48,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
       </Box>
 
       <Container maxWidth="md" sx={{ mt: { xs: -7, md: -8 }, pb: 6 }}>
-        <Card sx={{ boxShadow: '0 20px 60px rgba(49, 27, 66, 0.22)' }}>
+        <Card className="tq-accent">
           <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
             {/* drop zone */}
             <Box

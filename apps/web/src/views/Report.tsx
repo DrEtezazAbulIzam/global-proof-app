@@ -85,7 +85,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
     <Container maxWidth="xl" sx={{ py: 3 }}>
       <Stack sx={{ alignItems: "flex-start" }} direction={{ xs: 'column', lg: 'row' }} spacing={3}>
         {/* settings */}
-        <Card className="no-print" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
+        <Card className="no-print tq-accent" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
           <CardContent>
             <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1 }}>{c.app.back}</Button>
             <Typography variant="h6" gutterBottom>{c.report.title}</Typography>

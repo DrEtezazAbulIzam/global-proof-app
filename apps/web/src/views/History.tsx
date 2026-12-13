@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Container, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/SearchRounded';
 import OpenInNewIcon from '@mui/icons-material/OpenInNewRounded';
+import HistoryIcon from '@mui/icons-material/HistoryEduRounded';
+import PageHeader from '../components/PageHeader';
 import { api, type ReportRecord } from '../api';
 import { useI18n } from '../i18n';
 import { useErrorText } from './Auth';
@@ -23,17 +25,18 @@ export default function History() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Typography variant="h5" gutterBottom>{c.acct.history}</Typography>
+      <PageHeader icon={<HistoryIcon />} title={c.acct.history} />
       <TextField fullWidth size="small" placeholder={c.acct.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ mb: 2 }}
         slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }} />
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
       {items && items.length === 0 && <Typography color="text.secondary">{c.acct.noReports}</Typography>}
       <Stack spacing={1.5}>
         {items?.map((r) => (
-          <Card key={r.reference} data-testid="history-item">
-            <CardContent sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Box sx={{ flex: 1, minWidth: 220 }}>
-                <Typography dir="ltr" sx={{ fontWeight: 700, textAlign: 'start' }}>{r.file_name}</Typography>
+          <Card key={r.reference} data-testid="history-item"
+            sx={{ borderInlineStart: `5px solid ${r.revoked ? '#E5484D' : r.passed ? '#9AB000' : '#703E98'}` }}>
+            <CardContent sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', py: 2 }}>
+              <Box sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}>
+                <Typography dir="ltr" sx={{ fontWeight: 700, textAlign: 'start', wordBreak: 'break-word' }}>{r.file_name}</Typography>
                 <Typography variant="body2" color="text.secondary">
                   <span dir="ltr">{r.reference}</span> · {r.report_date} · {r.reviewer_name}
                 </Typography>

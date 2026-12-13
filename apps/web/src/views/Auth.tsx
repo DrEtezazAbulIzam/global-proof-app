@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Container, Link, Stack, TextField, Typography } from '@mui/material';
+import LockIcon from '@mui/icons-material/LockPersonRounded';
+import PersonAddIcon from '@mui/icons-material/PersonAddAlt1Rounded';
+import KeyIcon from '@mui/icons-material/KeyRounded';
+import MarkEmailIcon from '@mui/icons-material/MarkEmailReadRounded';
+import PageHeader from '../components/PageHeader';
 import { api, ApiError } from '../api';
 import { useI18n } from '../i18n';
 import { go } from '../route';
@@ -45,11 +50,12 @@ export default function Auth({ mode, token, onDone }: { mode: Mode; token?: stri
   const title = { signin: c.acct.signIn, signup: c.acct.signUp, forgot: c.acct.forgot, reset: c.acct.setPassword, verify: c.acct.signIn }[mode];
 
   return (
-    <Container maxWidth="xs" sx={{ py: { xs: 4, md: 8 } }}>
-      <Card>
-        <CardContent sx={{ p: 4 }}>
-          <Typography variant="h5" gutterBottom>{title}</Typography>
-          {mode === 'signin' && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{c.acct.optional}</Typography>}
+    <Container maxWidth="xs" sx={{ py: { xs: 3, md: 7 } }}>
+      <PageHeader center title={title}
+        icon={mode === 'signup' ? <PersonAddIcon /> : mode === 'forgot' || mode === 'reset' ? <KeyIcon /> : mode === 'verify' ? <MarkEmailIcon /> : <LockIcon />}
+        subtitle={mode === 'signin' ? c.acct.optional : undefined} />
+      <Card className="tq-accent">
+        <CardContent>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           {info && <Alert severity="success" sx={{ mb: 2 }}>{info}</Alert>}
 

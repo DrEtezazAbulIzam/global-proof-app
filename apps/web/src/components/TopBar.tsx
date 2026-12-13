@@ -24,12 +24,19 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
   const user = useUser();
   return (
     <AppBar position="sticky" elevation={0} className="no-print"
-      sx={{ bgcolor: mode === 'dark' ? '#2A1838' : BRAND.violet, color: '#fff' }}>
-      <Toolbar sx={{ gap: 1.5 }}>
+      sx={{
+        color: '#fff',
+        backgroundImage: mode === 'dark'
+          ? 'linear-gradient(120deg, #2A1838, #1D0F29)'
+          : `linear-gradient(120deg, ${BRAND.violetDeep}, ${BRAND.violet} 45%, ${BRAND.violetMid})`,
+        borderBottom: `3px solid ${BRAND.lime}`,
+        boxShadow: '0 10px 30px -18px rgba(29,15,41,.8)',
+      }}>
+      <Toolbar sx={{ gap: { xs: 0.25, sm: 1 }, minHeight: { xs: 60, sm: 68 }, px: { xs: 1.5, sm: 3 } }}>
         <Box onClick={onHome} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: onHome ? 'pointer' : 'default' }}>
-          <Logo />
+          <Box sx={{ p: 0.4, borderRadius: 2, bgcolor: 'rgba(255,255,255,.12)', display: 'flex' }}><Logo size={32} /></Box>
           <Box>
-            <Typography variant="h6" sx={{ lineHeight: 1.1, fontWeight: 800 }}>Tadqeeq</Typography>
+            <Typography variant="h6" sx={{ lineHeight: 1.1, fontWeight: 800, fontSize: { xs: '1.05rem', sm: '1.25rem' } }}>Tadqeeq</Typography>
             <Typography variant="caption" sx={{ opacity: 0.85, display: { xs: 'none', sm: 'block' } }}>{c.app.tagline}</Typography>
           </Box>
         </Box>
@@ -43,8 +50,9 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           </IconButton>
         </Tooltip>
         <Button color="inherit" startIcon={<TranslateIcon />} onClick={(e) => setAnchor(e.currentTarget)}
-          aria-label={c.app.interfaceLanguage} sx={{ borderRadius: 999 }}>
-          {LANGS[lang].meta.name}
+          aria-label={c.app.interfaceLanguage}
+          sx={{ borderRadius: 999, minWidth: 0, px: { xs: 1, sm: 2 }, '& .MuiButton-startIcon': { mx: { xs: 0, sm: undefined } } }}>
+          <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>{LANGS[lang].meta.name}</Box>
         </Button>
         <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
           {(Object.keys(LANGS) as Lang[]).map((l) => (
@@ -68,8 +76,13 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
             </Menu>
           </>
         ) : (
-          <Button color="inherit" variant="outlined" onClick={() => go('/signin')} data-testid="signin"
-            sx={{ borderColor: 'rgba(255,255,255,.5)', display: { xs: 'none', sm: 'inline-flex' } }}>{c.acct.signIn}</Button>
+          <>
+            <IconButton color="inherit" onClick={() => go('/signin')} aria-label={c.acct.signIn} sx={{ display: { xs: 'inline-flex', sm: 'none' } }}>
+              <AccountCircleIcon />
+            </IconButton>
+            <Button variant="contained" color="secondary" onClick={() => go('/signin')} data-testid="signin"
+              sx={{ display: { xs: 'none', sm: 'inline-flex' }, ms: 1 }}>{c.acct.signIn}</Button>
+          </>
         )}
       </Toolbar>
     </AppBar>

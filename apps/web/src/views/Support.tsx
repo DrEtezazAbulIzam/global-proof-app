@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Container, Divider, Stack, TextField, Typography } from '@mui/material';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import SupportIcon from '@mui/icons-material/SupportAgentRounded';
+import InfoIcon from '@mui/icons-material/InfoOutlined';
+import PageHeader from '../components/PageHeader';
 import { api } from '../api';
 import { useI18n } from '../i18n';
 import { useUser } from '../useUser';
@@ -28,11 +31,11 @@ export default function Support() {
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
-      <Typography variant="h5" gutterBottom>{c.acct.supportTitle}</Typography>
+      <PageHeader icon={<SupportIcon />} title={c.acct.supportTitle} />
 
-      <Card sx={{ mb: 2 }}>
+      <Card className="tq-accent" sx={{ mb: 2 }}>
         <CardContent>
-          <Button fullWidth size="large" variant="contained" color="secondary" startIcon={<WhatsAppIcon />}
+          <Button fullWidth size="large" variant="contained" color="secondary" startIcon={<WhatsAppIcon />} sx={{ py: 1.5, flexWrap: 'wrap' }}
             href={`https://wa.me/${SUPPORT.whatsapp}`} target="_blank" rel="noopener">
             <Box component="span" sx={{ display: 'inline-flex', gap: 1 }}>
               <span>{c.acct.whatsapp}</span><bdi dir="ltr">{SUPPORT.whatsappDisplay}</bdi>
@@ -67,7 +70,9 @@ export default function Support() {
       {/* about: the only place where the developer is credited */}
       <Card>
         <CardContent>
-          <Typography variant="h6" gutterBottom>{c.acct.about}</Typography>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+            <InfoIcon color="primary" /><Typography variant="h6">{c.acct.about}</Typography>
+          </Stack>
           <Typography color="text.secondary">Tadqeeq · {f(c.acct.version, { v: APP_VERSION })}</Typography>
           <Divider sx={{ my: 2 }} />
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>

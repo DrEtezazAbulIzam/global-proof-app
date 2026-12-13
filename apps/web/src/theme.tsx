@@ -52,12 +52,13 @@ export function AppTheme({ children }: { children: ReactNode }) {
         primary: { main: dark ? BRAND.violetLight : BRAND.violet, contrastText: dark ? BRAND.ink : '#fff' },
         secondary: { main: BRAND.lime, contrastText: BRAND.ink },
         background: dark
-          ? { default: BRAND.violetDeep, paper: '#2A1838' }
-          : { default: '#FFFFFF', paper: '#FFFFFF' },
+          ? { default: BRAND.violetDeep, paper: '#26152F' }
+          : { default: '#F7F3FB', paper: '#FFFFFF' },
         text: dark ? { primary: '#F5EFFA', secondary: BRAND.violetLight } : { primary: BRAND.ink, secondary: '#5E5368' },
         divider: dark ? alpha(BRAND.violetLight, 0.18) : alpha(BRAND.violet, 0.12),
       },
       shape: { borderRadius: 14 },
+      breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 } },
       typography: {
         fontFamily: font,
         h3: { fontWeight: 800, letterSpacing: lang === 'ar' ? 0 : -0.5 },
@@ -67,18 +68,86 @@ export function AppTheme({ children }: { children: ReactNode }) {
         button: { fontWeight: 700, textTransform: 'none' },
       },
       components: {
+        MuiCssBaseline: {
+          styleOverrides: {
+            html: { WebkitTextSizeAdjust: '100%' },
+            body: {
+              minHeight: '100dvh',
+              overflowX: 'hidden',
+              backgroundAttachment: 'fixed',
+              backgroundImage: dark
+                ? `radial-gradient(900px 500px at 0% -10%, ${alpha(BRAND.violetMid, 0.45)}, transparent 60%),
+                   radial-gradient(700px 400px at 100% 0%, ${alpha(BRAND.lime, 0.08)}, transparent 60%),
+                   linear-gradient(180deg, ${BRAND.violetDeep}, #140A1C)`
+                : `radial-gradient(900px 500px at 0% -10%, ${alpha(BRAND.violetLight, 0.45)}, transparent 60%),
+                   radial-gradient(700px 420px at 100% 0%, ${alpha(BRAND.lime, 0.28)}, transparent 60%),
+                   radial-gradient(800px 500px at 50% 110%, ${alpha(BRAND.violetLight, 0.25)}, transparent 60%),
+                   linear-gradient(180deg, #F7F3FB, #FFFFFF 70%)`,
+            },
+            '::selection': { background: alpha(BRAND.lime, 0.7), color: BRAND.ink },
+            // the PDF page and dialogs never overflow a phone screen
+            'img, canvas, svg': { maxWidth: '100%' },
+          },
+        },
         MuiButton: {
           defaultProps: { disableElevation: true },
-          styleOverrides: { root: { borderRadius: 999, paddingInline: 20 } },
+          styleOverrides: {
+            root: {
+              borderRadius: 999, paddingInline: 20, minHeight: 42,
+              '&.MuiButton-containedPrimary': dark ? {} : {
+                backgroundImage: `linear-gradient(135deg, ${BRAND.violet}, ${BRAND.violetMid})`,
+                boxShadow: `0 8px 20px -8px ${alpha(BRAND.violet, 0.6)}`,
+                '&:hover': { backgroundImage: `linear-gradient(135deg, ${BRAND.violetDeep}, ${BRAND.violet})` },
+              },
+              '&.MuiButton-containedSecondary': { boxShadow: `0 8px 20px -10px ${alpha('#9AA800', 0.8)}`, '&:hover': { backgroundColor: '#D4E22A' } },
+              '&.Mui-disabled': { backgroundImage: 'none', boxShadow: 'none' },
+              '&.MuiButton-sizeLarge': { minHeight: 50, fontSize: '1rem' },
+            },
+          },
         },
+        MuiIconButton: { styleOverrides: { root: { width: 42, height: 42 } } },
         MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
         MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
         MuiCard: {
-          styleOverrides: {
-            root: { border: `1px solid ${dark ? alpha(BRAND.violetLight, 0.16) : alpha(BRAND.violet, 0.1)}` },
-          },
           defaultProps: { elevation: 0 },
+          styleOverrides: {
+            root: {
+              position: 'relative',
+              borderRadius: 20,
+              border: `1.5px solid ${dark ? alpha(BRAND.violetLight, 0.22) : alpha(BRAND.violetMid, 0.18)}`,
+              background: dark ? alpha('#26152F', 0.92) : alpha('#FFFFFF', 0.94),
+              backdropFilter: 'blur(6px)',
+              boxShadow: dark
+                ? `0 16px 40px -20px ${alpha('#000', 0.7)}`
+                : `0 18px 40px -22px ${alpha(BRAND.violet, 0.35)}, 0 2px 6px -2px ${alpha(BRAND.violet, 0.08)}`,
+              // accent cards: a violet→lime ribbon along the top edge
+              '&.tq-accent': { overflow: 'hidden', paddingTop: 4 },
+              '&.tq-accent::before': {
+                content: '""', position: 'absolute', insetInline: 0, top: 0, height: 5,
+                backgroundImage: `linear-gradient(90deg, ${BRAND.violet}, ${BRAND.violetMid} 55%, ${BRAND.lime})`,
+              },
+            },
+          },
         },
+        MuiCardContent: {
+          styleOverrides: { root: { padding: 20, '&:last-child': { paddingBottom: 20 }, '@media (min-width:600px)': { padding: 28, '&:last-child': { paddingBottom: 28 } } } },
+        },
+        MuiOutlinedInput: {
+          styleOverrides: {
+            root: {
+              borderRadius: 14,
+              backgroundColor: dark ? alpha('#fff', 0.04) : alpha(BRAND.violetSoft, 0.55),
+              '& .MuiOutlinedInput-notchedOutline': { borderColor: dark ? alpha(BRAND.violetLight, 0.3) : alpha(BRAND.violetMid, 0.22) },
+              '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: dark ? BRAND.violetLight : BRAND.violetMid },
+              '&.Mui-focused': { backgroundColor: dark ? alpha('#fff', 0.06) : '#fff' },
+            },
+            input: { fontSize: 16 }, // 16px stops iOS zooming into fields
+          },
+        },
+        MuiAlert: { styleOverrides: { root: { borderRadius: 14, alignItems: 'center' } } },
+        MuiMenu: { styleOverrides: { paper: { borderRadius: 14, border: `1px solid ${alpha(BRAND.violetMid, 0.15)}`, minWidth: 180 } } },
+        MuiDialog: { styleOverrides: { paper: { borderRadius: 20, margin: 16, width: 'calc(100% - 32px)' } } },
+        MuiContainer: { styleOverrides: { root: { paddingLeft: 16, paddingRight: 16, '@media (min-width:600px)': { paddingLeft: 24, paddingRight: 24 } } } },
       },
     });
   }, [mode, dir, lang]);

@@ -13,7 +13,7 @@ export default function Checking({ progress }: { progress: RunProgress }) {
   const dl = progress.download;
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 4, md: 8 } }}>
-      <Card>
+      <Card className="tq-accent">
         <CardContent sx={{ p: 4 }}>
           <Typography variant="h5" gutterBottom>{c.app.checking}</Typography>
           {dl && dl.got < dl.total && (
