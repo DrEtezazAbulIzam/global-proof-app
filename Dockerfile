@@ -23,7 +23,7 @@ RUN tar -xzf tadqeeq-models-v1.tar.gz \
 FROM nginx:1.27-alpine
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # landing page at /, web app (PWA) at /app/
-COPY --from=build /src/apps/landing/public /usr/share/nginx/html
+COPY --from=build /src/apps/landing/dist /usr/share/nginx/html
 COPY --from=build /src/apps/web/dist /usr/share/nginx/html/app
 COPY --from=models /m/tadqeeq-models-v1/ /usr/share/nginx/html/models/v1/
 EXPOSE 80
