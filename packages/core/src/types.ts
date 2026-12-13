@@ -1,0 +1,102 @@
+/**
+ * Core data types for ProofLE.
+ *
+ * Findings carry a language-neutral `code` plus `params`; the UI turns them
+ * into Arabic, English or Turkish with @proofle/i18n.
+ */
+
+/** Editing level, Editors Canada Professional Editorial Standards 2024. */
+export type Level = 1 | 2 | 3 | 4; // 1 proofreading, 2 copy editing, 3 stylistic, 4 structural
+
+/** Error severity, MQM / ISO 5060. */
+export type Severity = 'critical' | 'major' | 'minor' | 'neutral';
+
+/** MQM error types used by ProofLE (dimension/type). */
+export type MqmType =
+  | 'linguistic/spelling'
+  | 'linguistic/grammar'
+  | 'linguistic/agreement'
+  | 'linguistic/punctuation'
+  | 'linguistic/capitalization'
+  | 'linguistic/word-form'
+  | 'style/inconsistent'
+  | 'style/awkward'
+  | 'style/register'
+  | 'terminology/inconsistent'
+  | 'locale/convention'
+  | 'design/layout';
+
+export type Dialect = 'us' | 'uk' | 'ca' | 'au';
+
+/** Position of one character on the page (PDF user-space units, origin top-left). */
+export interface CharBox {
+  page: number; // 1-based
+  line: number; // 1-based, body lines only, counted per page
+  x0: number; y0: number; x1: number; y1: number;
+}
+
+/** Text of a document plus the position of every character. */
+export interface DocText {
+  text: string;
+  /** boxes[i] is the box of text[i]; null for inserted separators (spaces, paragraph breaks). */
+  boxes: (CharBox | null)[];
+  /** page/line for every char including separators (separators take the previous char's line). */
+  lines: Int32Array; // packed: lines[2*i] = page, lines[2*i+1] = line
+  pages: number;
+  pageSizes: { width: number; height: number }[];
+  words: number;
+}
+
+/** Where a finding sits, resolved for display and for the report. */
+export interface Location {
+  page: number;
+  line: number;
+  /** Line(s) the finding spans; one rectangle per line, page coordinates. */
+  rects: { page: number; x0: number; y0: number; x1: number; y1: number }[];
+  /** The full sentence containing the finding. */
+  sentence: string;
+  /** Offset of the finding inside `sentence`. */
+  sentenceStart: number;
+}
+
+export type Source = 'harper' | 'gector' | 'consistency' | 'rule';
+
+export interface Finding {
+  id: string;
+  start: number; // offset in DocText.text
+  end: number;
+  /** The text with the error. */
+  problem: string;
+  /** Suggested corrections, best first ('' means delete). */
+  suggestions: string[];
+  /** Language-neutral message code, translated by @proofle/i18n. */
+  code: string;
+  params: Record<string, string>;
+  /** Original engine message (English), for details. */
+  engineMessage?: string;
+  source: Source;
+  mqm: MqmType;
+  level: Level;
+  severity: Severity;
+  location?: Location;
+}
+
+export interface CheckOptions {
+  dialect: Dialect;
+  /** Which levels to run on the device (1 and 2). 3 and 4 are server-side. */
+  levels: Level[];
+  /** Words to accept (personal dictionary). */
+  dictionary?: string[];
+  /** Built-in domain word lists to load, e.g. ['medical']. */
+  domains?: string[];
+  /** GECToR bias towards "no change". 0.7 for the WASM int8 engine (proofle-lab: 0.6 in Python; WASM differs on ~1% of tags). */
+  gectorKeepConfidence?: number;
+}
+
+export interface Progress {
+  stage: 'extract' | 'harper' | 'gector' | 'rules' | 'done';
+  done: number;
+  total: number;
+}
+
+export type ProgressFn = (p: Progress) => void;
