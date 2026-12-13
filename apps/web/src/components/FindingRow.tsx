@@ -1,6 +1,6 @@
 import { Box, ButtonBase, Checkbox, Stack, Typography, alpha } from '@mui/material';
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
-import { categoryOf, type Finding } from '@tadqeeq/core';
+import { categoryOf, type Finding } from '@global-proof/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import ErrorMark, { suggestionText } from './ErrorMark';

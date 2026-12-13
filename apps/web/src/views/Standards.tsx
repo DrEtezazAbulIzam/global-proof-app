@@ -1,6 +1,6 @@
 import { Box, Card, CardContent, Container, Divider, Stack, Typography, alpha } from '@mui/material';
 import GavelIcon from '@mui/icons-material/VerifiedOutlined';
-import type { Category, Level, Severity } from '@tadqeeq/core';
+import type { Category, Level, Severity } from '@global-proof/core';
 import PageHeader from '../components/PageHeader';
 import { LevelExplain } from '../components/LevelInfo';
 import { SEV_COLOR } from '../components/Stats';

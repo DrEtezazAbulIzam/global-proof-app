@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Typography, alpha } from '@mui/material';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
 import CheckIcon from '@mui/icons-material/CheckRounded';
-import type { Level } from '@tadqeeq/core';
+import type { Level } from '@global-proof/core';
 import { useI18n } from '../i18n';
 import { go } from '../route';
 import { BRAND } from '../theme';

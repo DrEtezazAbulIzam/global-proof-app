@@ -1,5 +1,5 @@
 {
-  "name": "@tadqeeq/web",
+  "name": "@global-proof/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -27,8 +27,8 @@
     "@huggingface/transformers": "^4.3.2",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
-    "@tadqeeq/core": "*",
-    "@tadqeeq/i18n": "*",
+    "@global-proof/core": "*",
+    "@global-proof/i18n": "*",
     "docx": "^9.16.2",
     "harper.js": "^3.2.0",
     "onnxruntime-web": "^1.31.0-dev.20260914-8d85527a0",

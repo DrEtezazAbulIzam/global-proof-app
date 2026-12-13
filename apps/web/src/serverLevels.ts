@@ -2,7 +2,7 @@
  * Levels 3-4 run on the server: the app sends the paragraphs (text only), polls the job,
  * and turns the answers into ordinary findings with page/line locations.
  */
-import { locate, type DocText, type Finding, type Level } from '@tadqeeq/core';
+import { locate, type DocText, type Finding, type Level } from '@global-proof/core';
 import { api, type StyleResult } from './api';
 
 export interface ServerState {

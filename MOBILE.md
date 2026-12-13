@@ -1,6 +1,6 @@
 # Android and iPhone apps
 
-The apps are the same web app packaged with Capacitor (package name `com.medtechle.tadqeeq`).
+The apps are the same web app packaged with Capacitor (package name `com.medtechle.globalproof`).
 They talk to `https://global-proof.elcdt.com` (API and model files), so the site must be running first.
 
 | | Where |
@@ -13,7 +13,7 @@ They talk to `https://global-proof.elcdt.com` (API and model files), so the site
 ## Android — getting the APK (no computer setup needed)
 
 1. On GitHub open the `global-proof-app` repository → **Actions** → **Android app** → **Run workflow**.
-2. When it finishes (about 10 minutes), open the run and download **tadqeeq-android-…** at the bottom.
+2. When it finishes (about 10 minutes), open the run and download **global-proof-android-…** at the bottom.
 3. Inside is the `.apk`. Send it to the phone and open it to install
    (Android asks once to allow installing apps from this source).
 
@@ -24,8 +24,8 @@ Without signing keys the workflow builds a **debug** APK: fine for testing and d
 Create a keystore once and keep it safe (losing it means the app can no longer be updated):
 
 ```bash
-keytool -genkey -v -keystore tadqeeq-release.jks -alias tadqeeq -keyalg RSA -keysize 2048 -validity 10000
-base64 -w0 tadqeeq-release.jks > keystore.txt
+keytool -genkey -v -keystore global-proof-release.jks -alias globalproof -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 global-proof-release.jks > keystore.txt
 ```
 
 In the repository: **Settings → Secrets and variables → Actions → New repository secret**, add:
@@ -34,7 +34,7 @@ In the repository: **Settings → Secrets and variables → Actions → New repo
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | contents of `keystore.txt` |
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
-| `ANDROID_KEY_ALIAS` | `tadqeeq` |
+| `ANDROID_KEY_ALIAS` | `globalproof` |
 | `ANDROID_KEY_PASSWORD` | the key password |
 
 Then run the workflow again (or push a tag such as `v1.0.0`): it produces a signed `.apk` and an `.aab`
@@ -44,7 +44,7 @@ Then run the workflow again (or push a tag such as `v1.0.0`): it produces a sign
 
 Building for iPhone needs a Mac with Xcode and an **Apple Developer account** (99 USD per year).
 
-1. On the Mac: `npm ci`, then `npm run build -w @tadqeeq/i18n -w @tadqeeq/core`, then in `apps/web`:
+1. On the Mac: `npm ci`, then `npm run build -w @global-proof/i18n -w @global-proof/core`, then in `apps/web`:
    `npm run build:native && npx cap sync ios`.
 2. `cd ios/App && pod install`, then open `apps/web/ios/App/App.xcworkspace` in Xcode and choose the team under **Signing & Capabilities**.
 3. **Product → Archive**, then **Distribute App** to TestFlight / the App Store.

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { LANGS, fill, message, dir, type Lang, type Catalogue } from '@tadqeeq/i18n';
+import { LANGS, fill, message, dir, type Lang, type Catalogue } from '@global-proof/i18n';
 import { load, save } from './storage';
 
 interface I18n {

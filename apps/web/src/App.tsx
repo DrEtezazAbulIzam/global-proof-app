@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Alert, Box, Snackbar } from '@mui/material';
-import type { CheckOptions, DocText, Finding, Level } from '@tadqeeq/core';
+import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
 import Checking from './views/Checking';

@@ -20,8 +20,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '21' }
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run build -w @tadqeeq/i18n -w @tadqeeq/core
-      - run: npm run build:native -w @tadqeeq/web
+      - run: npm run build -w @global-proof/i18n -w @global-proof/core
+      - run: npm run build:native -w @global-proof/web
       - run: npx cap sync android
         working-directory: apps/web
       - name: Version
@@ -44,7 +44,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: tadqeeq-android-${{ env.VN }}
+          name: global-proof-android-${{ env.VN }}
           path: |
             apps/web/android/app/build/outputs/apk/**/*.apk
             apps/web/android/app/build/outputs/bundle/**/*.aab

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Box, Typography, alpha } from '@mui/material';
-import { categoryOf, type Finding } from '@tadqeeq/core';
+import { categoryOf, type Finding } from '@global-proof/core';
 import type { PdfDocument } from '../engine';
 import { typeColor } from '../theme';
 import { useI18n } from '../i18n';

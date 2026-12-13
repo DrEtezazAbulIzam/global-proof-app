@@ -1,11 +1,11 @@
-import { categoryOf, CATEGORIES, type Category } from '@tadqeeq/core';
+import { categoryOf, CATEGORIES, type Category } from '@global-proof/core';
 /**
  * Which findings go into the report, per level.
  *  - auto:   "N of the M errors of this level", spread over the whole file (core sampleFindings)
  *  - manual: exactly the findings the reviewer ticked
  * Findings marked "not an error" (status 'rejected') never count.
  */
-import { sampleFindings, type Finding, type Level, type LevelSample } from '@tadqeeq/core';
+import { sampleFindings, type Finding, type Level, type LevelSample } from '@global-proof/core';
 import type { Session } from './App';
 
 export interface LevelSelection { mode: 'auto' | 'manual'; count: number; picked: string[] }

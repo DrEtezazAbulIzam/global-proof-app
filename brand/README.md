@@ -1,4 +1,4 @@
-# Tadqeeq brand
+# Global-Proof brand
 
 Own identity. Colour rule **60 / 30 / 10**: violet (base) / white (space) / lemon lime (accent).
 Preview: `brand-preview.png` · Icon: `icon.svg` (also `apps/web/public/icon.svg`).

@@ -1,4 +1,4 @@
-import { categoryOf } from '@tadqeeq/core';
+import { categoryOf } from '@global-proof/core';
 /** Export the original PDF with the accepted / open errors marked on the page (pdf-lib). */
 import { PDFDocument, rgb } from 'pdf-lib';
 import type { Session } from './App';

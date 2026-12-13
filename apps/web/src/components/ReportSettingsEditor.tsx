@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, FormControlLabel, MenuItem, Radio, RadioGroup, Stack, Switch, TextField, Typography } from '@mui/material';
 import UploadIcon from '@mui/icons-material/UploadRounded';
 import type { Letterhead } from '../api';
 import { useI18n } from '../i18n';
@@ -16,17 +16,20 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
   const { prefs, save } = useReportPrefs();
   const [template, setTemplate] = useState(prefs.template);
   const [name, setName] = useState(prefs.displayName);
+  const [language, setLanguage] = useState(prefs.language);
+  const [qr, setQr] = useState(prefs.qr);
   const [lh, setLh] = useState<Letterhead>({ logo: prefs.letterhead.logo, name: prefs.letterhead.name, name2: prefs.letterhead.name2, unit: prefs.letterhead.unit });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  useEffect(() => { setTemplate(prefs.template); setName(prefs.displayName); }, [prefs.template, prefs.displayName]);
+  useEffect(() => { setTemplate(prefs.template); setName(prefs.displayName); setLanguage(prefs.language); setQr(prefs.qr); },
+    [prefs.template, prefs.displayName, prefs.language, prefs.qr]);
 
   const isDefault = !lh.logo && lh.name === DEFAULT_LETTERHEAD.name && lh.name2 === DEFAULT_LETTERHEAD.name2 && !lh.unit;
   const run = async (letterhead: Letterhead | null) => {
     setBusy(true); setMsg(null);
     try {
-      await save({ template, display_name: name.trim(), letterhead });
+      await save({ template, display_name: name.trim(), letterhead, language, ...(prefs.qrAllowUser ? { qr } : {}) });
       setMsg({ ok: true, text: c.app.saved }); onSaved?.();
     } catch (e) { setMsg({ ok: false, text: errText(e) }); } finally { setBusy(false); }
   };
@@ -41,6 +44,17 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
               <FormControlLabel value="academic" control={<Radio />} label={c.app.templateAcademic} data-testid="tpl-academic" />
               <FormControlLabel value="standard" control={<Radio />} label={c.app.templateStandard} data-testid="tpl-standard" />
             </RadioGroup>
+          </Box>
+          <TextField select label={c.app.reportLanguage} value={language} helperText={c.app.reportLanguageNote}
+            onChange={(e) => setLanguage(e.target.value as typeof language)} slotProps={{ htmlInput: { 'data-testid': 'report-language' } }}>
+            <MenuItem value="en">{c.app.reportLangEn}</MenuItem>
+            <MenuItem value="ar">{c.app.reportLangAr}</MenuItem>
+            <MenuItem value="tr">{c.app.reportLangTr}</MenuItem>
+          </TextField>
+          <Box>
+            <FormControlLabel disabled={!prefs.qrAllowUser} label={c.app.showQr}
+              control={<Switch checked={qr} onChange={(e) => setQr(e.target.checked)} slotProps={{ input: { 'data-testid': 'show-qr-setting' } as object }} />} />
+            {!prefs.qrAllowUser && <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{c.app.qrLocked}</Typography>}
           </Box>
           <TextField label={c.app.displayName} helperText={c.app.displayNameHint} multiline minRows={2} value={name}
             onChange={(e) => setName(e.target.value)} slotProps={{ htmlInput: { dir: 'auto', 'data-testid': 'display-name' } }} />

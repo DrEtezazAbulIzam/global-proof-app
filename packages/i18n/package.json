@@ -1,5 +1,5 @@
 {
-  "name": "@tadqeeq/i18n",
+  "name": "@global-proof/i18n",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",

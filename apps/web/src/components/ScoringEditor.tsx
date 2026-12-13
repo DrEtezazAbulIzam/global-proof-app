@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, Collapse, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
-import type { Scoring, Severity } from '@tadqeeq/core';
+import type { Scoring, Severity } from '@global-proof/core';
 import { api } from '../api';
 import { useI18n } from '../i18n';
 import { useScoring } from '../scoring';

@@ -1,8 +1,8 @@
 /**
- * Core data types for Tadqeeq.
+ * Core data types for Global-Proof.
  *
  * Findings carry a language-neutral `code` plus `params`; the UI turns them
- * into Arabic, English or Turkish with @tadqeeq/i18n.
+ * into Arabic, English or Turkish with @global-proof/i18n.
  */
 
 /** Editing level, Editors Canada Professional Editorial Standards 2024. */
@@ -11,7 +11,7 @@ export type Level = 1 | 2 | 3 | 4; // 1 proofreading, 2 copy editing, 3 stylisti
 /** Error severity, MQM / ISO 5060. */
 export type Severity = 'critical' | 'major' | 'minor' | 'neutral';
 
-/** MQM error types used by Tadqeeq (dimension/type). */
+/** MQM error types used by Global-Proof (dimension/type). */
 export type MqmType =
   | 'linguistic/spelling'
   | 'linguistic/grammar'
@@ -70,7 +70,7 @@ export interface Finding {
   problem: string;
   /** Suggested corrections, best first ('' means delete). */
   suggestions: string[];
-  /** Language-neutral message code, translated by @tadqeeq/i18n. */
+  /** Language-neutral message code, translated by @global-proof/i18n. */
   code: string;
   params: Record<string, string>;
   /** Original engine message (English), for details. */
@@ -90,7 +90,7 @@ export interface CheckOptions {
   dictionary?: string[];
   /** Built-in domain word lists to load, e.g. ['medical']. */
   domains?: string[];
-  /** GECToR bias towards "no change". 0.7 for the WASM int8 engine (tadqeeq-lab: 0.6 in Python; WASM differs on ~1% of tags). */
+  /** GECToR bias towards "no change". 0.7 for the WASM int8 engine (global-proof-lab: 0.6 in Python; WASM differs on ~1% of tags). */
   gectorKeepConfidence?: number;
 }
 

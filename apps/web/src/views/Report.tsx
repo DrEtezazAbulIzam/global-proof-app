@@ -13,7 +13,7 @@ import EventIcon from '@mui/icons-material/EventRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
 import QRCode from 'qrcode';
-import { qualityScore, type Finding } from '@tadqeeq/core';
+import { qualityScore, type Finding } from '@global-proof/core';
 import { useScoring } from '../scoring';
 import ScoringEditor from '../components/ScoringEditor';
 import { api, sha256Hex } from '../api';
@@ -26,7 +26,7 @@ import AcademicReport, { type AcademicData, type Recommendation } from '../compo
 import ReportSettingsEditor from '../components/ReportSettingsEditor';
 import { useReportPrefs } from '../reportPrefs';
 import WordIcon from '@mui/icons-material/DescriptionOutlined';
-import type { Severity } from '@tadqeeq/core';
+import type { Severity } from '@global-proof/core';
 import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
 import { isExcluded, reportSamples } from '../selection';
@@ -46,6 +46,11 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const [template, setTemplate] = useState(prefs.template);
   const [showName, setShowName] = useState(true);
   const [showSign, setShowSign] = useState(true);
+  const [reportLang, setReportLang] = useState(prefs.language);
+  const [showQr, setShowQr] = useState(prefs.qr);
+  useEffect(() => { setReportLang(prefs.language); }, [prefs.language]);
+  useEffect(() => { setShowQr(prefs.qr); }, [prefs.qr]);
+  const qrOn = prefs.qrAllowUser ? showQr : prefs.qr;
   const [nameText, setNameText] = useState(prefs.displayName || user?.name || '');
   const [info, setInfo] = useState({ title: session.fileName.replace(/\.pdf$/i, ''), description: '', authors: '', department: prefs.letterhead.unit, submission: '' });
   const [rec, setRec] = useState<Recommendation | null>(null);
@@ -84,9 +89,9 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const suggested: Recommendation = score.pass ? 'accepted' : counts.critical === 0 && score.score >= score.scoring.passScore - 4 ? 'minor' : 'major';
   const recommendation = rec ?? suggested;
   const academic: AcademicData = {
-    reference: session.reference, date, letterhead: prefs.letterhead, info, counts,
+    reference: session.reference, date, lang: reportLang, letterhead: prefs.letterhead, info, counts,
     rows: samples.flatMap((s) => s.shown), recommendation,
-    name: showName ? nameText.trim() : null, signature, qr: reg.state === 'done' ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
+    name: showName ? nameText.trim() : null, signature, qr: reg.state === 'done' && qrOn ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
   };
 
   function onApprove(kind: 'pdf' | 'word') {
@@ -114,10 +119,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
       if (kind === 'pdf') { setTimeout(() => window.print(), 400); return; } // let the QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
       const done = template === 'academic'
-        ? academicDocx({ ...academic, qr })
+        ? academicDocx({ ...academic, qr: qrOn ? qr : '' })
         : standardDocx({ c, rtl: dir === 'rtl', reference: session.reference, fileName: session.fileName, pages: session.doc.pages,
           words: session.doc.words, dialect: c.dialect[session.options.dialect], samples, counts, name: showName ? nameText.trim() : null,
-          signature, date: dateText, qr, msg });
+          signature, date: dateText, qr: qrOn ? qr : '', msg });
       await saveDocx(done, `${base}.docx`);
     } catch (e) {
       setReg({ state: 'error', text: errText(e) });
@@ -174,7 +179,13 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
                   <MenuItem value="minor">{c.app.recMinor}</MenuItem>
                   <MenuItem value="major">{c.app.recMajor}</MenuItem>
                 </TextField>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{c.app.reportLanguageNote}</Typography>
+                <TextField select size="small" fullWidth label={c.app.reportLanguage} value={reportLang} sx={{ mt: 2 }}
+                  helperText={c.app.reportLanguageNote} slotProps={{ htmlInput: { 'data-testid': 'report-lang' } }}
+                  onChange={(e) => { const v = e.target.value as typeof reportLang; setReportLang(v); savePrefs({ language: v }).catch(() => {}); }}>
+                  <MenuItem value="en">{c.app.reportLangEn}</MenuItem>
+                  <MenuItem value="ar">{c.app.reportLangAr}</MenuItem>
+                  <MenuItem value="tr">{c.app.reportLangTr}</MenuItem>
+                </TextField>
               </Box>
             )}
 
@@ -182,6 +193,9 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
             <Stack direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: 'wrap' }} useFlexGap>
               <FormControlLabel control={<Switch checked={showName} onChange={(e) => setShowName(e.target.checked)} data-testid="show-name" />} label={c.app.showName} />
               <FormControlLabel control={<Switch checked={showSign} onChange={(e) => setShowSign(e.target.checked)} data-testid="show-signature" />} label={c.app.showSignature} />
+              {prefs.qrAllowUser && (
+                <FormControlLabel control={<Switch checked={showQr} onChange={(e) => setShowQr(e.target.checked)} data-testid="show-qr" />} label={c.app.showQr} />
+              )}
             </Stack>
             {showName && (
               <TextField fullWidth size="small" multiline minRows={2} label={c.app.displayName} value={nameText} sx={{ mb: 2 }}
@@ -263,7 +277,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
           {template === 'academic'
             ? <AcademicReport d={academic} />
             : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'}
-                signature={signature} date={date} qr={reg.state === 'done' ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
+                signature={signature} date={date} qr={reg.state === 'done' && qrOn ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
         </Box>
       </Stack>
 

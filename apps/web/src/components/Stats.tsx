@@ -1,5 +1,5 @@
 import { Box, Stack, Tooltip, Typography, alpha } from '@mui/material';
-import { categoryOf, type Finding, type Level, type Severity } from '@tadqeeq/core';
+import { categoryOf, type Finding, type Level, type Severity } from '@global-proof/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';

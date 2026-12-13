@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Card, CardContent, CircularProgress, Container, Divider, Stack, TextField, Typography, alpha } from '@mui/material';
 import EditNoteIcon from '@mui/icons-material/EditNoteRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
-import { categoryOf, type DocText, type Finding } from '@tadqeeq/core';
+import { categoryOf, type DocText, type Finding } from '@global-proof/core';
 import PageHeader from '../components/PageHeader';
 import ErrorMark, { suggestionText } from '../components/ErrorMark';
 import { runCheck } from '../engine';

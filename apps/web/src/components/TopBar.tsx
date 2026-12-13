@@ -14,7 +14,7 @@ import AdminIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import HelpIcon from '@mui/icons-material/SupportAgentOutlined';
 import LogoutIcon from '@mui/icons-material/LogoutRounded';
 import LoginIcon from '@mui/icons-material/LoginRounded';
-import { LANGS, type Lang } from '@tadqeeq/i18n';
+import { LANGS, type Lang } from '@global-proof/i18n';
 import { api } from '../api';
 import { go } from '../route';
 import { useUser } from '../useUser';

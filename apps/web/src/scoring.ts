@@ -4,7 +4,7 @@
  * platform allows it.
  */
 import { useEffect, useState } from 'react';
-import { DEFAULT_SCORING, normalizeScoring, type Scoring } from '@tadqeeq/core';
+import { DEFAULT_SCORING, normalizeScoring, type Scoring } from '@global-proof/core';
 import { api } from './api';
 import { load, save } from './storage';
 import { useUser } from './useUser';

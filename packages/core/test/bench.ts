@@ -1,6 +1,6 @@
 /**
- * Benchmark @tadqeeq/core against the tadqeeq-lab answer keys
- * (same matching rules as tadqeeq-lab/tools/benchmark.py).
+ * Benchmark @global-proof/core against the global-proof-lab answer keys
+ * (same matching rules as global-proof-lab/tools/benchmark.py).
  *
  * Usage: npx tsx test/bench.ts [generated|heldout] [--no-gector] [--json out.json]
  */
@@ -45,7 +45,7 @@ async function main() {
     const findings: Finding[] = await checkDocument(doc, {
       harper: await harperFor(key.dialect), gector: useGector ? await gectorNode() : undefined,
     }, { dialect: key.dialect, levels: [1, 2], domains: ['medical'],
-      gectorKeepConfidence: Number(process.env.TADQEEQ_KEEP ?? 0.7) });
+      gectorKeepConfidence: Number(process.env.GLOBAL_PROOF_KEEP ?? 0.7) });
     ms += performance.now() - t0;
     words += doc.words; pages += doc.pages;
     const used = new Set<number>();

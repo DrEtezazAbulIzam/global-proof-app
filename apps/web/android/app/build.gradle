@@ -1,10 +1,10 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.medtechle.tadqeeq"
+    namespace = "com.medtechle.globalproof"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.medtechle.tadqeeq"
+        applicationId "com.medtechle.globalproof"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI passes -PtqVersionCode / -PtqVersionName; local builds use 1 / 1.0.0

@@ -1,9 +1,9 @@
 /**
- * Client for the Global-Proof API (tadqeeq-server), same origin under /api/.
+ * Client for the Global-Proof API (global-proof-api), same origin under /api/.
  * Checking works without an account; the account adds report registration
  * (QR verification), history, devices and support.
  */
-import type { Scoring } from '@tadqeeq/core';
+import type { Scoring } from '@global-proof/core';
 import { load, save } from './storage';
 
 export const API = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
@@ -18,7 +18,14 @@ export interface User {
   report_prefs?: ReportPrefs | null;
 }
 export interface Letterhead { logo: string | null; name: string; name2: string; unit: string }
-export interface ReportPrefs { template: 'academic' | 'standard'; letterhead: Letterhead | null; display_name: string }
+export interface ReportPrefs {
+  template: 'academic' | 'standard'; letterhead: Letterhead | null; display_name: string;
+  /** language of the academic report (English by default) */
+  language?: 'en' | 'ar' | 'tr';
+  /** verification QR code on reports; null = the platform default */
+  qr?: boolean | null;
+}
+export interface ReportSettings { qr: boolean; allow_user: boolean }
 export interface Device { id: number; name: string; platform: string; created_at: string; last_seen: string; current: boolean }
 export interface ReportRecord {
   reference: string; file_name: string; file_sha256: string; pages: number; words: number; dialect: string;
@@ -145,6 +152,7 @@ export const api = {
   styleJob: (id: string) => call<StyleJob>(`/style/jobs/${id}`),
   deleteStyleJob: (id: string) => call(`/style/jobs/${id}`, { method: 'DELETE' }),
   scoringSettings: () => call<Scoring & { allow_user: boolean }>('/settings/scoring', {}, false),
+  reportSettings: () => call<ReportSettings>('/settings/report', {}, false),
   myStats: () => call<MyStats>('/me/stats'),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),

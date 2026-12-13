@@ -26,8 +26,8 @@ Engine benchmarks live in `global-proof-lab`.
 |---|---|---|
 | 1 Proofreading | spelling, punctuation, typos, layout | instant, on the device |
 | 2 Copy editing | grammar, consistency, terminology, locale, style guide | instant, on the device |
-| 3 Stylistic editing | clarity, flow, rewording | AI on Tadqeeq's own server (text only, deleted after) |
-| 4 Structural editing | notes on organisation | AI on Tadqeeq's own server (text only, deleted after) |
+| 3 Stylistic editing | clarity, flow, rewording | AI on Global-Proof's own server (text only, deleted after) |
+| 4 Structural editing | notes on organisation | AI on Global-Proof's own server (text only, deleted after) |
 
 Severity: Critical / Major / Minor / Neutral (MQM, ISO 5060:2024).
 
@@ -43,7 +43,7 @@ singular / plural, punctuation, capitalization, pronouns, repeated or missing wo
 word choice, style (level 3) and structure (level 4): `packages/core/src/category.ts`.
 
 ## Settings
-- Package name: `com.medtechle.tadqeeq`
+- Package name: `com.medtechle.globalproof`
 - URL: `https://global-proof.elcdt.com` (site `/`, `/en/`, `/tr/`; app `/app/`; `/verify/`, `/api/`)
 - Support WhatsApp: +963 934 618 750
 
@@ -53,11 +53,11 @@ word choice, style (level 3) and structure (level 4): `packages/core/src/categor
 npm install
 npm run build                      # packages + web app
 cd packages/core && npx vitest run # engine tests (uses the global-proof-lab test set)
-TADQEEQ_MODELS_DIR=/path/to/models/v1 npm run dev -w @tadqeeq/web   # http://localhost:5173/app/
+GLOBAL_PROOF_MODELS_DIR=/path/to/models/v1 npm run dev -w @global-proof/web   # http://localhost:5173/app/
 ```
 
 ## Native apps
-`npm run build:native -w @tadqeeq/web` then `npx cap sync` in `apps/web`. See `MOBILE.md`
+`npm run build:native -w @global-proof/web` then `npx cap sync` in `apps/web`. See `MOBILE.md`
 (APK from GitHub Actions, signing, iPhone with Xcode).
 
 ## Status — complete

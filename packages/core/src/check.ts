@@ -1,7 +1,7 @@
 /**
  * checkDocument: DocText -> findings, ready for review and the report.
  *
- * Pipeline (validated in tadqeeq-lab, held-out set: 94% recall / 94% precision
+ * Pipeline (validated in global-proof-lab, held-out set: 94% recall / 94% precision
  * with Harper + GECToR int8):
  *   Harper -> GECToR (only where Harper found nothing) -> consistency rules
  *   -> level filter -> locate (page, line, rectangles, sentence) -> sort.

@@ -13,7 +13,7 @@ import DescriptionIcon from '@mui/icons-material/DescriptionRounded';
 import TaskAltIcon from '@mui/icons-material/TaskAltRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import BlockIcon from '@mui/icons-material/BlockRounded';
-import { categoryOf, qualityScore, type Level } from '@tadqeeq/core';
+import { categoryOf, qualityScore, type Level } from '@global-proof/core';
 import { useScoring } from '../scoring';
 import type { Session } from '../App';
 import FindingCard from '../components/FindingCard';

@@ -2,7 +2,7 @@ import { Box, Divider, Paper, Stack, Typography, alpha } from '@mui/material';
 import { useMemo } from 'react';
 import { suggestionText } from './ErrorMark';
 import Stats, { SEV_COLOR, computeStats } from './Stats';
-import { categoryOf, type LevelSample } from '@tadqeeq/core';
+import { categoryOf, type LevelSample } from '@global-proof/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';

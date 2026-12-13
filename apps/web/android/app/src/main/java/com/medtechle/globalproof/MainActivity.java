@@ -1,4 +1,4 @@
-package com.medtechle.tadqeeq;
+package com.medtechle.globalproof;
 
 import com.getcapacitor.BridgeActivity;
 

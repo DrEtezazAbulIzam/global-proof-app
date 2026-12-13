@@ -1,5 +1,5 @@
 /** Small, failure-tolerant wrapper around localStorage (private mode, quota, WebViews). */
-const PREFIX = 'tadqeeq:';
+const PREFIX = 'globalproof:';
 
 export function load<T>(key: string, fallback: T): T {
   try {

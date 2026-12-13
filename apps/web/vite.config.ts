@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 // During development the model files are served from a local folder
 // (production: the Nginx container serves /models/).
-const MODELS_DIR = process.env.TADQEEQ_MODELS_DIR;
+const MODELS_DIR = process.env.GLOBAL_PROOF_MODELS_DIR;
 // VITE_NATIVE=1: build for the Android / iOS app (Capacitor): relative paths, no service worker
 const NATIVE = process.env.VITE_NATIVE === '1';
 

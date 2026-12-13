@@ -1,7 +1,7 @@
 /**
  * GECToR (tag, not rewrite) on ONNX Runtime - level 2 grammar engine.
  *
- * Port of tadqeeq-lab/engines/gector_wasm.mjs, validated there against the
+ * Port of global-proof-lab/engines/gector_wasm.mjs, validated there against the
  * Python reference (98.9% identical tags on the held-out set).
  * The caller supplies the ONNX session, tokenizer, labels and verb dictionary,
  * so the same code runs in Node (tests), the browser and Capacitor apps.

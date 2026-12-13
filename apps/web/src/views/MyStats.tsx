@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Box, Card, CardContent, Container, Stack, Typography, alpha } from '@mui/material';
 import InsightsIcon from '@mui/icons-material/InsightsRounded';
-import type { Level, Severity } from '@tadqeeq/core';
+import type { Level, Severity } from '@global-proof/core';
 import { api, type MyStats as S } from '../api';
 import PageHeader from '../components/PageHeader';
 import { SEV_COLOR } from '../components/Stats';

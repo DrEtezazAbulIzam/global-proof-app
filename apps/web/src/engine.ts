@@ -1,5 +1,5 @@
 /**
- * Browser wiring of @tadqeeq/core: pdf.js, Harper (WebAssembly) and GECToR
+ * Browser wiring of @global-proof/core: pdf.js, Harper (WebAssembly) and GECToR
  * (ONNX Runtime Web). Everything runs on the device; the model is downloaded
  * once from /models/v1/ and kept in the Cache Storage for offline use.
  */
@@ -13,13 +13,13 @@ import { AutoTokenizer, env } from '@huggingface/transformers';
 import {
   extractPdf, checkDocument, Gector,
   type CheckOptions, type DocText, type Finding, type Progress, type Dialect as D, type GectorLabels,
-} from '@tadqeeq/core';
+} from '@global-proof/core';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 export const MODEL_ROOT = (import.meta.env.VITE_MODEL_ROOT as string | undefined) ?? '/models/v1/';
 const MODEL = 'gector-roberta-base-5k';
-const CACHE = 'tadqeeq-models-v1';
+const CACHE = 'global-proof-models-v1';
 
 // resolved against the page, so it also works with the relative base of the native app
 ort.env.wasm.wasmPaths = new URL(`${import.meta.env.BASE_URL}ort/`, document.baseURI).href;

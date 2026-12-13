@@ -1,6 +1,6 @@
 /**
  * Domain word lists, added to Harper's dictionary so correct technical terms
- * are not reported as spelling errors (tadqeeq-lab found "intracorporeal").
+ * are not reported as spelling errors (global-proof-lab found "intracorporeal").
  * Lists are a starting point; users add their own words in their profile.
  */
 

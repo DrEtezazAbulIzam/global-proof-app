@@ -1,16 +1,17 @@
 /**
  * Word (.docx) export of the report, built on the device (the document never leaves it).
- * The academic report follows the University of Aleppo model; the Global-Proof report is
+ * The academic report follows the University of Aleppo model in its report language; the Global-Proof report is
  * written in the interface language (right to left for Arabic).
  */
 import {
   AlignmentType, BorderStyle, Document, Footer, HighlightColor, ImageRun, Packer, PageNumber, Paragraph, ShadingType,
   Table, TableCell, TableRow, TextRun, WidthType, type IParagraphOptions,
 } from 'docx';
-import type { Finding, LevelSample, Severity } from '@tadqeeq/core';
-import { categoryOf } from '@tadqeeq/core';
-import type { Catalogue } from '@tadqeeq/i18n';
-import { RECOMMENDATIONS, SAMPLE_NOTE, SEVERITIES, STANDARDS_LINE, fmtDate, rowParts, type AcademicData } from './components/AcademicReport';
+import type { Finding, LevelSample, Severity } from '@global-proof/core';
+import { categoryOf } from '@global-proof/core';
+import type { Catalogue } from '@global-proof/i18n';
+import { fmtDate, rowParts, type AcademicData } from './components/AcademicReport';
+import { ACADEMIC, REC_ORDER, SEVERITY_ORDER } from './academicText';
 import { suggestionText } from './components/ErrorMark';
 
 const V = '311B42', LIME = 'E4F23A', GREY = 'BBBBBB', SOFT = 'F4F1F7', FONT = 'Arial';
@@ -48,96 +49,111 @@ function download(blob: Blob, name: string) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
-const footer = (label: string) => new Footer({
-  children: [p([t(`${label}  |  Page `, { size: 16, color: '999999' }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '999999' }),
-    t(' of ', { size: 16, color: '999999' }), new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: 16, color: '999999' })], { alignment: AlignmentType.CENTER })],
+const footer = (label: string, page = 'Page', of = 'of', rtl = false) => new Footer({
+  children: [p([t(`${label}  |  ${page} `, { size: 16, color: '999999', rightToLeft: rtl }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '999999' }),
+    t(` ${of} `, { size: 16, color: '999999', rightToLeft: rtl }), new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: 16, color: '999999' })], { alignment: AlignmentType.CENTER, bidirectional: rtl })],
 });
 
-/** The academic report as .docx. */
+/** The academic report as .docx, in its report language (right to left for Arabic). */
 export async function academicDocx(d: AcademicData): Promise<Blob> {
   const [logo, sig, qr] = await Promise.all([imageBytes(d.letterhead.logoSrc), d.signature ? imageBytes(d.signature) : null, d.qr ? imageBytes(d.qr) : null]);
   const lh = d.letterhead;
+  const T = ACADEMIC[d.lang];
+  const rtl = d.lang === 'ar';
+  const START = rtl ? AlignmentType.RIGHT : AlignmentType.LEFT;
+  const isAr = (s: string) => /[\u0600-\u06FF]/.test(s);
+  // text in the report language; English pieces (sentences, references) stay left to right
+  const L = (s: string, o: object = {}) => t(s, { rightToLeft: rtl && isAr(s), ...o });
+  const P = (children: (TextRun | ImageRun)[], o: IParagraphOptions = {}) => p(children, { bidirectional: rtl, alignment: START, ...o });
+  const C = (children: (TextRun | ImageRun)[], o: IParagraphOptions = {}) => P(children, { alignment: AlignmentType.CENTER, ...o });
+  const head = (text: string, w?: number, center = false) => c([P([L(text, { bold: true, color: 'FFFFFF', size: 18 })], center ? { alignment: AlignmentType.CENTER } : {})],
+    { shading: { type: ShadingType.CLEAR, fill: V, color: 'auto' }, ...(w ? { width: { size: w, type: WidthType.PERCENTAGE } } : {}) });
+  const sec = (n: number, title: string) => P([L(`${n}. ${title}`, { bold: true, color: V, size: 24 })],
+    { spacing: { before: 260, after: 100 }, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: LIME, space: 2 } } });
+  const pct = (n: number) => ({ width: { size: n, type: WidthType.PERCENTAGE } });
+
   const header = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders,
+    width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders, visuallyRightToLeft: rtl,
     rows: [new TableRow({ children: [
-      c([p(img(logo, 80, 80))], { width: { size: 16, type: WidthType.PERCENTAGE } }),
+      c([C(img(logo, 80, 80))], pct(16)),
       c([
-        ...(lh.name ? [p([t(lh.name, { bold: true, color: V, size: 32 })], { alignment: AlignmentType.CENTER })] : []),
-        ...(lh.name2 ? [p([t(lh.name2, { bold: true, color: V, size: 28, rightToLeft: /[؀-ۿ]/.test(lh.name2) })], { alignment: AlignmentType.CENTER })] : []),
-        p([t(`Faculty / Department: ${lh.unit || d.info.department || '........................'}`, { size: 18, color: '555555' })], { alignment: AlignmentType.CENTER }),
-      ], { width: { size: 62, type: WidthType.PERCENTAGE } }),
-      c([p([t('Report No.:', { size: 16, color: '555555' })]), p([t(d.reference, { size: 16, bold: true })]),
-        p([t('Date:', { size: 16, color: '555555' })]), p([t(fmtDate(d.date), { size: 16, bold: true })])], { width: { size: 22, type: WidthType.PERCENTAGE } }),
+        ...(lh.name ? [C([L(lh.name, { bold: true, color: V, size: 32, rightToLeft: isAr(lh.name) })])] : []),
+        ...(lh.name2 ? [C([L(lh.name2, { bold: true, color: V, size: 28, rightToLeft: isAr(lh.name2) })])] : []),
+        C([L(`${T.unit}: ${lh.unit || d.info.department || '........................'}`, { size: 18, color: '555555' })]),
+      ], pct(62)),
+      c([P([L(`${T.reportNo}:`, { size: 16, color: '555555' })]), P([t(d.reference, { size: 16, bold: true })]),
+        P([L(`${T.date}:`, { size: 16, color: '555555' })]), P([t(fmtDate(d.date), { size: 16, bold: true })])], pct(22)),
     ] })],
   });
   const info = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE }, borders,
-    rows: ([['Article title', d.info.title], ['Description', d.info.description], ['Author(s)', d.info.authors],
-      ['Faculty / Department', d.info.department], ['Submission date', d.info.submission]] as [string, string][]).map(([k, v]) => new TableRow({ children: [
-      c([p([t(k, { bold: true, size: 18 })])], { width: { size: 30, type: WidthType.PERCENTAGE }, shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
-      c([p([t(v || '........................................', { size: 18, color: v ? '000000' : '999999' })])]),
+    width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
+    rows: ([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
+      [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).map(([k, v]) => new TableRow({ children: [
+      c([P([L(k, { bold: true, size: 18 })])], { ...pct(30), shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
+      c([v ? p([t(v, { size: 18, rightToLeft: isAr(v) })], { bidirectional: isAr(v), alignment: isAr(v) ? AlignmentType.RIGHT : START })
+        : P([t('........................................', { size: 18, color: '999999' })])]),
     ] })),
   });
   const total = d.counts.critical + d.counts.major + d.counts.minor + d.counts.neutral;
   const summary = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE }, borders,
+    width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
     rows: [
-      new TableRow({ tableHeader: true, children: [headCell('Severity level', 22), headCell('Definition (adapted from MQM)'), headCell('No. of errors', 18, true)] }),
-      ...SEVERITIES.map(([k, name, def]) => new TableRow({ children: [
-        c([p([t(name, { bold: true, size: 18 })])]), c([p([t(def, { size: 17 })])]), c([p([t(String(d.counts[k]), { size: 18 })], { alignment: AlignmentType.CENTER })]),
+      new TableRow({ tableHeader: true, children: [head(T.sevLevel, 22), head(T.definition), head(T.count, 18, true)] }),
+      ...SEVERITY_ORDER.map((k) => new TableRow({ children: [
+        c([P([L(T.severity[k][0], { bold: true, size: 18 })])]), c([P([L(T.severity[k][1], { size: 17 })])]),
+        c([C([t(String(d.counts[k]), { size: 18 })])]),
       ] })),
       new TableRow({ children: [
-        c([p([t('Total', { bold: true, size: 18 })])], { columnSpan: 2, shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
-        c([p([t(String(total), { bold: true, size: 18 })], { alignment: AlignmentType.CENTER })], { shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
+        c([P([L(T.total, { bold: true, size: 18 })])], { columnSpan: 2, shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
+        c([C([t(String(total), { bold: true, size: 18 })])], { shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
       ] }),
     ],
   });
-  const sevName = (s: Severity) => SEVERITIES.find(([k]) => k === s)?.[1] ?? s;
   const details = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE }, borders,
+    width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
     rows: [
-      new TableRow({ tableHeader: true, children: [headCell('#', 5, true), headCell('Page', 7, true), headCell('Line', 7, true),
-        headCell('Sentence (error highlighted)', 47), headCell('Suggested correction', 22), headCell('Level', 12, true)] }),
+      new TableRow({ tableHeader: true, children: [head('#', 5, true), head(T.col.page, 9, true), head(T.col.line, 8, true),
+        head(T.col.sentence, 44), head(T.col.fix, 22), head(T.col.level, 12, true)] }),
       ...(d.rows.length ? d.rows.map((f, i) => {
-        const r = rowParts(f);
+        const r = rowParts(f, d.lang);
         return new TableRow({ cantSplit: true, children: [
-          c([p([t(String(i + 1), { size: 17 })], { alignment: AlignmentType.CENTER })]),
-          c([p([t(String(f.location?.page ?? ''), { size: 17 })], { alignment: AlignmentType.CENTER })]),
-          c([p([t(String(f.location?.line ?? ''), { size: 17 })], { alignment: AlignmentType.CENTER })]),
-          c([p([t(r.before, { size: 17 }), t(r.error, { size: 17, bold: true, highlight: HighlightColor.YELLOW }), t(r.after, { size: 17 })])]),
-          c([p([t(r.fix, { size: 17 })])]),
-          c([p([t(sevName(f.severity), { size: 17 })], { alignment: AlignmentType.CENTER })]),
+          c([C([t(String(i + 1), { size: 17 })])]),
+          c([C([t(String(f.location?.page ?? ''), { size: 17 })])]),
+          c([C([t(String(f.location?.line ?? ''), { size: 17 })])]),
+          // the English sentence keeps its own direction
+          c([p([t(r.before, { size: 17 }), t(r.error, { size: 17, bold: true, highlight: HighlightColor.YELLOW }), t(r.after, { size: 17 })], { alignment: AlignmentType.LEFT })]),
+          c([p([L(r.fix, { size: 17 })], { bidirectional: rtl && isAr(r.fix), alignment: isAr(r.fix) ? AlignmentType.RIGHT : AlignmentType.LEFT })]),
+          c([C([L(T.severity[f.severity][0], { size: 17 })])]),
         ] });
-      }) : [new TableRow({ children: [c([p([t('No errors selected for the report.', { size: 17, color: '777777' })], { alignment: AlignmentType.CENTER })], { columnSpan: 6 })] })]),
+      }) : [new TableRow({ children: [c([C([L(T.noRows, { size: 17, color: '777777' })])], { columnSpan: 6 })] })]),
     ],
   });
   const reviewer = new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders,
+    width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders, visuallyRightToLeft: rtl,
     rows: [new TableRow({ children: [
-      c([p([t('Name', { bold: true })]), ...(d.name ?? '').split('\n').map((s) => p([t(s)]))], { width: { size: 36, type: WidthType.PERCENTAGE } }),
-      c([p([t('Signature', { bold: true })]), p(img(sig, 150, 55))], { width: { size: 30, type: WidthType.PERCENTAGE } }),
-      c([p([t('Date', { bold: true })]), p([t(fmtDate(d.date))])], { width: { size: 18, type: WidthType.PERCENTAGE } }),
-      c([p(img(qr, 70, 70), { alignment: AlignmentType.CENTER }), ...(qr ? [p([t('Verify this report', { size: 14, color: '777777' })], { alignment: AlignmentType.CENTER })] : [])],
-        { width: { size: 16, type: WidthType.PERCENTAGE } }),
+      c([P([L(T.name, { bold: true })]), ...(d.name ?? '').split('\n').map((s) => p([t(s, { rightToLeft: isAr(s) })], { bidirectional: isAr(s), alignment: isAr(s) ? AlignmentType.RIGHT : START }))], pct(36)),
+      c([P([L(T.signature, { bold: true })]), P(img(sig, 150, 55))], pct(30)),
+      c([P([L(T.date, { bold: true })]), P([t(fmtDate(d.date))])], pct(18)),
+      c([C(img(qr, 70, 70)), ...(qr ? [C([L(T.verify, { size: 14, color: '777777' })])] : [])], pct(16)),
     ] })],
   });
   const doc = new Document({
-    creator: 'Global-Proof', title: 'English Proofreading Report', styles: { default: { document: { run: { font: FONT, size: 20 } } } },
+    creator: 'Global-Proof', title: T.footer, styles: { default: { document: { run: { font: FONT, size: 20 } } } },
     sections: [{
       properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1000, bottom: 1000, left: 1134, right: 1134 } } },
-      footers: { default: footer('English Proofreading Report') },
+      footers: { default: footer(T.footer, T.page, T.of, rtl) },
       children: [
         header,
         p([], { border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: V, space: 1 } } }),
-        p([t('ENGLISH PROOFREADING REPORT', { bold: true, color: V, size: 30 })], { alignment: AlignmentType.CENTER, spacing: { before: 200, after: 40 } }),
-        p([t('Language review of submitted academic material', { italics: true, color: '555555', size: 18 })], { alignment: AlignmentType.CENTER }),
-        p([t(STANDARDS_LINE, { italics: true, color: '666666', size: 16 })], { alignment: AlignmentType.CENTER }),
-        section(1, 'Document Information'), info,
-        section(2, 'Summary of Errors'), summary,
-        section(3, 'Error Details'), p([t(SAMPLE_NOTE, { italics: true, color: '555555', size: 17 })]), details,
-        section(4, 'Final Recommendation'),
-        ...RECOMMENDATIONS.map(([k, label]) => p([t(`${d.recommendation === k ? '☒' : '☐'}  ${label}`)])),
-        section(5, 'Reviewer'), reviewer,
+        C([L(T.title, { bold: true, color: V, size: 30 })], { spacing: { before: 200, after: 40 } }),
+        C([L(T.subtitle, { italics: true, color: '555555', size: 18 })]),
+        C([L(T.standards, { italics: true, color: '666666', size: 16 })]),
+        sec(1, T.sec.info), info,
+        sec(2, T.sec.summary), summary,
+        sec(3, T.sec.details), P([L(T.sampleNote, { italics: true, color: '555555', size: 17 })]), details,
+        sec(4, T.sec.recommendation),
+        ...REC_ORDER.map((k) => P([L(`${d.recommendation === k ? '☒' : '☐'}  ${T.rec[k]}`)])),
+        sec(5, T.sec.reviewer), reviewer,
       ],
     }],
   });

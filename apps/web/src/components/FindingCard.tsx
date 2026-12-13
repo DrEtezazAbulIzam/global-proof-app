@@ -7,7 +7,7 @@ import CheckIcon from '@mui/icons-material/CheckRounded';
 import CloseIcon from '@mui/icons-material/CloseRounded';
 import EditIcon from '@mui/icons-material/EditOutlined';
 import UndoIcon from '@mui/icons-material/UndoRounded';
-import { categoryOf, type Finding } from '@tadqeeq/core';
+import { categoryOf, type Finding } from '@global-proof/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import { SEV_COLOR } from './Stats';

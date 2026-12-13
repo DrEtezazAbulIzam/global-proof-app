@@ -11,7 +11,7 @@ import OfflineIcon from '@mui/icons-material/BoltRounded';
 import CloudIcon from '@mui/icons-material/AutoAwesomeRounded';
 import InfoIcon from '@mui/icons-material/InfoOutlined';
 import { go as goTo } from '../route';
-import type { CheckOptions, Dialect, Level } from '@tadqeeq/core';
+import type { CheckOptions, Dialect, Level } from '@global-proof/core';
 import { useI18n } from '../i18n';
 import { BRAND } from '../theme';
 import { load, save } from '../storage';
