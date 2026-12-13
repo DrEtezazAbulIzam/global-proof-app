@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Alert, Box, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding } from '@tadqeeq/core';
 import TopBar from './components/TopBar';
@@ -46,6 +46,8 @@ export default function App() {
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const route = useRoute();
+  // every new screen starts at the top
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior }); }, [stage, route.path]);
   const user = useUser();
 
   async function start(file: File, options: CheckOptions) {
