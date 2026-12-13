@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, Container, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Card, CardContent, Container, Stack, TextField, Typography, useTheme } from '@mui/material';
 import MailIcon from '@mui/icons-material/MailOutlineRounded';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import SupportIcon from '@mui/icons-material/SupportAgentRounded';
@@ -43,6 +43,7 @@ export default function Support() {
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const contact = useContact();
+  const theme = useTheme();
 
   return (
     <Container maxWidth="sm" sx={{ py: 4 }}>
@@ -97,18 +98,15 @@ export default function Support() {
             <InfoIcon color="primary" /><Typography variant="h6">{c.acct.about}</Typography>
           </Stack>
           <Typography color="text.secondary">Global-Proof · {f(c.acct.version, { v: APP_VERSION })}</Typography>
-          {/* developer: logo, name and website */}
+          {/* developer: logo and website (dark logo on light theme, white logo on dark theme) */}
           <Box component="a" href={SUPPORT.developerUrl} target="_blank" rel="noopener" data-testid="developer"
-            sx={{ mt: 2, display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: '14px', textDecoration: 'none', color: 'inherit',
+            sx={{ mt: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, p: 2, borderRadius: '14px', textDecoration: 'none', color: 'inherit',
               border: '1.5px solid', borderColor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#CDBFDD') }}>
-            <Box component="img" src={`${import.meta.env.BASE_URL}medtechle-logo.png`} alt="MedTechLE"
-              onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
-              sx={{ width: 48, height: 48, objectFit: 'contain', borderRadius: '10px', bgcolor: '#fff', flexShrink: 0 }} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="body2" color="text.secondary">© {new Date().getFullYear()} {c.acct.developedBy}</Typography>
-              <Typography sx={{ fontWeight: 800 }}>{SUPPORT.developer}</Typography>
-              <Typography variant="body2" color="primary" dir="ltr" sx={{ textAlign: 'start' }}>{SUPPORT.developerUrl.replace(/^https:\/\/|\/$/g, '')}</Typography>
-            </Box>
+            <Typography variant="body2" color="text.secondary">© {new Date().getFullYear()} {c.acct.developedBy}</Typography>
+            <Box component="img" alt="MedTechLE — Where AI Meets Care"
+              src={`${import.meta.env.BASE_URL}${theme.palette.mode === 'dark' ? 'medtechle-logo-white.png' : 'medtechle-logo.png'}`}
+              sx={{ width: '100%', maxWidth: 220, height: 'auto' }} />
+            <Typography variant="body2" color="primary" dir="ltr" sx={{ fontWeight: 700 }}>{SUPPORT.developerUrl.replace(/^https:\/\/|\/$/g, '')}</Typography>
           </Box>
         </CardContent>
       </Card>
