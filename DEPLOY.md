@@ -1,7 +1,7 @@
 # Tadqeeq App — deployment (for the server admin)
 
 This repo runs as **its own Docker container**, served by Nginx inside it:
-- `/` — landing page
+- `/`, `/en/`, `/tr/` — the public site (Arabic, English, Turkish) with privacy, terms, sitemap and robots
 - `/app/` — the web app (PWA, installable on Android/iPhone from the browser)
 - `/models/v1/` — model files (downloaded once by each device, then used offline)
 It contains everything it needs, including the model bundle
