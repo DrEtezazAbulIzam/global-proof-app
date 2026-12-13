@@ -497,6 +497,7 @@ export const tr: Catalogue = {
     send: 'Gönder',
     sent: 'Mesajınız gönderildi. E-posta ile yanıt vereceğiz.',
     whatsapp: 'WhatsApp',
+    emailUs: 'E-posta',
     developedBy: 'Geliştiren',
     about: 'Hakkında',
     version: 'Sürüm {v}',

@@ -495,6 +495,7 @@ export const en = {
     send: 'Send',
     sent: 'Message sent. We will reply by email.',
     whatsapp: 'WhatsApp',
+    emailUs: 'Email',
     developedBy: 'Developed by',
     about: 'About',
     version: 'Version {v}',

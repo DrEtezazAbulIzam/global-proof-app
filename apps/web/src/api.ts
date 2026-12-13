@@ -153,6 +153,7 @@ export const api = {
   deleteStyleJob: (id: string) => call(`/style/jobs/${id}`, { method: 'DELETE' }),
   scoringSettings: () => call<Scoring & { allow_user: boolean }>('/settings/scoring', {}, false),
   reportSettings: () => call<ReportSettings>('/settings/report', {}, false),
+  contactSettings: () => call<{ email: string; whatsapp: string }>('/settings/contact', {}, false),
   letterheadSettings: () => call<{ letterhead: Letterhead | null }>('/settings/letterhead', {}, false),
   myStats: () => call<MyStats>('/me/stats'),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),

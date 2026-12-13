@@ -497,6 +497,7 @@ export const ar: Catalogue = {
     send: 'إرسال',
     sent: 'تم إرسال الرسالة، وسيصل الرد بالبريد الإلكتروني.',
     whatsapp: 'واتساب',
+    emailUs: 'البريد الإلكتروني',
     developedBy: 'تطوير',
     about: 'حول التطبيق',
     version: 'الإصدار {v}',
