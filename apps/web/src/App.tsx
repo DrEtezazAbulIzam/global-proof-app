@@ -89,7 +89,7 @@ export default function App() {
         if (j.status === 'done') {
           setSession((s) => {
             if (!s || s.server?.jobId !== jobId) return s;
-            const extra = toFindings(s.doc, j.results);
+            const extra = toFindings(s.doc, j.results, s.findings);
             const status = { ...s.status };
             extra.forEach((x) => { status[x.id] = 'pending'; });
             return { ...s, findings: [...s.findings, ...extra], status, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };

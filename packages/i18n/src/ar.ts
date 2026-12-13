@@ -52,6 +52,14 @@ export const ar: Catalogue = {
   dialect: { us: 'الإنجليزية الأمريكية', uk: 'الإنجليزية البريطانية', ca: 'الإنجليزية الكندية', au: 'الإنجليزية الأسترالية' },
 
   msg: {
+    'llm.grammar.tense': 'زمن الفعل: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.agreement': 'التوافق: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.number': 'المفرد والجمع: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.prepositions': 'حرف الجر: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.articles': 'أداة التعريف أو التنكير: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.pronouns': 'الضمير: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.punctuation': 'الترقيم: يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.grammar.word-choice': 'اختيار الكلمة: يُكتب {suggestion} بدلاً من {problem}.',
     'llm.style.wordy': 'صياغة مطوّلة: {note}',
     'llm.style.unclear': 'غير واضح: {note}',
     'llm.style.passive': 'مبني للمجهول: {note}',

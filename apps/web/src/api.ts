@@ -29,7 +29,7 @@ export interface MyStats {
   months: { month: string; reports: number; pages: number; errors: number }[];
 }
 export interface StyleResult {
-  paragraph: number; start: number; end: number; level: 3 | 4; kind: string;
+  paragraph: number; start: number; end: number; level: 2 | 3 | 4; kind: string;
   problem: string; suggestion: string | null; note: string;
 }
 export interface StyleJob {

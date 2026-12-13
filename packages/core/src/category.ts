@@ -62,6 +62,11 @@ function sameStemVerbChange(a: string, b: string): boolean {
 }
 
 export function categoryOf(f: Finding): Category {
+  // contextual grammar from the server names its type
+  if (f.code.startsWith('llm.grammar.')) {
+    const k = f.code.slice('llm.grammar.'.length) as Category;
+    if ((CATEGORIES as readonly string[]).includes(k)) return k;
+  }
   if (f.level === 4 || f.mqm === 'structure/organization') return 'structure';
   if (f.level === 3 || f.mqm === 'style/awkward' || f.mqm === 'style/register') return 'style';
 

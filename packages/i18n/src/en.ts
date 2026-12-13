@@ -50,6 +50,14 @@ export const en = {
   dialect: { us: 'American English', uk: 'British English', ca: 'Canadian English', au: 'Australian English' },
 
   msg: {
+    'llm.grammar.tense': 'Verb tense: {problem} should be {suggestion}.',
+    'llm.grammar.agreement': 'Agreement: {problem} should be {suggestion}.',
+    'llm.grammar.number': 'Singular/plural: {problem} should be {suggestion}.',
+    'llm.grammar.prepositions': 'Preposition: {problem} should be {suggestion}.',
+    'llm.grammar.articles': 'Article: {problem} should be {suggestion}.',
+    'llm.grammar.pronouns': 'Pronoun: {problem} should be {suggestion}.',
+    'llm.grammar.punctuation': 'Punctuation: {problem} should be {suggestion}.',
+    'llm.grammar.word-choice': 'Word choice: {problem} should be {suggestion}.',
     'llm.style.wordy': 'Wordy: {note}',
     'llm.style.unclear': 'Unclear: {note}',
     'llm.style.passive': 'Passive voice: {note}',

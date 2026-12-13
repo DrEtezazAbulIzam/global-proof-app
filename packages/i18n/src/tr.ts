@@ -52,6 +52,14 @@ export const tr: Catalogue = {
   dialect: { us: 'Amerikan İngilizcesi', uk: 'İngiliz İngilizcesi', ca: 'Kanada İngilizcesi', au: 'Avustralya İngilizcesi' },
 
   msg: {
+    'llm.grammar.tense': 'Fiil zamanı: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.agreement': 'Uyum: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.number': 'Tekil/çoğul: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.prepositions': 'Edat: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.articles': 'Tanımlık: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.pronouns': 'Zamir: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.punctuation': 'Noktalama: {problem} yerine {suggestion} yazılmalı.',
+    'llm.grammar.word-choice': 'Sözcük seçimi: {problem} yerine {suggestion} yazılmalı.',
     'llm.style.wordy': 'Uzun anlatım: {note}',
     'llm.style.unclear': 'Belirsiz: {note}',
     'llm.style.passive': 'Edilgen çatı: {note}',

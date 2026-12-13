@@ -30,8 +30,10 @@ export function paragraphs(doc: DocText): { id: number; text: string; start: num
 }
 
 export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string): Promise<ServerState | undefined> {
+  // with the advanced analysis the server also checks grammar that needs the meaning (shown with level 2)
   const want = levels.filter((l) => l > 2);
   if (!want.length) return undefined;
+  if (levels.includes(2)) want.unshift(2);
   if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
   try {
     const h = await api.styleHealth();
@@ -44,13 +46,33 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
   }
 }
 
-export function toFindings(doc: DocText, results: StyleResult[]): Finding[] {
+const GRAMMAR_MQM: Record<string, Finding['mqm']> = {
+  tense: 'linguistic/word-form', agreement: 'linguistic/agreement', number: 'linguistic/agreement',
+  prepositions: 'linguistic/grammar', articles: 'linguistic/grammar', pronouns: 'linguistic/grammar',
+  punctuation: 'linguistic/punctuation', 'word-choice': 'linguistic/grammar',
+};
+
+/** Server findings; contextual grammar that overlaps an on-device finding is left out (the device found it already). */
+export function toFindings(doc: DocText, results: StyleResult[], existing: Finding[] = []): Finding[] {
   const paras = paragraphs(doc);
   const out: Finding[] = [];
   results.forEach((r, i) => {
     const p = paras[r.paragraph];
     if (!p) return;
     const start = p.start + r.start, end = p.start + r.end;
+    if (r.level === 2) {
+      if (existing.some((x) => x.level <= 2 && x.start < end && start < x.end)) return;
+      const f: Finding = {
+        id: `s2-${i}`, start, end, problem: doc.text.slice(start, end) || r.problem,
+        suggestions: r.suggestion ? [r.suggestion] : [], code: `llm.grammar.${r.kind}`,
+        params: { problem: doc.text.slice(start, end) || r.problem, suggestion: r.suggestion ?? '' },
+        source: 'server', level: 2, mqm: GRAMMAR_MQM[r.kind] ?? 'linguistic/grammar',
+        severity: r.kind === 'punctuation' ? 'minor' : 'major',
+      };
+      f.location = locate(doc, start, end);
+      out.push(f);
+      return;
+    }
     const f: Finding = {
       id: `s${r.level}-${i}`, start, end, problem: doc.text.slice(start, end) || r.problem,
       suggestions: r.level === 3 && r.suggestion ? [r.suggestion] : [],
