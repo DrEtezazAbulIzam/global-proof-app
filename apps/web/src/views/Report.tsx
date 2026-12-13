@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Collapse, Container, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, IconButton, Stack, TextField, Typography, alpha, useMediaQuery, useTheme,
+  Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography, alpha,
+  useMediaQuery, useTheme,
 } from '@mui/material';
 import PrintIcon from '@mui/icons-material/TaskAltRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
@@ -21,6 +22,11 @@ import { useErrorText } from './Auth';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import ReportDocument from '../components/ReportDocument';
+import AcademicReport, { type AcademicData, type Recommendation } from '../components/AcademicReport';
+import ReportSettingsEditor from '../components/ReportSettingsEditor';
+import { useReportPrefs } from '../reportPrefs';
+import WordIcon from '@mui/icons-material/DescriptionOutlined';
+import type { Severity } from '@tadqeeq/core';
 import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
 import { isExcluded, reportSamples } from '../selection';
@@ -31,13 +37,22 @@ const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 
 /** Preview of the report; "Approve and export" registers it (QR) and opens print / save as PDF. */
 export default function Report({ session, onBack }: { session: Session; onBack: () => void }) {
-  const { c, dir, lang } = useI18n();
+  const { c, dir, lang, msg } = useI18n();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const user = useUser();
   const errText = useErrorText();
-  const reviewer = user?.name || user?.email || '';
-  const signature = user?.signature ?? null;
+  const { prefs, save: savePrefs } = useReportPrefs();
+  const [template, setTemplate] = useState(prefs.template);
+  const [showName, setShowName] = useState(true);
+  const [showSign, setShowSign] = useState(true);
+  const [nameText, setNameText] = useState(prefs.displayName || user?.name || '');
+  const [info, setInfo] = useState({ title: session.fileName.replace(/\.pdf$/i, ''), description: '', authors: '', department: prefs.letterhead.unit, submission: '' });
+  const [rec, setRec] = useState<Recommendation | null>(null);
+  const [lhOpen, setLhOpen] = useState(false);
+  const [pending, setPending] = useState<'pdf' | 'word'>('pdf');
+  const reviewer = showName ? nameText.trim() : '';
+  const signature = showSign ? user?.signature ?? null : null;
   const [manualDate, setManualDate] = useState<string | null>(null);
   const { scoring } = useScoring();
   const [advanced, setAdvanced] = useState(false);
@@ -60,38 +75,66 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
   const Back = dir === 'rtl' ? ArrowForwardIcon : ArrowBackIcon;
+  const counts = useMemo(() => {
+    const k: Record<Severity, number> = { critical: 0, major: 0, minor: 0, neutral: 0 };
+    for (const f of included) k[f.severity]++;
+    return k;
+  }, [included]);
+  // suggested recommendation from the results; the reviewer can change it
+  const suggested: Recommendation = score.pass ? 'accepted' : counts.critical === 0 && score.score >= score.scoring.passScore - 4 ? 'minor' : 'major';
+  const recommendation = rec ?? suggested;
+  const academic: AcademicData = {
+    reference: session.reference, date, letterhead: prefs.letterhead, info, counts,
+    rows: samples.flatMap((s) => s.shown), recommendation,
+    name: showName ? nameText.trim() : null, signature, qr: reg.state === 'done' ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
+  };
 
-  function onApprove() {
-    if (!signature) { setAskSign(true); return; }
-    approve();
+  function onApprove(kind: 'pdf' | 'word') {
+    setPending(kind);
+    if (showSign && !user?.signature) { setAskSign(true); return; }
+    approve(kind);
   }
 
-  async function approve() {
+  async function approve(kind: 'pdf' | 'word' = pending) {
     setReg({ state: 'busy' });
     try {
-      const counts: Record<string, Record<string, number>> = {};
+      const levelCounts: Record<string, Record<string, number>> = {};
       for (const fi of included) {
-        counts[fi.level] ??= {};
-        counts[fi.level][fi.severity] = (counts[fi.level][fi.severity] ?? 0) + 1;
+        levelCounts[fi.level] ??= {};
+        levelCounts[fi.level][fi.severity] = (levelCounts[fi.level][fi.severity] ?? 0) + 1;
       }
       await api.registerReport({
         reference: session.reference, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
-        reviewer_name: reviewer, report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts,
+        reviewer_name: reviewer.split('\n')[0].slice(0, 160), report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts: levelCounts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
       });
       setReg({ state: 'done' });
-      setTimeout(() => window.print(), 400); // let the QR code render first
+      const base = `${session.reference} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
+      if (kind === 'pdf') { setTimeout(() => window.print(), 400); return; } // let the QR code render first
+      const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
+      const done = template === 'academic'
+        ? academicDocx({ ...academic, qr })
+        : standardDocx({ c, rtl: dir === 'rtl', reference: session.reference, fileName: session.fileName, pages: session.doc.pages,
+          words: session.doc.words, dialect: c.dialect[session.options.dialect], samples, counts, name: showName ? nameText.trim() : null,
+          signature, date: dateText, qr, msg });
+      await saveDocx(done, `${base}.docx`);
     } catch (e) {
       setReg({ state: 'error', text: errText(e) });
     }
   }
 
   const approveButton = (
-    <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={onApprove}
-      disabled={reg.state === 'busy'} data-testid="print">
-      {reg.state === 'busy' ? c.acct.registering : c.app.saveReport}
-    </Button>
+    <Stack direction="row" spacing={1}>
+      <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={() => onApprove('pdf')}
+        disabled={reg.state === 'busy'} data-testid="print">
+        {reg.state === 'busy' && pending === 'pdf' ? c.acct.registering : c.app.exportPdf}
+      </Button>
+      <Button fullWidth variant="contained" size="large" startIcon={<WordIcon />} onClick={() => onApprove('word')}
+        disabled={reg.state === 'busy'} data-testid="word">
+        {reg.state === 'busy' && pending === 'word' ? c.acct.registering : c.app.exportWord}
+      </Button>
+    </Stack>
   );
 
   return (
@@ -103,6 +146,47 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
               <IconButton onClick={onBack} aria-label={c.app.backToResults} sx={{ border: 1, borderColor: 'divider' }}><Back /></IconButton>
               <Typography variant="h6">{c.app.reportPreview}</Typography>
             </Stack>
+
+            {/* which report: the academic template (default) or the Global-Proof report */}
+            <ToggleButtonGroup exclusive fullWidth size="small" value={template} sx={{ mb: 2.5 }}
+              onChange={(_, v) => { if (v) { setTemplate(v); savePrefs({ template: v }).catch(() => {}); } }}>
+              <ToggleButton value="academic" data-testid="template-academic" sx={{ fontWeight: 700 }}>{c.app.templateAcademic}</ToggleButton>
+              <ToggleButton value="standard" data-testid="template-standard" sx={{ fontWeight: 700 }}>{c.app.templateStandard}</ToggleButton>
+            </ToggleButtonGroup>
+
+            {template === 'academic' && (
+              <Box sx={{ mb: 2.5 }}>
+                <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
+                  <Typography sx={{ fontWeight: 800, flex: 1 }}>{c.app.docInfo}</Typography>
+                  <Button size="small" onClick={() => setLhOpen(true)} data-testid="edit-letterhead">{c.app.editLetterhead}</Button>
+                </Stack>
+                <Stack spacing={1.2}>
+                  {([['title', c.app.articleTitle], ['description', c.app.docDescription], ['authors', c.app.authors],
+                    ['department', c.app.department], ['submission', c.app.submissionDate]] as [keyof typeof info, string][]).map(([k, label]) => (
+                    <TextField key={k} size="small" label={label} value={info[k]} onChange={(e) => setInfo({ ...info, [k]: e.target.value })}
+                      slotProps={{ htmlInput: { dir: 'auto', 'data-testid': `info-${k}` } }} />
+                  ))}
+                </Stack>
+                <TextField select size="small" fullWidth label={c.app.recommendation} value={recommendation} sx={{ mt: 2 }}
+                  onChange={(e) => setRec(e.target.value as Recommendation)} helperText={rec ? undefined : c.app.recSuggested}
+                  slotProps={{ htmlInput: { 'data-testid': 'recommendation' } }}>
+                  <MenuItem value="accepted">{c.app.recAccepted}</MenuItem>
+                  <MenuItem value="minor">{c.app.recMinor}</MenuItem>
+                  <MenuItem value="major">{c.app.recMajor}</MenuItem>
+                </TextField>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>{c.app.reportLanguageNote}</Typography>
+              </Box>
+            )}
+
+            {/* name and signature: shown or not, as wanted for this report */}
+            <Stack direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: 'wrap' }} useFlexGap>
+              <FormControlLabel control={<Switch checked={showName} onChange={(e) => setShowName(e.target.checked)} data-testid="show-name" />} label={c.app.showName} />
+              <FormControlLabel control={<Switch checked={showSign} onChange={(e) => setShowSign(e.target.checked)} data-testid="show-signature" />} label={c.app.showSignature} />
+            </Stack>
+            {showName && (
+              <TextField fullWidth size="small" multiline minRows={2} label={c.app.displayName} value={nameText} sx={{ mb: 2 }}
+                onChange={(e) => setNameText(e.target.value)} slotProps={{ htmlInput: { dir: 'auto', 'data-testid': 'report-name' } }} />
+            )}
 
             {/* reviewer + signature come from the account */}
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
@@ -176,8 +260,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
 
         {/* the report itself (this is what gets printed) */}
         <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%' }}>
-          <ReportDocument session={session} samples={samples} reviewer={reviewer}
-            signature={signature} date={date} qr={reg.state === 'done' ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />
+          {template === 'academic'
+            ? <AcademicReport d={academic} />
+            : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'}
+                signature={signature} date={date} qr={reg.state === 'done' ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
         </Box>
       </Stack>
 
@@ -195,6 +281,11 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
       <Dialog open={signOpen} onClose={() => setSignOpen(false)} fullWidth maxWidth="xs">
         <DialogTitle sx={{ fontWeight: 800 }}>{c.app.signatureSection}</DialogTitle>
         <DialogContent><SignatureEditor onSaved={() => setTimeout(() => setSignOpen(false), 500)} /></DialogContent>
+      </Dialog>
+
+      <Dialog open={lhOpen} onClose={() => setLhOpen(false)} fullWidth maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 800 }}>{c.app.letterhead}</DialogTitle>
+        <DialogContent><Box sx={{ pt: 1 }}><ReportSettingsEditor letterheadOnly onSaved={() => setTimeout(() => setLhOpen(false), 500)} /></Box></DialogContent>
       </Dialog>
 
       <Dialog open={askSign} onClose={() => setAskSign(false)} maxWidth="xs">

@@ -14,7 +14,11 @@ export interface User {
   signature?: string | null;
   /** own quality-score settings; null = platform default */
   scoring?: Scoring | null;
+  /** report settings: template, letterhead, name shown on reports; null = defaults */
+  report_prefs?: ReportPrefs | null;
 }
+export interface Letterhead { logo: string | null; name: string; name2: string; unit: string }
+export interface ReportPrefs { template: 'academic' | 'standard'; letterhead: Letterhead | null; display_name: string }
 export interface Device { id: number; name: string; platform: string; created_at: string; last_seen: string; current: boolean }
 export interface ReportRecord {
   reference: string; file_name: string; file_sha256: string; pages: number; words: number; dialect: string;
@@ -128,7 +132,7 @@ export const api = {
     if (tokens) setTokens({ ...tokens, user: u });
     return u;
   },
-  async updateMe(body: { name?: string; language?: string; signature?: string; scoring?: Scoring; scoring_reset?: boolean }) {
+  async updateMe(body: { name?: string; language?: string; signature?: string; scoring?: Scoring; scoring_reset?: boolean; report_prefs?: ReportPrefs }) {
     const u = await call<User>('/me', { method: 'PATCH', body: JSON.stringify(body) });
     if (tokens) setTokens({ ...tokens, user: u });
     return u;
