@@ -352,6 +352,10 @@ export const en = {
     score: 'Each error is classified by type and severity and its weight is added (critical {critical}, major {major}, minor {minor}, neutral {neutral}); the total is related to the number of words and taken from 100: score = 100 − (sum of weights × {per} ÷ words). The report passes when the score is {pass} or higher. The weights can be changed. The quality score is a suggested indicator for the reviewer only; it is not printed on the report.',
     depthTitle: 'Depth of editing',
     depthBasis: "Einsohn, The Copyeditor's Handbook; Editors Canada (2024)",
+    typesTitle: 'Error types',
+    typesBasis: 'Most belong to the Linguistic Conventions category of MQM; consistency and spacing come from its style and formatting categories.',
+    example: 'Example',
+    catNote: { punctuation: 'a missing or extra full stop or comma; question marks', capitalization: 'start of a sentence, proper names', spacing: 'two spaces between words, a space before a comma', consistency: 'the same word written two ways in one file' },
     sampleTitle: 'Errors shown in the report',
     sample: 'When only part of a level\'s errors is shown, they are picked from evenly spaced parts of the whole file, the most serious first, so the sample represents the whole document. The report always states "shown X of Y".',
     levels: {

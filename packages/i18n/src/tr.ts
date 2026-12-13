@@ -354,6 +354,10 @@ export const tr: Catalogue = {
     score: "Her hata türüne ve önem derecesine göre sınıflandırılır ve ağırlığı eklenir (kritik {critical}, büyük {major}, küçük {minor}, nötr {neutral}); toplam, metindeki sözcük sayısına oranlanıp 100'den düşülür: puan = 100 − (ağırlık toplamı × {per} ÷ sözcük sayısı). Puan {pass} veya üzerindeyse rapor başarılıdır. Ağırlıklar değiştirilebilir. Kalite puanı yalnızca denetçi için önerilen bir göstergedir; rapora yazılmaz.",
     depthTitle: 'Düzeltme derinliği',
     depthBasis: "Einsohn, The Copyeditor's Handbook; Editors Canada (2024)",
+    typesTitle: 'Hata türleri',
+    typesBasis: "Çoğu MQM'nin Linguistic Conventions kategorisindedir; tutarlılık ve boşluklar üslup ve biçim kategorilerinden eklenir.",
+    example: 'Örnek',
+    catNote: { punctuation: 'eksik veya fazla nokta ya da virgül; soru işareti', capitalization: 'cümle başı, özel adlar', spacing: 'sözcükler arasında iki boşluk, virgülden önce boşluk', consistency: 'aynı sözcüğün aynı dosyada iki farklı yazımı' },
     sampleTitle: 'Raporda gösterilen hatalar',
     sample: 'Bir düzeyin hatalarının yalnızca bir kısmı gösterildiğinde, hatalar dosyanın tamamına eşit dağılmış bölümlerden, en ciddi olanlar önce gelecek şekilde seçilir; böylece örnek tüm belgeyi temsil eder. Rapor her zaman "Y içinden X gösterildi" ifadesini içerir.',
     levels: {
