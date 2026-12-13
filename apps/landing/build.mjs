@@ -13,7 +13,7 @@ const YEAR = new Date().getFullYear();
 const LANGS = {
   ar: {
     path: '/', dir: 'rtl', name: 'العربية', locale: 'ar_SY',
-    title: 'تدقيق — التدقيق اللغوي للملفات الإنجليزية مع تقرير موقّع',
+    title: 'Global-Proof — التدقيق اللغوي للملفات الإنجليزية مع تقرير موقّع',
     description: 'تدقيق ملفات PDF الإنجليزية على أربعة مستويات مهنية، مع تقرير موقّع ورمز QR للتحقق. تدقيق فوري على الجهاز وتحليل متقدم بالذكاء الاصطناعي.',
     nav: { features: 'الميزات', how: 'طريقة العمل', levels: 'المستويات', faq: 'الأسئلة الشائعة', open: 'فتح التطبيق' },
     hero: { badge: 'PDF · English', title: 'تدقيق لغوي مهني للملفات الإنجليزية', sub: 'اختيار الملف يكفي: تُكتشف الأخطاء على أربعة مستويات، ويصدر تقرير موقّع يمكن التحقق منه برمز QR.', cta: 'ابدأ الآن مجاناً', alt: 'طريقة العمل' },
@@ -47,7 +47,7 @@ const LANGS = {
     privacy: {
       title: 'سياسة الخصوصية', updated: 'آخر تحديث', sections: [
         ['البيانات التي تُحفظ', 'الاسم والبريد الإلكتروني وكلمة المرور (مشفّرة) والتوقيع الإلكتروني عند إضافته، وأسماء الأجهزة المسجّلة الدخول.'],
-        ['الملفات والنصوص', 'يُدقَّق الملف في المستويين 1 و2 على الجهاز نفسه ولا يُرفع. وفي المستويين 3 و4 يُرسَل نص الملف فقط إلى خوادم «تدقيق» الخاصة، ويُحذف فور انتهاء التحليل، ولا يُستخدم لتدريب أي نموذج.'],
+        ['الملفات والنصوص', 'يُدقَّق الملف في المستويين 1 و2 على الجهاز نفسه ولا يُرفع. وفي المستويين 3 و4 يُرسَل نص الملف فقط إلى خوادم «Global-Proof» الخاصة، ويُحذف فور انتهاء التحليل، ولا يُستخدم لتدريب أي نموذج.'],
         ['التقارير', 'عند حفظ التقرير تُسجَّل بياناته الوصفية فقط: الرقم المرجعي واسم الملف وبصمته الرقمية وعدد الصفحات والكلمات والدرجة واسم المدقق والتاريخ، لتمكين التحقق منه. ولا يُحفظ محتوى الملف.'],
         ['المشاركة', 'لا تُباع البيانات ولا تُشارك مع أي جهة. وتعرض صفحة التحقق العامة بيانات التقرير الوصفية فقط لمن يملك رقمه المرجعي.'],
         ['الحذف', 'يمكن إلغاء أي تقرير من سجل التقارير، ويمكن طلب حذف الحساب عبر صفحة الدعم.'],
@@ -55,7 +55,7 @@ const LANGS = {
     },
     terms: {
       title: 'شروط الاستخدام', updated: 'آخر تحديث', sections: [
-        ['الخدمة', '«تدقيق» أداة مساعدة للتدقيق اللغوي للنصوص الإنجليزية، تقترح تصحيحات وتصدر تقارير.'],
+        ['الخدمة', '«Global-Proof» أداة مساعدة للتدقيق اللغوي للنصوص الإنجليزية، تقترح تصحيحات وتصدر تقارير.'],
         ['المسؤولية', 'النتائج اقتراحات آلية قد لا تكون كاملة الدقة، والمدقق مسؤول عن مراجعتها واعتماد التقرير الذي يوقّعه.'],
         ['الحساب', 'الحساب شخصي، ويُحفظ أمان كلمة المرور على مسؤولية صاحبه. ويجوز إيقاف أي حساب يُساء استخدامه.'],
         ['التقارير والتحقق', 'يُعد التقرير موثقاً ما دام مسجّلاً وغير ملغى، وتبيّن صفحة التحقق حالته.'],
@@ -65,7 +65,7 @@ const LANGS = {
   },
   en: {
     path: '/en/', dir: 'ltr', name: 'English', locale: 'en_GB',
-    title: 'Tadqeeq — English proofreading with a signed report',
+    title: 'Global-Proof — English proofreading with a signed report',
     description: 'Proofread English PDF files on four professional levels, with a signed report and a QR code for verification. Instant on-device checks and advanced AI analysis.',
     nav: { features: 'Features', how: 'How it works', levels: 'Levels', faq: 'FAQ', open: 'Open the app' },
     hero: { badge: 'PDF · English', title: 'Professional proofreading for English files', sub: 'Just choose the file: errors are found on four levels, and a signed report is issued that anyone can verify by QR code.', cta: 'Start now for free', alt: 'How it works' },
@@ -99,7 +99,7 @@ const LANGS = {
     privacy: {
       title: 'Privacy policy', updated: 'Last updated', sections: [
         ['Data kept', 'Name, email, password (hashed), the e-signature once added, and the names of signed-in devices.'],
-        ['Files and text', 'For levels 1 and 2 the file is checked on the device itself and is not uploaded. For levels 3 and 4 only the text is sent to Tadqeeq\'s own servers; it is deleted as soon as the analysis ends and is never used to train any model.'],
+        ['Files and text', 'For levels 1 and 2 the file is checked on the device itself and is not uploaded. For levels 3 and 4 only the text is sent to Global-Proof\'s own servers; it is deleted as soon as the analysis ends and is never used to train any model.'],
         ['Reports', 'When a report is saved only its metadata is registered: reference, file name and fingerprint, pages, words, score, reviewer and date, so it can be verified. The content of the file is never stored.'],
         ['Sharing', 'Data is not sold or shared. The public verification page shows a report\'s metadata only to someone who has its reference number.'],
         ['Deletion', 'Any report can be withdrawn from the report history, and account deletion can be requested through support.'],
@@ -107,7 +107,7 @@ const LANGS = {
     },
     terms: {
       title: 'Terms of use', updated: 'Last updated', sections: [
-        ['The service', 'Tadqeeq is an assistant for proofreading English texts; it suggests corrections and issues reports.'],
+        ['The service', 'Global-Proof is an assistant for proofreading English texts; it suggests corrections and issues reports.'],
         ['Responsibility', 'Results are automatic suggestions and may not be fully accurate; the reviewer is responsible for checking them and for the report they sign.'],
         ['Account', 'Accounts are personal and password security is the owner\'s responsibility. Accounts that are misused may be disabled.'],
         ['Reports and verification', 'A report is valid while it is registered and not withdrawn; the verification page shows its status.'],
@@ -117,7 +117,7 @@ const LANGS = {
   },
   tr: {
     path: '/tr/', dir: 'ltr', name: 'Türkçe', locale: 'tr_TR',
-    title: 'Tadqeeq — İmzalı raporla İngilizce metin denetimi',
+    title: 'Global-Proof — İmzalı raporla İngilizce metin denetimi',
     description: 'İngilizce PDF dosyalarını dört mesleki düzeyde denetleyin; imzalı rapor ve doğrulama için QR kod. Cihazda anında denetim ve gelişmiş yapay zekâ analizi.',
     nav: { features: 'Özellikler', how: 'Nasıl çalışır', levels: 'Düzeyler', faq: 'SSS', open: 'Uygulamayı aç' },
     hero: { badge: 'PDF · English', title: 'İngilizce dosyalar için profesyonel denetim', sub: 'Dosyayı seçmek yeterli: hatalar dört düzeyde bulunur ve QR kodla doğrulanabilen imzalı bir rapor hazırlanır.', cta: 'Ücretsiz başlayın', alt: 'Nasıl çalışır' },
@@ -151,7 +151,7 @@ const LANGS = {
     privacy: {
       title: 'Gizlilik politikası', updated: 'Son güncelleme', sections: [
         ['Saklanan veriler', 'Ad, e-posta, parola (şifrelenmiş), eklendiğinde e-imza ve oturum açık cihazların adları.'],
-        ['Dosyalar ve metin', '1. ve 2. düzeylerde dosya cihazın kendisinde denetlenir ve yüklenmez. 3. ve 4. düzeylerde yalnızca metin Tadqeeq\'in kendi sunucularına gönderilir; analiz biter bitmez silinir ve hiçbir modelin eğitiminde kullanılmaz.'],
+        ['Dosyalar ve metin', '1. ve 2. düzeylerde dosya cihazın kendisinde denetlenir ve yüklenmez. 3. ve 4. düzeylerde yalnızca metin Global-Proof\'in kendi sunucularına gönderilir; analiz biter bitmez silinir ve hiçbir modelin eğitiminde kullanılmaz.'],
         ['Raporlar', 'Rapor kaydedildiğinde doğrulanabilmesi için yalnızca üst verileri kaydedilir: referans, dosya adı ve parmak izi, sayfa, kelime, puan, denetçi ve tarih. Dosyanın içeriği saklanmaz.'],
         ['Paylaşım', 'Veriler satılmaz veya paylaşılmaz. Herkese açık doğrulama sayfası, bir raporun üst verilerini yalnızca referans numarasına sahip olana gösterir.'],
         ['Silme', 'Her rapor rapor geçmişinden geri çekilebilir; hesabın silinmesi destek üzerinden istenebilir.'],
@@ -159,7 +159,7 @@ const LANGS = {
     },
     terms: {
       title: 'Kullanım koşulları', updated: 'Son güncelleme', sections: [
-        ['Hizmet', 'Tadqeeq, İngilizce metinlerin denetimine yardımcı olan, düzeltme öneren ve rapor hazırlayan bir araçtır.'],
+        ['Hizmet', 'Global-Proof, İngilizce metinlerin denetimine yardımcı olan, düzeltme öneren ve rapor hazırlayan bir araçtır.'],
         ['Sorumluluk', 'Sonuçlar otomatik önerilerdir ve tam doğru olmayabilir; denetçi bunları kontrol etmekten ve imzaladığı rapordan sorumludur.'],
         ['Hesap', 'Hesaplar kişiseldir ve parola güvenliği sahibinin sorumluluğundadır. Kötüye kullanılan hesaplar devre dışı bırakılabilir.'],
         ['Raporlar ve doğrulama', 'Rapor, kayıtlı olduğu ve geri çekilmediği sürece geçerlidir; doğrulama sayfası durumunu gösterir.'],
@@ -225,7 +225,7 @@ function head(L, code, title, desc, path) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#311B42">
 <link rel="canonical" href="${SITE}${L.path}${path}">${alt}<link rel="alternate" hreflang="x-default" href="${SITE}/${path}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Tadqeeq"><meta property="og:title" content="${esc(title)}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Global-Proof"><meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${SITE}${L.path}${path}"><meta property="og:image" content="${SITE}/og.png">
 <meta property="og:locale" content="${L.locale}"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -236,19 +236,19 @@ function head(L, code, title, desc, path) {
 function header(L, code, path) {
   const langs = Object.entries(LANGS).map(([k, x]) => `<a href="${x.path}${path}" hreflang="${k}" lang="${k}"${k === code ? ' class="on"' : ''}>${x.name}</a>`).join('');
   const home = path ? L.path : '';
-  return `<header><div class="wrap bar"><a class="brand" href="${L.path}"><img src="/icon-192.png" alt="">Tadqeeq</a>
+  return `<header><div class="wrap bar"><a class="brand" href="${L.path}"><img src="/icon-192.png" alt="">Global-Proof</a>
 <nav><a class="hide-sm" href="${home}#features">${L.nav.features}</a><a class="hide-sm" href="${home}#how">${L.nav.how}</a><a class="hide-sm" href="${home}#faq">${L.nav.faq}</a>
 <span class="langs">${langs}</span></nav></div></header>`;
 }
 
 function footer(L) {
   return `<footer><div class="wrap"><div class="links"><a href="${L.path}privacy.html">${L.footer.privacy}</a><a href="${L.path}terms.html">${L.footer.terms}</a>
-<a href="/app/#/standards">${L.footer.standards}</a><a href="https://wa.me/${WHATSAPP}" rel="noopener">${L.footer.support}</a></div><p>© ${YEAR} Tadqeeq</p></div></footer></body></html>`;
+<a href="/app/#/standards">${L.footer.standards}</a><a href="https://wa.me/${WHATSAPP}" rel="noopener">${L.footer.support}</a></div><p>© ${YEAR} Global-Proof</p></div></footer></body></html>`;
 }
 
 function landing(code) {
   const L = LANGS[code];
-  const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Tadqeeq', applicationCategory: 'BusinessApplication',
+  const ld = { '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Global-Proof', applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web, Android, iOS', description: L.description, url: `${SITE}${L.path}`, inLanguage: ['ar', 'en', 'tr'],
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } };
   const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: L.faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
@@ -278,7 +278,7 @@ function docPage(code, kind) {
   const L = LANGS[code];
   const d = L[kind];
   const date = new Intl.DateTimeFormat(code === 'ar' ? 'ar-SY-u-nu-latn' : code, { year: 'numeric', month: 'long', day: 'numeric' }).format(new Date());
-  return head(L, code, `${d.title} — Tadqeeq`, d.sections[0][1], `${kind}.html`) + header(L, code, `${kind}.html`) + `
+  return head(L, code, `${d.title} — Global-Proof`, d.sections[0][1], `${kind}.html`) + header(L, code, `${kind}.html`) + `
 <main><article class="doc"><h1>${d.title}</h1><p style="color:var(--mut)">${d.updated}: ${date}</p>
 ${d.sections.map(([h, p]) => `<h2>${esc(h)}</h2><p>${esc(p)}</p>`).join('')}
 </article></main>` + footer(L);

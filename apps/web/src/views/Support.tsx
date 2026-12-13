@@ -73,7 +73,7 @@ export default function Support() {
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
             <InfoIcon color="primary" /><Typography variant="h6">{c.acct.about}</Typography>
           </Stack>
-          <Typography color="text.secondary">Tadqeeq · {f(c.acct.version, { v: APP_VERSION })}</Typography>
+          <Typography color="text.secondary">Global-Proof · {f(c.acct.version, { v: APP_VERSION })}</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5, opacity: 0.8 }}>
             © {new Date().getFullYear()}{' '}
             <Box component="a" href={SUPPORT.developerUrl} target="_blank" rel="noopener" sx={{ color: 'inherit', textDecoration: 'none' }}>

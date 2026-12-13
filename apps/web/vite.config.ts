@@ -37,8 +37,8 @@ export default defineConfig({
       injectRegister: 'auto',
       includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'icon-32.png'],
       manifest: {
-        name: 'Tadqeeq',
-        short_name: 'Tadqeeq',
+        name: 'Global-Proof',
+        short_name: 'Global-Proof',
         description: 'English proofreading with a signed report',
         start_url: '/app/',
         scope: '/app/',

@@ -1,6 +1,6 @@
 {
   "appId": "com.medtechle.tadqeeq",
-  "appName": "Tadqeeq",
+  "appName": "Global-Proof",
   "webDir": "dist-native",
   "backgroundColor": "#311B42",
   "android": { "allowMixedContent": false },

@@ -50,7 +50,7 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
         <Box onClick={onHome} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: onHome ? 'pointer' : 'default', minWidth: 0 }}>
           <Box sx={{ p: 0.4, borderRadius: 2, bgcolor: 'rgba(255,255,255,.12)', display: 'flex' }}><Logo size={32} /></Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h6" sx={{ lineHeight: 1.2, fontWeight: 800, fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>Tadqeeq</Typography>
+            <Typography variant="h6" sx={{ lineHeight: 1.2, fontWeight: 800, fontSize: { xs: '1.1rem', sm: '1.25rem' } }}>Global-Proof</Typography>
             <Typography variant="caption" noWrap sx={{ opacity: 0.8, display: { xs: 'none', sm: 'block' }, lineHeight: 1.4 }}>{c.app.tagline}</Typography>
           </Box>
         </Box>

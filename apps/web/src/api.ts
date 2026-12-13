@@ -1,5 +1,5 @@
 /**
- * Client for the Tadqeeq API (tadqeeq-server), same origin under /api/.
+ * Client for the Global-Proof API (tadqeeq-server), same origin under /api/.
  * Checking works without an account; the account adds report registration
  * (QR verification), history, devices and support.
  */

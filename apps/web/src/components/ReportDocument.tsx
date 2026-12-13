@@ -36,7 +36,7 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
         <Logo size={50} />
         <Box sx={{ flex: 1 }}>
           <Typography sx={{ fontSize: { xs: 22, sm: 26 }, fontWeight: 800, color: BRAND.violet, lineHeight: 1.5 }}>{c.report.title}</Typography>
-          <Typography sx={{ color: '#5E5368', fontSize: 13 }}>Tadqeeq · {c.app.tagline}</Typography>
+          <Typography sx={{ color: '#5E5368', fontSize: 13 }}>Global-Proof · {c.app.tagline}</Typography>
         </Box>
         <Box sx={{ textAlign: 'end', width: { xs: '100%', sm: 'auto' } }}>
           <Typography sx={{ fontSize: 12, color: '#5E5368' }}>{c.report.reference}</Typography>

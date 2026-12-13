@@ -40,7 +40,9 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
       code: c.code, params: c.params, engineMessage: l.message(),
       source: 'harper' as const, mqm: c.mqm, level: c.level, severity: c.severity,
     };
-  });
+  })
+    // a vague "possible error" with nothing to suggest helps nobody: leave it out
+    .filter((f) => !(f.code === 'harper.miscellaneous' && f.suggestions.length === 0));
 }
 
 /** Optimal string alignment distance: insert, delete, substitute, swap two neighbours = 1 each. */
