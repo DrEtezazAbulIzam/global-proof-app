@@ -117,6 +117,8 @@ export const tr: Catalogue = {
   },
 
   app: {
+    removeSpace: 'Boşluğu sil',
+    textlessPages: '{pages}. sayfalarda metin yok (görüntü olabilir), bu yüzden denetlenmedi.',
     totalInReport: 'Raporda toplam: {n} hatadan {k}',
     showErrors: 'Hataları göster',
     hideErrors: 'Hataları gizle',

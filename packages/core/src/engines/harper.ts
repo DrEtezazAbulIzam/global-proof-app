@@ -23,7 +23,15 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
   return lints.map((l) => {
     const { start, end } = l.span();
     const problem = text.slice(start, end);
-    let suggestions = l.suggestions().map((s) => s.get_replacement_text()).slice(0, 3);
+    let suggestions = l.suggestions().map((s) => s.get_replacement_text()).slice(0, 8);
+    // typos are usually two swapped letters ("detials" → "details"): rank by Damerau distance
+    if (suggestions.length > 1 && /^[A-Za-z]+$/.test(problem)) {
+      const sorted = (w: string) => w.toLowerCase().split('').sort().join('');
+      const key = sorted(problem);
+      suggestions = suggestions.map((w, k) => ({ w, k, d: damerau(problem.toLowerCase(), w.toLowerCase()), same: sorted(w) === key ? 0 : 1 }))
+        .sort((x, y) => x.d - y.d || x.same - y.same || x.k - y.k).map((x) => x.w);
+    }
+    suggestions = suggestions.slice(0, 3);
     // a doubled full stop ("organ..") is a typo for one, not an ellipsis
     if (/^\.\.$/.test(problem)) suggestions = ['.'];
     const c = classifyHarper(l.lint_kind(), problem, suggestions[0]);
@@ -33,4 +41,18 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
       source: 'harper' as const, mqm: c.mqm, level: c.level, severity: c.severity,
     };
   });
+}
+
+/** Optimal string alignment distance: insert, delete, substitute, swap two neighbours = 1 each. */
+export function damerau(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
 }

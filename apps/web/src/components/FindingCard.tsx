@@ -11,6 +11,7 @@ import type { Finding } from '@tadqeeq/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import { SEV_COLOR } from './Stats';
+import ErrorMark, { suggestionText } from './ErrorMark';
 
 interface Props {
   finding: Finding;
@@ -38,9 +39,7 @@ export function SentenceWithError({ finding }: { finding: Finding }) {
   return (
     <Typography dir="ltr" component="div" sx={{ fontSize: 15.5, lineHeight: 1.85, textAlign: 'start' }}>
       {s.slice(0, a)}
-      <Box component="mark" sx={{ bgcolor: alpha(col, 0.18), color: 'inherit', borderBottom: `2px solid ${col}`, px: 0.3, borderRadius: 0.5 }}>
-        {s.slice(a, a + len) || ' '}
-      </Box>
+      <ErrorMark text={s.slice(a, a + len) || ' '} color={col} />
       {s.slice(a + len)}
     </Typography>
   );
@@ -88,7 +87,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
           <Stack direction="row" spacing={1} sx={{ mt: 1.2, alignItems: 'center' }}>
             <Typography variant="caption" color="text.secondary">{c.report.suggestion}</Typography>
             <Box dir="ltr" sx={{ px: 1.3, py: 0.4, borderRadius: 2, bgcolor: alpha(BRAND.lime, 0.55), color: BRAND.ink, fontWeight: 800, fontSize: 14.5 }}>
-              {suggestion === '' ? c.app.remove : suggestion}
+              {suggestionText(fi.problem, suggestion, c.app)}
             </Box>
           </Stack>
         )}

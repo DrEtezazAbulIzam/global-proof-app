@@ -1,5 +1,6 @@
 import { Box, Divider, Paper, Stack, Typography, alpha } from '@mui/material';
 import { useMemo } from 'react';
+import { suggestionText } from './ErrorMark';
 import Stats, { SEV_COLOR, computeStats } from './Stats';
 import type { LevelSample, QualityScore } from '@tadqeeq/core';
 import type { Session } from '../App';
@@ -102,7 +103,7 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
                     {x.suggestions[0] !== undefined && (
                       <Box dir="ltr" sx={{ alignSelf: { xs: 'flex-start', sm: 'center' }, px: 1.4, py: 0.4, borderRadius: 2, fontWeight: 800, fontSize: 14.5,
                         bgcolor: alpha(BRAND.lime, 0.6), color: BRAND.ink, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }}>
-                        {x.suggestions[0] === '' ? c.app.remove : x.suggestions[0]}
+                        {suggestionText(x.problem, x.suggestions[0], c.app)}
                       </Box>
                     )}
                   </Stack>
@@ -134,6 +135,11 @@ export default function ReportDocument({ session, samples, score, reviewer, sign
           </Stack>
         )}
       </Stack>
+      {session.textlessPages?.length > 0 && (
+        <Typography sx={{ fontSize: 12.5, color: '#5E5368', mt: 3, lineHeight: 1.8 }}>
+          {f(c.app.textlessPages, { pages: session.textlessPages.join(lang === 'ar' ? '، ' : ', ') })}
+        </Typography>
+      )}
       <Typography sx={{ fontSize: 11.5, color: '#7A7086', mt: 4, lineHeight: 1.8 }}>{c.report.method} {c.report.sampleNote}</Typography>
     </Paper>
   );

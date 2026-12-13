@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Box, Button, ButtonBase, Card, CardContent, CircularProgress, Collapse, Container, Divider, IconButton, Stack, Typography, alpha,
+  Alert, Box, Button, ButtonBase, Card, CardContent, CircularProgress, Collapse, Container, Divider, IconButton, Stack, Typography, alpha,
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
@@ -67,6 +67,11 @@ export default function Review({ session, onChange, onReport, onNew }: Props) {
               {c.report.pages}: {session.doc.pages} · {c.report.words}: {session.doc.words}
             </Box>
           </Stack>
+          {session.textlessPages.length > 0 && (
+            <Alert severity="info" sx={{ mt: 2, textAlign: 'start' }} data-testid="textless">
+              {f(c.app.textlessPages, { pages: session.textlessPages.join('، ') })}
+            </Alert>
+          )}
         </CardContent>
       </Card>
 
@@ -148,7 +153,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: 800, lineHeight: 1.5 }}>{c.level[level].name}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {pending ? c.app.levels34Pending : n ? f(c.app.errorsN, { n }) : c.app.noErrorsLevel}
+            {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}` : n ? f(c.app.errorsN, { n }) : c.app.noErrorsLevel}
           </Typography>
         </Box>
         {pending && <CircularProgress size={24} />}

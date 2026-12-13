@@ -117,6 +117,8 @@ export const ar: Catalogue = {
   },
 
   app: {
+    removeSpace: 'حذف المسافة',
+    textlessPages: 'لا تحتوي الصفحات {pages} على نص (قد تكون صوراً)، لذا لم تُدقَّق.',
     totalInReport: 'الإجمالي في التقرير: {k} من {n}',
     showErrors: 'عرض الأخطاء',
     hideErrors: 'إخفاء الأخطاء',

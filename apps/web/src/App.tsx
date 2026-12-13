@@ -35,9 +35,20 @@ export interface Session {
   selection: Selection;
   /** levels 3-4 job on the server, if asked for */
   server?: ServerState;
+  /** pages with (almost) no text layer — usually images or scans; they cannot be checked */
+  textlessPages: number[];
 }
 
 type Stage = 'home' | 'checking' | 'review' | 'report';
+
+/** Pages whose text layer is (almost) empty: images or scanned pages. */
+function textless(doc: DocText): number[] {
+  const chars = new Array<number>(doc.pages).fill(0);
+  for (let i = 0; i < doc.text.length; i++) {
+    if (doc.boxes[i] && /\S/.test(doc.text[i])) chars[doc.lines[2 * i] - 1]++;
+  }
+  return chars.map((n, i) => (n < 20 ? i + 1 : 0)).filter(Boolean);
+}
 
 function newReference() {
   const d = new Date();
@@ -108,7 +119,7 @@ export default function App() {
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
       const server = await startServerLevels(doc, opts.levels, lang, opts.dialect);
-      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server });
+      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server, textlessPages: textless(doc) });
       setStage('review');
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

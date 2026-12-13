@@ -115,6 +115,8 @@ export const en = {
   },
 
   app: {
+    removeSpace: 'Remove the space',
+    textlessPages: 'Pages {pages} contain no text (they may be images), so they were not checked.',
     totalInReport: 'Total in the report: {k} of {n}',
     showErrors: 'Show the errors',
     hideErrors: 'Hide the errors',
