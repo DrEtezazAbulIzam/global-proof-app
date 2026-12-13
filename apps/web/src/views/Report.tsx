@@ -7,10 +7,9 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import QRCode from 'qrcode';
-import { Alert, Link } from '@mui/material';
+import { Alert } from '@mui/material';
 import { api, sha256Hex } from '../api';
 import { useUser } from '../useUser';
-import { go } from '../route';
 import { useErrorText } from './Auth';
 import { qualityScore, sampleFindings, type Finding, type Level } from '@tadqeeq/core';
 import type { Session } from '../App';
@@ -130,15 +129,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
             </Group>
             {reg.state === 'done' && <Alert severity="success" sx={{ mt: 2 }}>{c.acct.registered}</Alert>}
             {reg.state === 'error' && <Alert severity="error" sx={{ mt: 2 }}>{reg.text}</Alert>}
-            {!user && (
-              <Alert severity="info" sx={{ mt: 2 }}>
-                {c.acct.notRegistered} <Link component="button" onClick={() => go('/signin')}>{c.acct.signIn}</Link>
-              </Alert>
-            )}
             <Stack spacing={1.2} sx={{ mt: 3 }}>
               <Button variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={registerAndPrint}
                 disabled={reg.state === 'busy'} data-testid="print">
-                {reg.state === 'busy' ? c.acct.registering : user ? c.acct.registerAndPrint : c.app.print}
+                {reg.state === 'busy' ? c.acct.registering : c.acct.registerAndPrint}
               </Button>
               <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportMarked}</Button>
             </Stack>

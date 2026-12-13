@@ -231,7 +231,7 @@ export const tr: Catalogue = {
     version: 'Sürüm {v}',
     signedOutOther: '“{device}” cihazından çıkış yapıldı (cihaz sınırına ulaşıldı).',
     offline: 'Bağlantı yok. Çevrimiçi olunca tekrar deneyin.',
-    optional: 'İsteğe bağlı: hesap rapor geçmişinizi saklar ve raporların doğrulanmasını sağlar.',
+    optional: 'Dosyalarınızı denetlemeye başlamak için giriş yapın.',
     err_wrong_email_or_password: 'E-posta veya şifre hatalı.',
     err_email_not_verified: 'Lütfen önce e-postanızı doğrulayın.',
     err_email_taken: 'Bu e-posta ile bir hesap zaten var.',

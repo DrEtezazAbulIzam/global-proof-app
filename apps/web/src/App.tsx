@@ -83,9 +83,11 @@ export default function App() {
     p === '/signin' || p === '/signup' || p === '/forgot' ? <Auth mode={p.slice(1) as 'signin'} onDone={() => go('/')} />
     : p === '/reset-password' ? <Auth mode="reset" token={token} onDone={() => go('/')} />
     : p === '/verify-email' ? <Auth mode="verify" token={token} onDone={() => go('/')} />
-    : p === '/history' ? (user ? <History /> : <Auth mode="signin" onDone={() => go('/history')} />)
-    : p === '/account' ? (user ? <Account /> : <Auth mode="signin" onDone={() => go('/account')} />)
     : p === '/support' ? <Support />
+    // an account is required for everything else: each report belongs to one reviewer
+    : !user ? <Auth mode="signin" onDone={() => go(p === '/signin' ? '/' : p)} />
+    : p === '/history' ? <History />
+    : p === '/account' ? <Account />
     : null;
 
   return (

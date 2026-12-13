@@ -229,7 +229,7 @@ export const en = {
     version: 'Version {v}',
     signedOutOther: 'You were signed out on “{device}” (device limit reached).',
     offline: 'No connection. Try again when online.',
-    optional: 'Optional: an account keeps your report history and lets recipients verify reports.',
+    optional: 'Sign in to start checking your files.',
     err_wrong_email_or_password: 'Wrong email or password.',
     err_email_not_verified: 'Please confirm your email first.',
     err_email_taken: 'An account with this email already exists.',
