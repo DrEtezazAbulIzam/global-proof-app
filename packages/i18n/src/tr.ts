@@ -117,6 +117,12 @@ export const tr: Catalogue = {
   },
 
   app: {
+    kindSpacing: 'Boşluklar',
+    kindRepetition: 'Tekrarlanan kelimeler',
+    kindConsistency: 'Tutarlılık',
+    errorTypes: 'Hata türleri',
+    typesHint: 'Bir türe dokunmak onu rapordan çıkarır.',
+    excludedType: 'Raporda yok',
     kOfN: '{n} içinden {k}',
     statusOpen: 'Açık',
     statusClosed: 'Kapalı',

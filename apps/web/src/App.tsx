@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Alert, Box, Snackbar } from '@mui/material';
-import type { CheckOptions, DocText, Finding } from '@tadqeeq/core';
+import type { CheckOptions, DocText, Finding, Level } from '@tadqeeq/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
 import Checking from './views/Checking';
@@ -37,6 +37,8 @@ export interface Session {
   reference: string;
   /** what goes into the report, per level (see selection.ts) */
   selection: Selection;
+  /** error kinds left out of the report, per level (e.g. spacing) */
+  excluded?: Partial<Record<Level, string[]>>;
   /** levels 3-4 job on the server, if asked for */
   server?: ServerState;
   /** pages with (almost) no text layer — usually images or scans; they cannot be checked */

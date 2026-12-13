@@ -12,10 +12,35 @@ export type Selection = Partial<Record<Level, LevelSelection>>;
 
 export const DEFAULT_COUNT = 5;
 
+/** The kind of an error, for grouping and leaving whole kinds out of the report (e.g. spacing). */
+export function kindOf(f: Finding): string {
+  if (f.problem.trim() === '') return 'spacing';
+  if (f.code === 'harper.repetition') return 'repetition';
+  if (f.source === 'consistency') return 'consistency';
+  return f.mqm;
+}
+
+export function isExcluded(session: Session, f: Finding): boolean {
+  return (session.excluded?.[f.level] ?? []).includes(kindOf(f));
+}
+
+/** Kinds present in a level with their counts (errors marked "not an error" left out). */
+export function kindsOf(session: Session, level: Level): { kind: string; n: number }[] {
+  const m = new Map<string, number>();
+  session.findings.filter((f) => f.level === level && session.status[f.id] !== 'rejected')
+    .forEach((f) => m.set(kindOf(f), (m.get(kindOf(f)) ?? 0) + 1));
+  return [...m.entries()].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n);
+}
+
+export function toggleKind(session: Session, level: Level, kind: string): Session['excluded'] {
+  const cur = session.excluded?.[level] ?? [];
+  return { ...session.excluded, [level]: cur.includes(kind) ? cur.filter((k) => k !== kind) : [...cur, kind] };
+}
+
 /** Findings of a level that can go into the report, with the reviewer's edits applied, in reading order. */
 export function pool(session: Session, level: Level): Finding[] {
   return session.findings
-    .filter((f) => f.level === level && session.status[f.id] !== 'rejected')
+    .filter((f) => f.level === level && session.status[f.id] !== 'rejected' && !isExcluded(session, f))
     .map((f) => (session.edits[f.id] !== undefined ? { ...f, suggestions: [session.edits[f.id]] } : f))
     .sort((a, b) => a.start - b.start);
 }

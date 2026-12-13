@@ -27,7 +27,7 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
         slotProps={{ input: { 'aria-label': c.app.inReport } }} sx={{ p: 1.2 }} />
       <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'start', display: 'block', py: 1.4, pr: 0.5, borderRadius: 2 }}>
         <Typography variant="caption" sx={{ color: col, fontWeight: 700, display: 'block', lineHeight: 1.5 }} noWrap>
-          {c.mqm[fi.mqm as keyof typeof c.mqm] ?? fi.mqm}
+          {fi.problem.trim() === '' ? c.app.kindSpacing : fi.code === 'harper.repetition' ? c.app.kindRepetition : c.mqm[fi.mqm as keyof typeof c.mqm] ?? fi.mqm}
           <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
             {fi.level >= 4 || !fi.location ? '' : ` · ${c.report.page} ${fi.location.page}`}
           </Box>

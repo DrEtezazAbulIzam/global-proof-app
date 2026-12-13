@@ -117,6 +117,12 @@ export const ar: Catalogue = {
   },
 
   app: {
+    kindSpacing: 'المسافات',
+    kindRepetition: 'الكلمات المكررة',
+    kindConsistency: 'الاتساق',
+    errorTypes: 'أنواع الأخطاء',
+    typesHint: 'الضغط على النوع يستثنيه من التقرير.',
+    excludedType: 'مستثنى من التقرير',
     kOfN: '{k} من {n}',
     statusOpen: 'مفتوحة',
     statusClosed: 'مغلقة',

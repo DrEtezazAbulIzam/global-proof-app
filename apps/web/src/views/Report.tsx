@@ -22,7 +22,7 @@ import { load, save } from '../storage';
 import ReportDocument from '../components/ReportDocument';
 import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
-import { reportSamples } from '../selection';
+import { isExcluded, reportSamples } from '../selection';
 import { BRAND } from '../theme';
 
 export const VERIFY_BASE = 'https://tadqeeq.elcdt.com/verify/';
@@ -53,7 +53,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   }, [session.reference]);
 
   // everything not marked "not an error" counts for the score
-  const included: Finding[] = useMemo(() => session.findings.filter((x) => session.status[x.id] !== 'rejected'), [session]);
+  const included: Finding[] = useMemo(() => session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), [session]);
   const samples = useMemo(() => reportSamples(session), [session]);
   const score = useMemo(() => qualityScore(included, session.doc.words, { passThreshold: threshold }), [included, session.doc.words, threshold]);
   const date = manualDate ? new Date(manualDate + 'T12:00:00') : new Date();

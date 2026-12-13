@@ -115,6 +115,12 @@ export const en = {
   },
 
   app: {
+    kindSpacing: 'Spacing',
+    kindRepetition: 'Repeated words',
+    kindConsistency: 'Consistency',
+    errorTypes: 'Error types',
+    typesHint: 'Tap a type to leave it out of the report.',
+    excludedType: 'Not in the report',
     kOfN: '{k} of {n}',
     statusOpen: 'Open',
     statusClosed: 'Closed',

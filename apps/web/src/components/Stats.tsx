@@ -3,7 +3,7 @@ import type { Finding, Level, Severity } from '@tadqeeq/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
-import { checkedLevels, chosenIds } from '../selection';
+import { checkedLevels, chosenIds, isExcluded } from '../selection';
 
 export const SEV_ORDER: Severity[] = ['critical', 'major', 'minor', 'neutral'];
 export const SEV_COLOR: Record<Severity, string> = { critical: '#C62828', major: '#F76B15', minor: '#703E98', neutral: '#A99BB6' };
@@ -21,7 +21,7 @@ export interface DocStats {
 
 /** Counts over the findings that are not rejected (same set as the report). */
 export function computeStats(session: Session, only?: Finding[]): DocStats {
-  const fs = only ?? session.findings.filter((x) => session.status[x.id] !== 'rejected');
+  const fs = only ?? session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x));
   const count = <K extends string | number>(key: (f: Finding) => K) => {
     const m = new Map<K, number>();
     fs.forEach((f) => m.set(key(f), (m.get(key(f)) ?? 0) + 1));

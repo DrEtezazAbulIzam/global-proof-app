@@ -11,6 +11,8 @@ import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
 import InsightsIcon from '@mui/icons-material/InsightsRounded';
 import DescriptionIcon from '@mui/icons-material/DescriptionRounded';
 import TaskAltIcon from '@mui/icons-material/TaskAltRounded';
+import CheckIcon from '@mui/icons-material/CheckRounded';
+import BlockIcon from '@mui/icons-material/BlockRounded';
 import { qualityScore, type Level } from '@tadqeeq/core';
 import type { Session } from '../App';
 import FindingCard from '../components/FindingCard';
@@ -22,7 +24,8 @@ import { useI18n } from '../i18n';
 import { load, save } from '../storage';
 import { exportMarkedPdf } from '../exportPdf';
 import { BRAND } from '../theme';
-import { checkedLevels, chosenIds, levelSel, pool, setAuto, toggleFinding } from '../selection';
+import { checkedLevels, chosenIds, isExcluded, kindsOf, levelSel, pool, setAuto, toggleFinding, toggleKind } from '../selection';
+import { typeColor } from '../theme';
 
 interface Props {
   session: Session;
@@ -44,7 +47,7 @@ export default function Review({ session, onChange, onReport, onNew }: Props) {
   const stats = useMemo(() => computeStats(session), [session]);
   const total = levels.reduce((n, l) => n + pool(session, l).length, 0);
   const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
-  const score = useMemo(() => qualityScore(session.findings.filter((x) => session.status[x.id] !== 'rejected'), session.doc.words,
+  const score = useMemo(() => qualityScore(session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), session.doc.words,
     { passThreshold: load('threshold', 25) }), [session]);
   const Next = dir === 'rtl' ? ArrowBackIcon : ArrowForwardIcon;
 
@@ -145,6 +148,9 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
     idList.forEach((id) => { next[id] = s; });
     onChange({ ...session, status: next });
   };
+  const kinds = kindsOf(session, level);
+  const kindLabel = (k: string) => (k === 'spacing' ? c.app.kindSpacing : k === 'repetition' ? c.app.kindRepetition
+    : k === 'consistency' ? c.app.kindConsistency : (c.mqm as Record<string, string>)[k] ?? k);
   const step = (d: number) => onChange({ ...session, selection: setAuto(session, level, count + d) });
 
   return (
@@ -187,11 +193,36 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
 
       <Collapse in={open} timeout={350} unmountOnExit>
         <Divider />
+        {/* error types: tap one to leave the whole type out of the report */}
+        {kinds.length > 1 && (
+          <Box sx={{ px: 2, py: 1.8, bgcolor: (t) => alpha(t.palette.primary.main, 0.03) }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 14.5 }}>{c.app.errorTypes}</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.2 }}>{c.app.typesHint}</Typography>
+            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
+              {kinds.map(({ kind, n: k }) => {
+                const off = (session.excluded?.[level] ?? []).includes(kind);
+                const col = kind === 'spacing' || kind === 'repetition' ? typeColor('linguistic/punctuation') : kind === 'consistency' ? typeColor('style/inconsistent') : typeColor(kind);
+                return (
+                  <ButtonBase key={kind} data-testid={`kind-${level}-${kind}`} aria-pressed={!off}
+                    onClick={() => onChange({ ...session, excluded: toggleKind(session, level, kind) })}
+                    sx={{ gap: 0.8, px: 1.4, py: 0.7, borderRadius: 99, fontFamily: 'inherit', fontWeight: 700, fontSize: 14,
+                      border: 1.5, borderColor: off ? 'divider' : col, bgcolor: off ? 'transparent' : alpha(col, 0.1),
+                      color: off ? 'text.disabled' : 'text.primary', textDecoration: off ? 'line-through' : 'none', transition: 'all .2s' }}>
+                    {off ? <BlockIcon sx={{ fontSize: 16 }} /> : <CheckIcon sx={{ fontSize: 16, color: col }} />}
+                    {kindLabel(kind)}
+                    <Box component="span" sx={{ fontWeight: 800, opacity: 0.8 }}>{k}</Box>
+                  </ButtonBase>
+                );
+              })}
+            </Stack>
+          </Box>
+        )}
+        <Divider />
         {all.slice(0, limit).map((fi, i) => (
           <Box key={fi.id}>
             {i > 0 && <Divider />}
             <Box sx={{ px: 0.5, bgcolor: detail === fi.id ? (t) => alpha(t.palette.primary.main, 0.05) : undefined }}>
-              <FindingRow finding={fi} inReport={ids.has(fi.id)} dismissed={session.status[fi.id] === 'rejected'} edit={session.edits[fi.id]}
+              <FindingRow finding={fi} inReport={ids.has(fi.id)} dismissed={session.status[fi.id] === 'rejected' || isExcluded(session, fi)} edit={session.edits[fi.id]}
                 open={detail === fi.id}
                 onToggle={() => onChange({ ...session, selection: toggleFinding(session, level, fi.id) })}
                 onOpen={() => setDetail((d) => (d === fi.id ? null : fi.id))} />
