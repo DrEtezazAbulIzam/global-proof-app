@@ -32,7 +32,7 @@ Engine benchmarks live in `global-proof-lab`.
 Severity: Critical / Major / Minor / Neutral (MQM, ISO 5060:2024).
 
 ## Quality score
-Score = 100 − (sum of weights × 100 ÷ words). Default weights 10 / 5 / 1 / 0, pass from 95.
+Score = 100 − (sum of weights × 100 ÷ words). Default weights 10 / 5 / 1 / 0, pass from 99 (at most 1 penalty point per 100 words, e.g. 10 minor or 2 major errors per 1,000 words).
 The platform default is set in the admin dashboard; each reviewer may change it for their own account
 (unless the administration locks it), with a history of changes. The score is a suggested indicator for the reviewer
 only: it is not printed on the report or shown on the verification page.

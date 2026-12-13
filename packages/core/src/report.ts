@@ -77,7 +77,7 @@ export interface Scoring {
 }
 
 export const DEFAULT_WEIGHTS: Record<Severity, number> = { critical: 10, major: 5, minor: 1, neutral: 0 };
-export const DEFAULT_SCORING: Scoring = { weights: DEFAULT_WEIGHTS, per: 100, passScore: 95 };
+export const DEFAULT_SCORING: Scoring = { weights: DEFAULT_WEIGHTS, per: 100, passScore: 99 };
 
 /** Fill missing or invalid values from the defaults (settings come from storage or the server). */
 export function normalizeScoring(x: Partial<Scoring> | null | undefined, base: Scoring = DEFAULT_SCORING): Scoring {

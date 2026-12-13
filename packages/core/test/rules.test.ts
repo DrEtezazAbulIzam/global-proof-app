@@ -110,8 +110,10 @@ describe('quality score', () => {
     expect(q.penaltyPoints).toBe(30);
     expect(q.normalizedPenalty).toBe(1.5);
     expect(q.score).toBe(98.5);
-    expect(q.pass).toBe(true);
+    expect(q.pass).toBe(false); // pass from 99: at most 1 point per 100 words
     expect(q.scoring.weights.critical).toBe(10);
+    // 10 minor errors in 1000 words -> 1 point per 100 words -> 99, just passes
+    expect(qualityScore(fake(10, 1, 'minor', 1), 1000).pass).toBe(true);
   });
   it('uses custom weights, per-1000 counting and pass score', () => {
     const q = qualityScore([...fake(10, 1, 'minor', 1), ...fake(2, 2, 'major', 1)], 2000,
