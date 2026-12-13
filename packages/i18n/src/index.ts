@@ -23,7 +23,9 @@ export function message(code: string, params: Record<string, string>, lang: Lang
   const tpl = (cat.msg as Record<string, string>)[code] ?? (en.msg as Record<string, string>)[code] ?? code;
   const p = { ...params } as Record<string, string>;
   if (p.dialect) p.dialect = (cat.dialect as Record<string, string>)[p.dialect] ?? p.dialect;
-  if (p.suggestion === '') p.suggestion = '—';
+  const app = cat.app;
+  if (p.problem !== undefined && p.problem.trim() === '') p.problem = app.space;
+  if (p.suggestion === '') p.suggestion = app.remove;
   return fill(tpl, p, lang, true);
 }
 

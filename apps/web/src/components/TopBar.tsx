@@ -1,0 +1,50 @@
+import { useState } from 'react';
+import { AppBar, Box, Button, IconButton, Menu, MenuItem, Toolbar, Tooltip, Typography } from '@mui/material';
+import TranslateIcon from '@mui/icons-material/Translate';
+import DarkModeIcon from '@mui/icons-material/DarkModeOutlined';
+import LightModeIcon from '@mui/icons-material/LightModeOutlined';
+import { LANGS, type Lang } from '@tadqeeq/i18n';
+import { useI18n } from '../i18n';
+import { useColorMode, BRAND } from '../theme';
+
+export function Logo({ size = 34 }: { size?: number }) {
+  return <Box component="img" src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" sx={{ width: size, height: size, borderRadius: 1.5 }} />;
+}
+
+export default function TopBar({ onHome }: { onHome?: () => void }) {
+  const { lang, setLang, c } = useI18n();
+  const { mode, toggle } = useColorMode();
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <AppBar position="sticky" elevation={0} className="no-print"
+      sx={{ bgcolor: mode === 'dark' ? '#2A1838' : BRAND.violet, color: '#fff' }}>
+      <Toolbar sx={{ gap: 1.5 }}>
+        <Box onClick={onHome} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: onHome ? 'pointer' : 'default' }}>
+          <Logo />
+          <Box>
+            <Typography variant="h6" sx={{ lineHeight: 1.1, fontWeight: 800 }}>Tadqeeq</Typography>
+            <Typography variant="caption" sx={{ opacity: 0.85, display: { xs: 'none', sm: 'block' } }}>{c.app.tagline}</Typography>
+          </Box>
+        </Box>
+        <Box sx={{ flex: 1 }} />
+        <Tooltip title={mode === 'dark' ? c.app.light : c.app.dark}>
+          <IconButton color="inherit" onClick={toggle} aria-label={mode === 'dark' ? c.app.light : c.app.dark}>
+            {mode === 'dark' ? <LightModeIcon /> : <DarkModeIcon />}
+          </IconButton>
+        </Tooltip>
+        <Button color="inherit" startIcon={<TranslateIcon />} onClick={(e) => setAnchor(e.currentTarget)}
+          aria-label={c.app.interfaceLanguage} sx={{ borderRadius: 999 }}>
+          {LANGS[lang].meta.name}
+        </Button>
+        <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+          {(Object.keys(LANGS) as Lang[]).map((l) => (
+            <MenuItem key={l} selected={l === lang} onClick={() => { setLang(l); setAnchor(null); }}
+              dir={LANGS[l].meta.dir === 'rtl' ? 'rtl' : 'ltr'}>
+              {LANGS[l].meta.name}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Toolbar>
+    </AppBar>
+  );
+}

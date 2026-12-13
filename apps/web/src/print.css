@@ -1,0 +1,12 @@
+/* Printing: only the report document is printed (browser "Save as PDF"). */
+.print-only { display: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body * { visibility: hidden; }
+  .print-root, .print-root * { visibility: visible; }
+  .print-root { position: absolute; inset: 0; display: block !important; }
+  .no-print { display: none !important; }
+  .report-page { box-shadow: none !important; border: none !important; margin: 0 !important; padding: 0 !important; }
+  .avoid-break { break-inside: avoid; }
+}

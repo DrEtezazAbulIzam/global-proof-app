@@ -1,0 +1,5 @@
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+apps/web/public/ort
+.git

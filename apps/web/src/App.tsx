@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { Alert, Snackbar } from '@mui/material';
+import type { CheckOptions, DocText, Finding } from '@tadqeeq/core';
+import TopBar from './components/TopBar';
+import Home from './views/Home';
+import Checking from './views/Checking';
+import Review from './views/Review';
+import Report from './views/Report';
+import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
+import { useI18n } from './i18n';
+import { load } from './storage';
+
+export type Status = 'pending' | 'accepted' | 'rejected';
+
+export interface Session {
+  fileName: string;
+  bytes: Uint8Array;
+  pdf: PdfDocument;
+  doc: DocText;
+  findings: Finding[];
+  status: Record<string, Status>;
+  edits: Record<string, string>;
+  options: CheckOptions;
+  reference: string;
+}
+
+type Stage = 'home' | 'checking' | 'review' | 'report';
+
+function newReference() {
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4))).map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return `TQ-${ymd}-${rnd}`;
+}
+
+export default function App() {
+  const { c, f } = useI18n();
+  const [stage, setStage] = useState<Stage>('home');
+  const [session, setSession] = useState<Session | null>(null);
+  const [progress, setProgress] = useState<RunProgress | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function start(file: File, options: CheckOptions) {
+    setError(null);
+    setStage('checking');
+    setProgress({ stage: 'extract', done: 0, total: 1 });
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const pdf = await openPdf(bytes);
+      const doc = await readPdf(pdf);
+      if (doc.words < 15 * doc.pages) throw new Error(c.app.scannedPdf);
+      const dictionary = load<string[]>('dictionary', []);
+      const opts = { ...options, dictionary };
+      const findings = await runCheck(doc, opts, setProgress);
+      const status: Record<string, Status> = {};
+      findings.forEach((x) => { status[x.id] = 'pending'; });
+      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference() });
+      setStage('review');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setStage('home');
+    }
+  }
+
+  function reset() {
+    setSession(null);
+    setStage('home');
+  }
+
+  return (
+    <>
+      <TopBar onHome={stage === 'checking' ? undefined : reset} />
+      {stage === 'home' && <Home onStart={start} />}
+      {stage === 'checking' && progress && <Checking progress={progress} />}
+      {stage === 'review' && session && (
+        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} />
+      )}
+      {stage === 'report' && session && (
+        <Report session={session} onBack={() => setStage('review')} />
+      )}
+      <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
+        <Alert severity="error" variant="filled" onClose={() => setError(null)}>
+          {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}
+        </Alert>
+      </Snackbar>
+    </>
+  );
+}

@@ -1,0 +1,110 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  Box, Button, Card, CardContent, Container, FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography,
+} from '@mui/material';
+import PrintIcon from '@mui/icons-material/PrintRounded';
+import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
+import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
+import QRCode from 'qrcode';
+import { qualityScore, sampleFindings, type Finding, type Level } from '@tadqeeq/core';
+import type { Session } from '../App';
+import { useI18n } from '../i18n';
+import { load, save } from '../storage';
+import SignaturePad from '../components/SignaturePad';
+import ReportDocument from '../components/ReportDocument';
+import { exportMarkedPdf } from '../exportPdf';
+
+export const VERIFY_BASE = 'https://tadqeeq.elcdt.com/verify/';
+
+export default function Report({ session, onBack }: { session: Session; onBack: () => void }) {
+  const { c, dir } = useI18n();
+  const [counts, setCounts] = useState<Record<number, number>>(() => load('counts', { 1: 5, 2: 3, 3: 0, 4: 0 }));
+  const [reviewer, setReviewer] = useState<string>(() => load('reviewer', ''));
+  const [signature, setSignature] = useState<string | null>(() => load('signature', null));
+  const [dateMode, setDateMode] = useState<'auto' | 'manual'>('auto');
+  const [manualDate, setManualDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [threshold, setThreshold] = useState<number>(() => load('threshold', 25));
+  const [qr, setQr] = useState<string>('');
+
+  useEffect(() => { save('counts', counts); }, [counts]);
+  useEffect(() => { save('reviewer', reviewer); }, [reviewer]);
+  useEffect(() => { save('signature', signature); }, [signature]);
+  useEffect(() => { save('threshold', threshold); }, [threshold]);
+  useEffect(() => {
+    QRCode.toDataURL(VERIFY_BASE + session.reference, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } })
+      .then(setQr).catch(() => setQr(''));
+  }, [session.reference]);
+
+  // rejected findings are not part of the report; edited suggestions replace the engine's
+  const included: Finding[] = useMemo(() => session.findings
+    .filter((f) => session.status[f.id] !== 'rejected')
+    .map((f) => (session.edits[f.id] !== undefined ? { ...f, suggestions: [session.edits[f.id]] } : f)),
+  [session]);
+  const levels = [...new Set(included.map((f) => f.level))].sort() as Level[];
+  const samples = useMemo(() => sampleFindings(included, counts, session.doc.text.length, 1),
+    [included, counts, session.doc.text.length]);
+  const score = useMemo(() => qualityScore(included, session.doc.words, { passThreshold: threshold }), [included, session.doc.words, threshold]);
+  const date = dateMode === 'auto' ? new Date() : new Date(manualDate + 'T12:00:00');
+
+  const Back = dir === 'rtl' ? ArrowForwardIcon : ArrowBackIcon;
+
+  return (
+    <Container maxWidth="xl" sx={{ py: 3 }}>
+      <Stack sx={{ alignItems: "flex-start" }} direction={{ xs: 'column', lg: 'row' }} spacing={3}>
+        {/* settings */}
+        <Card className="no-print" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
+          <CardContent>
+            <Button startIcon={<Back />} onClick={onBack} sx={{ mb: 1 }}>{c.app.back}</Button>
+            <Typography variant="h6" gutterBottom>{c.report.title}</Typography>
+
+            <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2, mb: 1 }}>{c.app.countPerLevel}</Typography>
+            <Stack spacing={1.2}>
+              {([1, 2, 3, 4] as Level[]).filter((l) => levels.includes(l) || l <= 2).map((l) => {
+                const total = included.filter((f) => f.level === l).length;
+                return (
+                  <Stack sx={{ alignItems: "center" }} key={l} direction="row" spacing={1}>
+                    <Typography sx={{ flex: 1 }} variant="body2"><b>{l}.</b> {c.level[l].name} <Typography component="span" variant="caption" color="text.secondary">({total})</Typography></Typography>
+                    <TextField type="number" size="small" sx={{ width: 90 }} value={counts[l] ?? 0}
+                      slotProps={{ htmlInput: { min: 0, max: total, 'data-testid': `count-${l}` } }}
+                      onChange={(e) => setCounts({ ...counts, [l]: Math.max(0, Math.min(total, Number(e.target.value) || 0)) })} />
+                  </Stack>
+                );
+              })}
+            </Stack>
+
+            <TextField label={c.app.reviewerName} fullWidth size="small" sx={{ mt: 3 }} value={reviewer}
+              onChange={(e) => setReviewer(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'reviewer' } }} />
+            <Box sx={{ mt: 2 }}><SignaturePad value={signature} onChange={setSignature} /></Box>
+
+            <Typography variant="subtitle2" color="text.secondary" sx={{ mt: 2 }}>{c.app.dateMode}</Typography>
+            <RadioGroup value={dateMode} onChange={(e) => setDateMode(e.target.value as 'auto' | 'manual')}>
+              <FormControlLabel value="auto" control={<Radio size="small" />} label={c.app.dateAuto} />
+              <FormControlLabel value="manual" control={<Radio size="small" />} label={c.app.dateManual} />
+            </RadioGroup>
+            {dateMode === 'manual' && (
+              <TextField type="date" size="small" value={manualDate} onChange={(e) => setManualDate(e.target.value)} />
+            )}
+
+            <TextField type="number" label={c.app.passThreshold} fullWidth size="small" sx={{ mt: 2 }} value={threshold}
+              onChange={(e) => setThreshold(Math.max(0, Number(e.target.value) || 0))} />
+
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>{c.app.excluded}</Typography>
+            <Stack spacing={1} sx={{ mt: 2 }}>
+              <Button variant="contained" color="secondary" size="large" startIcon={<PrintIcon />} onClick={() => window.print()} data-testid="print">
+                {c.app.print}
+              </Button>
+              <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportMarked}</Button>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        {/* the report itself (this is what gets printed) */}
+        <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%' }}>
+          <ReportDocument session={session} samples={samples} score={score} reviewer={reviewer}
+            signature={signature} date={date} qr={qr} verifyUrl={VERIFY_BASE + session.reference} />
+        </Box>
+      </Stack>
+    </Container>
+  );
+}

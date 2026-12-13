@@ -1,18 +1,22 @@
-# Brand
+# Tadqeeq brand
 
-The Tadqeeq logo is not ready yet. The files and colours below are temporary
-(taken from the MedTechLE logo) and will be replaced.
+Own identity. Colour rule **60 / 30 / 10**: violet (base) / white (space) / lemon lime (accent).
+Preview: `brand-preview.png` · Icon: `icon.svg` (also `apps/web/public/icon.svg`).
 
-| file | use |
-|---|---|
-| `medtechle-logo.png` | full logo, for light backgrounds |
-| `medtechle-logo-dark-bg.png` | logo variant for dark backgrounds |
-
-## Colors (sampled from the logo)
 | token | hex | use |
 |---|---|---|
-| navy | `#0F1E3A` | primary text, app bar, dark surfaces |
-| blue | `#2486B6` | primary actions, links, "AI" accent |
-| cyan | `#3EC3EE` | highlights, heartbeat-line accent (approximate, gradient) |
+| **violet** (60%) | `#311B42` | app bar, hero, primary buttons |
+| violet-deep | `#1D0F29` | dark mode background |
+| violet-mid | `#703E98` | links, interactive accents on white |
+| violet-light | `#BB97D8` | borders; primary colour in dark mode |
+| violet-soft | `#F3EDF8` | tinted backgrounds, chips |
+| **white** (30%) | `#FFFFFF` | page and cards |
+| **lemon lime** (10%) | `#E4F23A` | calls to action, badges — always with ink text |
+| ink | `#14112B` | body text |
 
-Website: https://medtechle.elcdt.com/ · Tagline: "Where AI Meets Care"
+All violets share hue 273° (no blue cast). Lime is never used as text on white.
+
+Error colours on the page: spelling `#E5484D`, grammar `#0091FF`, punctuation `#F76B15`,
+consistency/style `#D6409F`, capitalization `#12A594`.
+
+Fonts: Cairo (Arabic), Inter (Latin), bundled with the app (no external font service).

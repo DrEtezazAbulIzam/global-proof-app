@@ -18,9 +18,17 @@ export interface PdfDocLike {
 }
 interface PdfPageLike {
   getViewport(o: { scale: number }): { width: number; height: number };
-  getTextContent(): Promise<{ items: unknown[] }>;
+  getTextContent(): Promise<{ items: unknown[]; styles?: Record<string, { fontFamily?: string }> }>;
 }
-interface TextItem { str: string; transform: number[]; width: number; height: number; hasEOL?: boolean }
+interface TextItem { str: string; transform: number[]; width: number; height: number; hasEOL?: boolean; fontName?: string }
+
+/**
+ * Relative advance widths of the characters of `text` in a font family
+ * (e.g. a canvas measureText). Without it, characters get equal widths.
+ */
+export type MeasureFn = (text: string, fontFamily: string) => number[];
+
+export interface ExtractOptions { measure?: MeasureFn }
 
 interface Line {
   page: number;
@@ -35,7 +43,8 @@ const BAND = 0.09;
 const norm = (s: string) => s.replace(/\d+/g, '#').trim();
 
 /** Group pdf.js text items of one page into visual lines (top to bottom). */
-function pageLines(items: TextItem[], page: number, height: number): Line[] {
+function pageLines(items: TextItem[], page: number, height: number,
+                   styles: Record<string, { fontFamily?: string }> = {}, measure?: MeasureFn): Line[] {
   const its = items
     .filter((it) => typeof it.str === 'string' && it.str.length > 0)
     .map((it) => {
@@ -74,10 +83,19 @@ function pageLines(items: TextItem[], page: number, height: number): Line[] {
         const x = prevEnd;
         chars.push({ ch: ' ', box: [x, g.base - g.size * 0.8, g.x, g.base + g.size * 0.2] });
       }
-      const step = g.it.width / Math.max(1, s.length);
+      // character positions: proportional to measured glyph widths when available
+      let widths: number[] | undefined;
+      if (measure && s.length > 1) {
+        const fam = styles[g.it.fontName ?? '']?.fontFamily ?? 'serif';
+        const w = measure(s, fam);
+        const sum = w.reduce((a, b) => a + b, 0);
+        if (w.length === s.length && sum > 0) widths = w.map((v) => (v / sum) * g.it.width);
+      }
+      let x0 = g.x;
       for (let k = 0; k < s.length; k++) {
-        const x0 = g.x + k * step;
+        const step = widths ? widths[k] : g.it.width / s.length;
         chars.push({ ch: s[k], box: [x0, g.base - g.size * 0.8, x0 + step, g.base + g.size * 0.2] });
+        x0 += step;
       }
       prevEnd = g.x + g.it.width;
     }
@@ -107,7 +125,7 @@ function median(a: number[]) {
   return s[Math.floor(s.length / 2)];
 }
 
-export async function extractPdf(doc: PdfDocLike): Promise<DocText> {
+export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Promise<DocText> {
   const all: Line[][] = [];
   const pageSizes: DocText['pageSizes'] = [];
   for (let p = 1; p <= doc.numPages; p++) {
@@ -115,7 +133,7 @@ export async function extractPdf(doc: PdfDocLike): Promise<DocText> {
     const vp = page.getViewport({ scale: 1 });
     pageSizes.push({ width: vp.width, height: vp.height });
     const tc = await page.getTextContent();
-    all.push(pageLines(tc.items as TextItem[], p, vp.height));
+    all.push(pageLines(tc.items as TextItem[], p, vp.height, tc.styles, opt.measure));
   }
 
   // --- header / footer detection
