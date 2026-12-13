@@ -41,8 +41,13 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
       source: 'harper' as const, mqm: c.mqm, level: c.level, severity: c.severity,
     };
   })
+    // a lower-case title ("dr. Hansen") is a capitalisation matter, handled by the rules, not a misspelling
+    .filter((f) => !(f.code === 'harper.spelling' && /^(dr|mr|mrs|ms|prof)$/i.test(f.problem)))
     // a vague "possible error" with nothing to suggest helps nobody: leave it out
-    .filter((f) => !(f.code === 'harper.miscellaneous' && f.suggestions.length === 0));
+    .filter((f) => !(f.code === 'harper.miscellaneous' && f.suggestions.length === 0))
+    // joining two correct words into one ("key points" → "keypoints") is a preference, not an error
+    .filter((f) => !(f.code === 'harper.wordChoice' && /\s/.test(f.problem)
+      && f.suggestions[0]?.toLowerCase() === f.problem.replace(/\s+/g, '').toLowerCase() && f.suggestions[0].toLowerCase() !== 'cannot'));
 }
 
 /** Optimal string alignment distance: insert, delete, substitute, swap two neighbours = 1 each. */

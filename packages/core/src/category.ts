@@ -36,7 +36,11 @@ const AGREEMENT_PAIRS: string[][] = [
   ["isn't", "aren't"], ["wasn't", "weren't"], ["hasn't", "haven't"],
 ];
 
-const words = (s: string): string[] => s.toLowerCase().match(/[a-z']+/g) ?? [];
+// determiners that change with number: this books → these books
+const NUMBER_PAIRS: string[][] = [['this', 'these'], ['that', 'those'], ['much', 'many'], ['less', 'fewer']];
+const BE = new Set(['be', 'been', 'being', 'is', 'are', 'was', 'were', 'am']);
+
+const words = (s: string): string[] => s.toLowerCase().replace(/[’‘]/g, "'").match(/[a-z']+/g) ?? [];
 const same = (groups: string[][], a: string, b: string) => groups.some((g) => g.includes(a) && g.includes(b));
 const PUNCT_ONLY = /^[^\sA-Za-z0-9]*$/;
 
@@ -62,9 +66,9 @@ export function categoryOf(f: Finding): Category {
   if (f.level === 3 || f.mqm === 'style/awkward' || f.mqm === 'style/register') return 'style';
 
   const suggestion = f.suggestions[0] ?? '';
-  // spacing: the error is white space, or only the spaces change
+  // spacing: the error is white space, or only the spaces change; but one word split in two ("with out") is spelling
   if (f.problem.trim() === '' || (f.problem.replace(/\s+/g, '') === suggestion.replace(/\s+/g, '') && f.problem !== suggestion)) {
-    return 'spacing';
+    return /[A-Za-z]\s+[A-Za-z]/.test(f.problem) && !/[A-Za-z]\s+[A-Za-z]/.test(suggestion) ? 'spelling' : 'spacing';
   }
   if (f.source === 'consistency' || f.mqm === 'style/inconsistent' || f.mqm === 'terminology/inconsistent' || f.mqm === 'locale/convention') {
     return 'consistency';
@@ -79,7 +83,7 @@ export function categoryOf(f: Finding): Category {
   // the spelling engine's findings stay spelling (programme → program is not a tense change)
   if (f.mqm === 'linguistic/spelling') return 'spelling';
   // repeated or missing words
-  if (f.code === 'harper.repetition' || f.code === 'gector.missingWord') return 'missing-repeated';
+  if (f.code === 'harper.repetition' || f.code === 'gector.missingWord' || f.code === 'gector.delete') return 'missing-repeated';
 
   const { removed, added } = diff(f);
   const one = (xs: string[], set: Set<string>) => xs.length > 0 && xs.every((w) => set.has(w));
@@ -91,6 +95,9 @@ export function categoryOf(f: Finding): Category {
 
   if (removed.length === 1 && added.length === 1 && same(HOMOPHONES, a, b)) return 'spelling';
   if (removed.length === 1 && added.length === 1 && same(AGREEMENT_PAIRS, a, b)) return 'agreement';
+  if (removed.length === 1 && added.length === 1 && same(NUMBER_PAIRS, a, b)) return 'number';
+  // a form of "be" after "to" or a modal ("to is" → "to be"): verb form
+  if (removed.length === 1 && added.length === 1 && BE.has(a) && BE.has(b)) return 'tense';
   if (f.mqm === 'linguistic/agreement' && f.code !== 'gector.number') return 'agreement';
   if (f.code === 'gector.number') return 'number';
 

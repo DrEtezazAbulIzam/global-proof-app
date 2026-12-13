@@ -127,3 +127,23 @@ describe('quality score', () => {
     expect(sc).toEqual(DEFAULT_SCORING);
   });
 });
+
+import { singularSubjectAgreement, possessiveConfusion, whichForPerson, objectPronounSubject, spaceBeforePunct, articleAnother } from '../src/rules/mechanics.js';
+const fixes = (rs: { problem: string; suggestions: string[] }[]) => rs.map((x) => `${x.problem}->${x.suggestions[0]}`);
+
+describe('clear-cut grammar rules', () => {
+  it('singular subject with a plural verb', () => {
+    expect(fixes(singularSubjectAgreement('It was real, but the scene on the screen are generated.'))).toEqual(['are->is']);
+    expect(fixes(singularSubjectAgreement('Assessment are an essential part of training.'))).toEqual(['are->is']);
+    expect(fixes(singularSubjectAgreement('The results of the test are clear. The rich are different. The data are noisy. The team have won.'))).toEqual([]);
+  });
+  it("they're / it's before a noun", () => {
+    expect(fixes(possessiveConfusion("without understanding they're treatment plan and it's own logic. They're going home."))).toEqual(["they're->their", "it's->its"]);
+  });
+  it('which for a person, object pronoun as subject, article before another, space before punctuation', () => {
+    expect(fixes(whichForPerson('name one person which will compare them. The system which runs is fine.'))).toEqual(['which->who']);
+    expect(fixes(objectPronounSubject('The nurse and me repeat it. Give it to John and me tomorrow.'))).toEqual(['me->I']);
+    expect(fixes(articleAnother('Reconciliation is an another area.'))).toEqual(['an another->another']);
+    expect(fixes(spaceBeforePunct('A question : do they help ? Time: 10:30.'))).toEqual([' :->:', ' ?->?']);
+  });
+});

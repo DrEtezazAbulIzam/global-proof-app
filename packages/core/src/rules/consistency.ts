@@ -33,6 +33,12 @@ const ukToUs = new Map(US_UK.map(([a, b]) => [b, a]));
 // "program" is also British for computer software, so never flag programme -> program in UK texts
 const UK_KEEP_US = new Set(['program', 'programs', 'practice', 'license']);
 
+/** A correct spelling in another variety of English (colour, programme…): a consistency matter, not a misspelling. */
+export function isDialectVariant(word: string): boolean {
+  const w = word.toLowerCase();
+  return ukToUs.has(w) || usToUk.has(w);
+}
+
 const IZE = /\b([A-Za-z]{3,}?)(iz|is)(e|es|ed|ing|ation|ations)\b/g;
 // common words where -ise is the only spelling (not -ize)
 const ISE_ONLY = new Set(['advertise', 'advise', 'arise', 'comprise', 'compromise', 'concise', 'demise', 'despise',

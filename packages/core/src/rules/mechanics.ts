@@ -84,6 +84,121 @@ export function missingApostrophe(text: string): Raw[] {
   return out;
 }
 
+const raw = (s: number, problem: string, fixed: string, code: string, mqm: Raw['mqm'], level: 1 | 2, severity: Raw['severity']): Raw => ({
+  start: s, end: s + problem.length, problem, suggestions: [fixed], code, params: { problem, suggestion: fixed },
+  source: 'rule', mqm, level, severity,
+});
+const caseAs = (src: string, w: string) => (src[0] === src[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w);
+
+/** A lower-case title before a name: "dr. Hansen" → "Dr. Hansen". */
+export function titleCase(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/(?<![A-Za-z.])(dr|mr|mrs|ms|prof)\.(?=\s+[A-Z])/g)) {
+    const w = m[1], fixed = w[0].toUpperCase() + w.slice(1);
+    out.push(raw(m.index ?? 0, w, fixed, 'harper.capitalization', 'linguistic/capitalization', 1, 'minor'));
+  }
+  return out;
+}
+
+/** A space before a colon, semicolon, question or exclamation mark: "question :". */
+export function spaceBeforePunct(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/([A-Za-z0-9)\]])( +)([:;?!])(?=\s|$)/g)) {
+    const s = (m.index ?? 0) + m[1].length;
+    out.push(raw(s, m[2] + m[3], m[3], 'harper.formatting', 'linguistic/punctuation', 1, 'minor'));
+  }
+  return out;
+}
+
+/** An article in front of "another": "an another area" → "another area". */
+export function articleAnother(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/\b(an?|the)\s+(another)\b/gi)) {
+    out.push(raw(m.index ?? 0, m[0], caseAs(m[0], m[2]), 'gector.article', 'linguistic/grammar', 2, 'minor'));
+  }
+  return out;
+}
+
+// words that follow a possessive and cannot follow "they are / it is / you are"
+const POSSESSED = /^(own|[a-z]+(ment|tion|sion|ness|ity|ance|ence|ship|hood|ure|age)s?)$/;
+const NOT_NOUN = /^(going|being|not|also|still|all|both|just|only|really|very|so|too|more|most|less|here|there|now|ready|able|sure|likely|aware|due|safe)$/;
+
+/** "they're / it's / you're" before a noun: "they're treatment plan" → "their treatment plan". */
+export function possessiveConfusion(text: string): Raw[] {
+  const out: Raw[] = [];
+  const fix: Record<string, string> = { "they're": 'their', "it's": 'its', "you're": 'your' };
+  for (const m of text.matchAll(/\b(they're|it's|you're|they’re|it’s|you’re)\s+([a-z]+)\b/gi)) {
+    const w = m[1].toLowerCase().replace('’', "'"), next = m[2].toLowerCase();
+    if (NOT_NOUN.test(next) || !POSSESSED.test(next) || /ing$/.test(next)) continue;
+    out.push(raw(m.index ?? 0, m[1], caseAs(m[1], fix[w]), 'harper.spelling', 'linguistic/spelling', 1, 'major'));
+  }
+  return out;
+}
+
+const PERSON = /^(person|people|man|woman|men|women|someone|anyone|everyone|somebody|anybody|patient|patients|student|students|doctor|doctors|nurse|nurses|teacher|teachers|staff|member|members|user|users|child|children|colleague|colleagues|participant|participants|employee|employees|manager|managers|author|authors|reader|readers|reviewer|reviewers)$/i;
+
+/** "which" referring to a person: "one person which will compare" → "who". */
+export function whichForPerson(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/\b([A-Za-z]+)\s+(which)\s+(will|would|can|could|should|must|is|are|was|were|has|have|had|[a-z]+s)\b/g)) {
+    if (!PERSON.test(m[1])) continue;
+    const s = (m.index ?? 0) + m[0].indexOf(m[2], m[1].length);
+    out.push(raw(s, m[2], 'who', 'gector.replace', 'linguistic/grammar', 2, 'major'));
+  }
+  return out;
+}
+
+const SUBJ_VERB = /^(am|is|are|was|were|have|has|had|do|does|did|will|would|can|could|should|shall|must|may|might|went|go|repeat|agree|think|believe|know|need|want|work|plan|decided|said|met|wrote|made|took)$/i;
+
+/** Object pronoun used as a subject: "the nurse and me repeat" → "the nurse and I". */
+export function objectPronounSubject(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/\b(and)\s+(me)\s+([a-z]+)\b/gi)) {
+    if (!SUBJ_VERB.test(m[3])) continue;
+    const s = (m.index ?? 0) + m[0].indexOf(m[2], m[1].length);
+    out.push(raw(s, m[2], 'I', 'gector.replace', 'linguistic/grammar', 2, 'major'));
+  }
+  return out;
+}
+
+// heads that look singular but take a plural verb
+const PLURAL_HEADS = new Set(['rich', 'poor', 'young', 'old', 'elderly', 'injured', 'sick', 'wounded', 'dead', 'living',
+  'unemployed', 'homeless', 'disabled', 'following', 'former', 'latter', 'majority', 'minority', 'remainder', 'rest',
+  'police', 'staff', 'team', 'family', 'committee', 'government', 'public', 'crew', 'faculty', 'couple', 'pair', 'data',
+  'media', 'criteria', 'phenomena', 'people', 'children', 'men', 'women', 'cattle', 'feet', 'teeth', 'mice', 'bacteria',
+  'personnel', 'clergy', 'both', 'few', 'many', 'several', 'other', 'others', 'same', 'board', 'audience', 'class',
+  'group', 'jury', 'band', 'army', 'number', 'variety', 'range', 'series', 'species', 'means', 'news', 'research']);
+const PREP = 'of|on|in|at|for|with|from|to|behind|under|inside|near|above|below|between';
+const DET = 'the|a|an|this|that|its|their|his|her|our|your|each|every|these|those|my';
+const SING = { are: 'is', were: 'was', have: 'has' } as Record<string, string>;
+const singularHead = (w: string) => w.length >= 3 && !PLURAL_HEADS.has(w.toLowerCase())
+  && (!/s$/i.test(w) || /(ss|us|is|sis)$/i.test(w));
+
+/**
+ * A singular subject with a plural verb at the start of a clause:
+ * "the scene on the screen are generated" → "is", "Assessment are an essential part" → "is".
+ */
+export function singularSubjectAgreement(text: string): Raw[] {
+  const out: Raw[] = [];
+  const clause = `(?:^|[.!?]\\s+|,\\s+(?:but|and|because|while|although|whereas|so)\\s+|\\b(?:but|because|while|although|whereas|since|when|if)\\s+)`;
+  const withDet = new RegExp(`${clause}(The|This|That|Each|Every|A|An|the|this|that|each|every|a|an)\\s+([a-z]+)((?:\\s+(?:${PREP})\\s+(?:(?:${DET})\\s+)?[a-z]+)?)\\s+(are|were|have)\\b`, 'gm');
+  for (const m of text.matchAll(withDet)) {
+    if (!singularHead(m[2])) continue;
+    const pp = m[3].trim().split(/\s+/);
+    if (pp.length && /^(and|or)$/.test(pp[pp.length - 1])) continue;
+    const verb = m[4], s = (m.index ?? 0) + m[0].length - verb.length;
+    out.push(raw(s, verb, SING[verb], 'harper.agreement', 'linguistic/agreement', 2, 'major'));
+  }
+  const bare = /(?:^|[.!?]\s+)([A-Z][a-z]+(?:ment|tion|sion|ness|ity|ance|ence|ism))\s+(are|were|have)\b/gm;
+  for (const m of text.matchAll(bare)) {
+    const verb = m[2], s = (m.index ?? 0) + m[0].length - verb.length;
+    out.push(raw(s, verb, SING[verb], 'harper.agreement', 'linguistic/agreement', 2, 'major'));
+  }
+  return out;
+}
+
 export function mechanicsRules(text: string): Raw[] {
-  return [...lowercaseSentenceStart(text), ...thenThan(text), ...missingApostrophe(text)];
+  return [...lowercaseSentenceStart(text), ...thenThan(text), ...missingApostrophe(text), ...spaceBeforePunct(text),
+    ...articleAnother(text), ...possessiveConfusion(text), ...whichForPerson(text), ...objectPronounSubject(text),
+    ...singularSubjectAgreement(text), ...titleCase(text)];
 }
