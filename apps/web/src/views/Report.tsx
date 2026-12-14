@@ -259,7 +259,8 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
             <Divider sx={{ my: 2.5 }} />
             {/* suggested quality score: shown to the reviewer here, never printed on the report */}
             <Box sx={{ p: 1.5, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'), bgcolor: (t) => alpha(t.palette.primary.main, 0.06), mb: 2 }} data-testid="reviewer-score">
-              <Typography sx={{ fontWeight: 800 }}>{c.report.qualityScore}: {score.score} · {score.pass ? c.report.pass : c.report.fail}</Typography>
+              <Typography sx={{ fontWeight: 800 }}>{c.report.qualityScore}: <Box component="span" sx={{ color: '#703E98' }}>{score.score}</Box></Typography>
+              <Typography sx={{ fontWeight: 800, color: score.pass ? '#2E7D32' : '#C62828' }}>{score.pass ? c.report.pass : c.report.fail}</Typography>
               <Typography variant="caption" color="text.secondary">{c.app.scoreReviewerOnly}</Typography>
             </Box>
             <Button fullWidth color="inherit" startIcon={<TuneIcon />} onClick={() => setAdvanced((v) => !v)}

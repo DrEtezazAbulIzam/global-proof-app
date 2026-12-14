@@ -189,7 +189,8 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
             <LevelInfo level={level} />
           </Stack>
           <Typography variant="body2" color="text.secondary">
-            {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}` : n ? f(c.app.errorsN, { n }) : c.app.noErrorsLevel}
+            {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
+              : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{n}</Box></> : c.app.noErrorsLevel}
           </Typography>
         </Box>
         {pending && <CircularProgress size={24} />}

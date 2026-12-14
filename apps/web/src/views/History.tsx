@@ -53,7 +53,10 @@ export default function History() {
                 <Box sx={{ width: 44, height: 44, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: '#EFE8F5', color: 'primary.main', flexShrink: 0 }}><FileIcon /></Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.fileName}</Typography>
-                  <Typography variant="body2" color="text.secondary"><bdi>{when(x.savedAt)}</bdi> · {f(c.app.nErrors, { n: x.errors })}</Typography>
+                  <Typography variant="body2" color="text.secondary"><bdi>{when(x.savedAt)}</bdi></Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{x.errors}</Box>
+                  </Typography>
                 </Box>
               </Box>
               <Box sx={{ display: 'flex', gap: 1, mt: 1.25, justifyContent: 'flex-end' }}>
@@ -76,9 +79,9 @@ export default function History() {
             <CardContent sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', py: 2 }}>
               <Box sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}>
                 <Typography dir="ltr" sx={{ fontWeight: 700, textAlign: 'start', wordBreak: 'break-word' }}>{r.file_name}</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  <span dir="ltr">{r.reference}</span> · {r.report_date} · {r.reviewer_name}
-                </Typography>
+                <Typography variant="body2" color="text.secondary" dir="ltr" sx={{ textAlign: 'start' }}>{r.reference}</Typography>
+                <Typography variant="body2" color="text.secondary"><bdi>{r.report_date}</bdi></Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>{r.reviewer_name}</Typography>
               </Box>
               <Chip label={`${c.report.qualityScore}: ${r.score}`} color={r.passed ? 'secondary' : 'default'} />
               {r.revoked && <Chip label={c.acct.withdrawn} color="error" variant="outlined" />}
