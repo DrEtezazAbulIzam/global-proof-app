@@ -39,6 +39,27 @@ export function isDialectVariant(word: string): boolean {
   return ukToUs.has(w) || usToUk.has(w);
 }
 
+/**
+ * Which variety of English the document itself is written in, from the spellings it uses (colour/color,
+ * -ise/-ize verbs…). Used when the reviewer leaves the variety on "from the document": the minority form is then
+ * the inconsistency, not the author's whole choice.
+ */
+export function detectDialect(text: string): Dialect {
+  let uk = 0, us = 0;
+  for (const m of text.matchAll(/[A-Za-z]+/g)) {
+    const w = m[0].toLowerCase();
+    if (ukToUs.has(w) && !UK_KEEP_US.has(ukToUs.get(w)!)) uk++;
+    else if (usToUk.has(w) && !UK_KEEP_US.has(w)) us++;
+  }
+  for (const m of text.matchAll(IZE)) {
+    const stem = m[1];
+    const asIse = `${stem}ise`.toLowerCase();
+    if (ISE_ONLY.has(asIse) || [...ISE_ONLY].some((b) => asIse.endsWith(b)) || stem.length < 3) continue;
+    if (m[2] === 'is') uk++; else us++;
+  }
+  return uk > us ? 'uk' : 'us';
+}
+
 const IZE = /\b([A-Za-z]{3,}?)(iz|is)(e|es|ed|ing|ation|ations)\b/g;
 // common words where -ise is the only spelling (not -ize)
 const ISE_ONLY = new Set(['advertise', 'advise', 'arise', 'comprise', 'compromise', 'concise', 'demise', 'despise',
@@ -128,9 +149,18 @@ export function variantRule(text: string): Raw[] {
     const ranked = [...f.entries()].sort((x, y) => y[1].length - x[1].length);
     const [, majority] = ranked[0];
     const preferred = majority[0][2];
-    for (const [, occ] of ranked.slice(1))
-      for (const [s, e, w] of occ)
-        out.push(finding(text, s, e, preferred, 'consistency.variant', { problem: w, suggestion: preferred }));
+    const preferredForm = ranked[0][0];
+    for (const [form, occ] of ranked.slice(1))
+      for (const [s, e, w] of occ) {
+        // a closed word (comorbidities, multicenter, socioeconomic) is standard: never suggest splitting it
+        if (form === 'closed') continue;
+        // "real-time imaging" (a modifier before a noun) and "in real time" (a noun) are both correct
+        const nextIsWord = /^\s+[A-Za-z]/.test(text.slice(e, e + 3));
+        if (form === 'hyphen' && preferredForm === 'open' && nextIsWord) continue;
+        if (form === 'open' && preferredForm === 'hyphen' && !nextIsWord) continue;
+        const sug = w[0] === w[0].toLowerCase() ? preferred.toLowerCase() : preferred;
+        out.push(finding(text, s, e, sug, 'consistency.variant', { problem: w, suggestion: sug }));
+      }
   }
   return out;
 }
@@ -157,7 +187,7 @@ export function capitalisationRule(text: string): Raw[] {
     if (headings.some(([a, b]) => s >= a && s < b)) continue;
     // skip sentence starts and words after quotes or line starts
     const before = text.slice(Math.max(0, s - 3), s);
-    if (/[.!?:"“]\s*$/.test(before) || s === 0) continue;
+    if (/[.!?:"“•▪●◦\-–]\s*$/.test(before) || s === 0) continue;
     // Title Case runs (titles of papers, names of systems, keywords) are not inconsistencies
     // (a capitalised word before it counts only if it is not itself the start of a sentence: "The Hospital board")
     const back = text.slice(Math.max(0, s - 40), s);
@@ -166,6 +196,10 @@ export function capitalisationRule(text: string): Raw[] {
     const nextWord = /^[^A-Za-z]{1,3}([A-Za-z]+)/.exec(text.slice(s + w.length, s + w.length + 30))?.[1] ?? '';
     const capWord = (x: string) => /^[A-Z]/.test(x);
     if (w[0] === w[0].toUpperCase() && (capWord(prevWord) || capWord(nextWord))) continue;
+    // a heading run into the text: the next word after "and/of/for…" is capitalised too ("Development and Validation")
+    const nextContent = /^(?:[^A-Za-z]{1,3}(?:and|of|for|in|the|a|an|to|with|on|or|vs))*[^A-Za-z]{1,3}([A-Za-z]+)/
+      .exec(text.slice(s + w.length, s + w.length + 40))?.[1] ?? '';
+    if (w[0] === w[0].toUpperCase() && capWord(nextContent)) continue;
     // headings run into the text ("Model Development and Validation An optimal…"): several capitalised words around
     if (w[0] === w[0].toUpperCase()) {
       const around = (text.slice(Math.max(0, s - 45), s) + ' ' + text.slice(s + w.length, s + w.length + 45)).split(/\s+/)

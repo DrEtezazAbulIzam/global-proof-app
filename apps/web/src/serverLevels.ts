@@ -29,7 +29,13 @@ export function paragraphs(doc: DocText): { id: number; text: string; start: num
   return out;
 }
 
-export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string): Promise<ServerState | undefined> {
+/** The device's findings, each with its sentence, for the model's second opinion (sent with the advanced analysis). */
+function candidates(findings: Finding[]) {
+  return findings.filter((f) => f.level <= 2 && f.location?.sentence).slice(0, 600)
+    .map((f) => ({ id: f.id, sentence: f.location!.sentence.slice(0, 1200), problem: f.problem.slice(0, 200), suggestion: (f.suggestions[0] ?? '').slice(0, 200) }));
+}
+
+export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string, findings: Finding[] = []): Promise<ServerState | undefined> {
   // with the advanced analysis the server also checks grammar that needs the meaning (shown with level 2)
   const want = levels.filter((l) => l > 2);
   if (!want.length) return undefined;
@@ -39,7 +45,7 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
     const h = await api.styleHealth();
     if (!h.available) return { status: 'unavailable', progress: 0, total: 0 };
     const paras = paragraphs(doc).map(({ id, text }) => ({ id, text }));
-    const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true });
+    const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify: candidates(findings) });
     return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total };
   } catch {
     return { status: 'unavailable', progress: 0, total: 0 };
@@ -57,6 +63,7 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
   const paras = paragraphs(doc);
   const out: Finding[] = [];
   results.forEach((r, i) => {
+    if (r.type === 'verdict') return;
     const p = paras[r.paragraph];
     if (!p) return;
     const start = p.start + r.start, end = p.start + r.end;

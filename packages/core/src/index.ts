@@ -3,7 +3,7 @@ export { extractPdf, type PdfDocLike, type MeasureFn, type ExtractOptions } from
 export { runHarper, type HarperLinterLike } from './engines/harper.js';
 export { Gector, sentences, type GectorDeps, type GectorLabels } from './engines/gector.js';
 export { classifyHarper, classifyGector } from './classify.js';
-export { consistencyRules, dialectRule, variantRule, capitalisationRule } from './rules/consistency.js';
+export { consistencyRules, dialectRule, variantRule, capitalisationRule, detectDialect } from './rules/consistency.js';
 export { mechanicsRules, lowercaseSentenceStart } from './rules/mechanics.js';
 export { domainWords, AVAILABLE_DOMAINS } from './rules/domains.js';
 export { checkDocument, locate, sentenceBounds, type Engines } from './check.js';

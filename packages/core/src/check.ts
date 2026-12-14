@@ -107,6 +107,45 @@ function midSentence(text: string, at: number): boolean {
   return !/(^|[.!?:"“\n]\s*)$/.test(before) && at > 0;
 }
 
+/**
+ * Punctuation the model adds after a word reads as "high -" or "AI ,": show it as the corrected text.
+ * A hyphen joins the next word ("high stakes" → "high-stakes"); other marks attach with no space.
+ */
+function tidyGector(text: string, x: Raw) {
+  if (x.code !== 'gector.appendPunct') return;
+  const add = (x.params as Record<string, string>)?.add ?? '';
+  if (add === '-') {
+    const next = /^\s+([A-Za-z]+)/.exec(text.slice(x.end, x.end + 30));
+    if (!next) return;
+    x.end += next[0].length;
+    x.problem = text.slice(x.start, x.end);
+    x.suggestions = [`${text.slice(x.start, x.end - next[0].length)}-${next[1]}`];
+  } else if (add) {
+    x.suggestions = [`${x.problem}${add}`];
+  }
+  x.params = { ...x.params, problem: x.problem, suggestion: x.suggestions[0] ?? '' };
+}
+
+/** Model edits that are usually wrong in academic prose. */
+function gectorDoubtful(text: string, x: Raw): boolean {
+  const before = text.slice(Math.max(0, x.start - 160), x.start);
+  const sug = x.suggestions[0] ?? '';
+  if (x.code === 'gector.verbForm' || x.code === 'gector.number') {
+    // a list item, not a verb: "reduce complications, hospital stay, and optimize…"
+    if (x.code === 'gector.verbForm' && /^\s*,/.test(text.slice(x.end, x.end + 3))) return true;
+    // a verb made singular to agree with the nearest noun, when a plural subject stands before a preposition
+    // ("Applications of AI in surgery require", "adjustments of motion, force, and vision allow")
+    if (sug === `${x.problem}s` || sug === `${x.problem}es`) {
+      const clause = before.split(/[.;:!?]/).pop() ?? '';
+      if (/\b[a-z]{3,}[^s\W]s\b.*\b(of|in|for|with|on|from|by|across|between)\b/i.test(clause)) return true;
+      if (/\w+,\s+\w+,?\s+and\s+\w+\s*$/.test(clause)) return true; // "motion, force, and vision allow"
+    }
+  }
+  // "from X to being", "beyond X to being": being is right after "to" there
+  if (x.code === 'gector.replace' && /^being$/i.test(x.problem) && /\bto\s*$/.test(before)) return true;
+  return false;
+}
+
 const isCapitalStart = (f: Raw) => (f.code === 'rule.sentenceCapital' || f.code === 'harper.capitalization')
   && /^[a-z]/.test(f.problem) && (f.suggestions[0] ?? '').toLowerCase() === f.problem.toLowerCase();
 
@@ -115,6 +154,24 @@ const isCapitalStart = (f: Raw) => (f.code === 'rule.sentenceCapital' || f.code 
  * another column, far above or below): a reading-order artefact. A normal line wrap ends to the right of
  * where the next line starts, just above it.
  */
+/** Side boxes and running titles read in between the text: a lower-case word after them is a layout join,
+ * not a sentence written without a capital. */
+function frontMatterLineStart(doc: DocText, at: number): boolean {
+  const b = doc.boxes[at];
+  if (!b) return false;
+  let k = at - 1;
+  while (k > 0 && /\s/.test(doc.text[k])) k--;
+  const a = doc.boxes[k];
+  if (!a) return false;
+  // after a word or a comma on the line before, this is not a sentence start at all: the break is a layout join
+  if ((a.page !== b.page || a.line !== b.line) && !/[.!?:]/.test(doc.text[k])) return true;
+  // a wide gap on the same printed line: the two words are in different boxes or columns
+  if (a.page === b.page && a.line === b.line && b.x0 - a.x1 > 3 * Math.max(1, b.y1 - b.y0)) return true;
+  // the "sentence" before is a running title or journal name, printed more than once
+  const prev = (doc.text.slice(Math.max(0, k - 120), k).split(/[.!?]\s/).pop() ?? '').trim();
+  return prev.split(/\s+/).length >= 3 && doc.text.split(prev).length > 2;
+}
+
 function startsLineAfterStop(doc: DocText, at: number): boolean {
   let k = at - 1;
   while (k > 0 && /\s/.test(doc.text[k])) k--;
@@ -193,6 +250,10 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
     if (hit.length && hit.every((y) => y.level === 3)) all = all.filter((y) => !hit.includes(y));
     if (!all.some((y) => overlaps(x, y))) all.push(x);
   }
+  // the document's own vocabulary: a word the author uses three times or more is a term, not a slip
+  const freq = new Map<string, number>();
+  for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*[A-Za-z]/g)) { const w = m[0].toLowerCase(); freq.set(w, (freq.get(w) ?? 0) + 1); }
+  all = all.filter((f) => !(f.mqm === 'linguistic/spelling' && f.source === 'harper' && (freq.get(f.problem.toLowerCase()) ?? 0) >= 3));
   if (engines.gector && opt.levels.includes(2)) {
     const g = await engines.gector.lint(text, opt.gectorKeepConfidence ?? 0.7,
       (done, total) => onProgress?.({ stage: 'gector', done, total }));
@@ -205,7 +266,8 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
         x.code = 'harper.spelling'; x.mqm = 'linguistic/spelling';
       }
     }
-    all.push(...g.filter((x) => !all.some((y) => overlaps(x, y)))
+    for (const x of g) tidyGector(text, x);
+    all.push(...g.filter((x) => !all.some((y) => overlaps(x, y)) && !gectorDoubtful(text, x))
       // never "correct" a word the user or a domain list has accepted
       .filter((x) => !(x.code === 'gector.replace' && accepted.has(x.problem.toLowerCase()))));
   }
@@ -220,7 +282,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end)
     // a lower-case word at the start of a printed line after a full stop at the end of the line above is usually
     // a layout artefact (side boxes, columns), not a sentence that starts with a small letter
-    && !(isCapitalStart(f) && startsLineAfterStop(doc, f.start))
+    && !(isCapitalStart(f) && (startsLineAfterStop(doc, f.start) || frontMatterLineStart(doc, f.start)))
     // a word joined across a line break that the checker wants to split again where the hyphen was
     // ("anatomically-|accurate" read as "anatomicallyaccurate"): the hyphen was part of the word
     && !(doc.joins?.some((j) => j > f.start && j < f.end) && /typo|boundary|spelling/.test(f.code))

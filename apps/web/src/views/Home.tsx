@@ -26,7 +26,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
   const [open, setOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [levels, setLevels] = useState<Level[]>(() => load('levels', [1, 2, 3, 4] as Level[]));
-  const [dialect, setDialect] = useState<Dialect>(() => load('dialect', 'us' as Dialect));
+  const [dialect, setDialect] = useState<Dialect | 'auto'>(() => load('dialectChoice', 'auto' as Dialect | 'auto'));
   const [medical, setMedical] = useState<boolean>(() => load('medical', true));
   useEffect(() => {
     const on = () => setOnline(navigator.onLine);
@@ -36,7 +36,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
 
   const go = (f?: File | null) => {
     if (!f || !(f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) return;
-    onStart(f, { dialect, levels, domains: medical ? ['medical'] : [] });
+    onStart(f, { dialect: dialect as Dialect, levels, domains: medical ? ['medical'] : [] });
   };
   const toggleLevel = (l: Level) => setLevels((ls) => {
     const n = ls.includes(l) ? ls.filter((x) => x !== l) : [...ls, l].sort() as Level[];
@@ -166,7 +166,8 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
           <FormControl fullWidth size="small" sx={{ mt: 3 }}>
             <InputLabel id="dialect">{c.app.dialect}</InputLabel>
             <Select labelId="dialect" label={c.app.dialect} value={dialect}
-              onChange={(e) => { setDialect(e.target.value as Dialect); save('dialect', e.target.value); }}>
+              onChange={(e) => { setDialect(e.target.value as Dialect | 'auto'); save('dialectChoice', e.target.value); }}>
+              <MenuItem value="auto">{c.app.dialectAuto}</MenuItem>
               {(['us', 'uk', 'ca', 'au'] as Dialect[]).map((d) => <MenuItem key={d} value={d}>{c.dialect[d]}</MenuItem>)}
             </Select>
           </FormControl>

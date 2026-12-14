@@ -51,6 +51,7 @@ export interface MyStats {
   months: { month: string; reports: number; pages: number; errors: number }[];
 }
 export interface StyleResult {
+  type?: 'verdict'; id?: string; real?: boolean;
   paragraph: number; start: number; end: number; level: 2 | 3 | 4; kind: string;
   problem: string; suggestion: string | null; note: string;
 }
@@ -168,7 +169,7 @@ export const api = {
   changePassword: (old_password: string, new_password: string) => post('/me/password', { old_password, new_password }, true),
   devices: () => call<Device[]>('/devices'),
   styleHealth: () => call<{ available: boolean }>('/style/health', {}, false),
-  createStyleJob: (body: { paragraphs: { id: number; text: string }[]; levels: number[]; lang: string; dialect: string; consent: boolean }) =>
+  createStyleJob: (body: { paragraphs: { id: number; text: string }[]; levels: number[]; lang: string; dialect: string; consent: boolean; verify?: { id: string; sentence: string; problem: string; suggestion: string }[] }) =>
     post<StyleJob>('/style/jobs', body, true),
   styleJob: (id: string) => call<StyleJob>(`/style/jobs/${id}`),
   deleteStyleJob: (id: string) => call(`/style/jobs/${id}`, { method: 'DELETE' }),

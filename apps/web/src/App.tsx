@@ -5,6 +5,7 @@ import TopBar from './components/TopBar';
 import Home from './views/Home';
 import Checking, { checkPercent, etaText } from './views/Checking';
 import { etaBegin } from './eta';
+import { detectDialect } from '@global-proof/core';
 import Review from './views/Review';
 import Report from './views/Report';
 import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
@@ -51,6 +52,8 @@ export interface Session {
   /** pages with (almost) no text layer — usually images or scans; they cannot be checked */
   textlessPages: number[];
   /** how long the check took (seconds): levels 1-2 on this device, levels 3-4 on the server */
+  /** findings the model judged not to be errors (removed from the list) */
+  setAside?: number;
   timing?: { check: number; platform: string; serverStartedAt?: number; server?: number };
 }
 
@@ -136,15 +139,19 @@ export default function App() {
         if (j.status === 'done') {
           setSession((s) => {
             if (!s || s.server?.jobId !== jobId) return s;
-            const extra = toFindings(s.doc, j.results, s.findings);
+            // the model's second opinion: findings it judged not to be errors are set aside
+            const notErrors = new Set(j.results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
+            const kept = s.findings.filter((x) => !notErrors.has(x.id));
+            const extra = toFindings(s.doc, j.results, kept);
             const status = { ...s.status };
+            notErrors.forEach((id) => { delete status[id]; });
             extra.forEach((x) => { status[x.id] = 'pending'; });
             const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
-            recordCheck(s.reference, s.doc, [...s.findings, ...extra], { server: timing?.server });
-            return { ...s, findings: [...s.findings, ...extra], status, timing, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
+            recordCheck(s.reference, s.doc, [...kept, ...extra], { server: timing?.server });
+            return { ...s, findings: [...kept, ...extra], status, timing, setAside: (s.setAside ?? 0) + (s.findings.length - kept.length), server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
           });
           api.deleteStyleJob(jobId).catch(() => {});
-          announce(f(c.app.bgServerDone, { name: fileNameRef.current }));
+          announce(f(c.app.bgDone, { name: fileNameRef.current }));
           return;
         }
         setSession((s) => (s && s.server?.jobId === jobId
@@ -162,7 +169,7 @@ export default function App() {
   const busyPct = stage === 'checking' && progress ? Math.floor(checkPercent(progress) / 5) * 5 : null;
   useEffect(() => {
     if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, progress)}`);
-    else if (jobActive) keepAlive(c.app.bgServer, fileName);
+    else if (jobActive) keepAlive(c.app.bgServerOngoing, fileName);
     else releaseAlive();
   }, [stage, busyPct, jobActive, fileName, c, f]);
 
@@ -203,7 +210,7 @@ export default function App() {
     if (!s || retrying.current || !(s.server?.status === 'unavailable' || s.server?.status === 'error')) return;
     retrying.current = true;
     try {
-      const server = await startServerLevels(s.doc, s.options.levels, lang, s.options.dialect);
+      const server = await startServerLevels(s.doc, s.options.levels, lang, s.options.dialect, s.findings);
       if (server) setSession((x) => (x && x.reference === s.reference ? { ...x, server } : x));
     } finally { retrying.current = false; }
   }, [session, lang]);
@@ -224,19 +231,23 @@ export default function App() {
       const doc = await readPdf(pdf);
       if (doc.words < 15 * doc.pages) throw new Error(c.app.scannedPdf);
       const dictionary = load<string[]>('dictionary', []);
-      const opts = { ...options, dictionary };
+      // "from the document": the variety of English the author writes in
+      const dialect = (options.dialect as string) === 'auto' ? detectDialect(doc.text) : options.dialect;
+      const opts = { ...options, dialect, dictionary };
       etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
       const findings = await runCheck(doc, opts, setProgress);
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
       const checkSeconds = Math.round((Date.now() - startedAt.current) / 1000);
-      const server = await startServerLevels(doc, opts.levels, lang, opts.dialect);
+      const server = await startServerLevels(doc, opts.levels, lang, opts.dialect, findings);
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });
       setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } });
       setStage('review');
-      announce(f(c.app.bgDone, { name: file.name }));
+      // one "finished" notification only, when everything is done: with levels 3-4 still running on the server,
+      // the ongoing notification says so instead (levels 1-2 ready, 3-4 continuing)
+      if (!server) announce(f(c.app.bgDone, { name: file.name }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStage('home');
