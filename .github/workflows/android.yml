@@ -27,7 +27,7 @@ jobs:
         run: |
           echo "VC=${{ github.run_number }}" >> $GITHUB_ENV
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VN=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV; echo "PUBLIC=1" >> $GITHUB_ENV
-          elif git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qx RELEASE; then echo "VN=$(tr -d ' \n\r' < RELEASE)" >> $GITHUB_ENV; echo "PUBLIC=1" >> $GITHUB_ENV
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qx RELEASE; then echo "VN=$(tr -d ' \n\r' < RELEASE)" >> $GITHUB_ENV; echo "PUBLIC=1" >> $GITHUB_ENV
           else echo "VN=0.0.${{ github.run_number }}-test" >> $GITHUB_ENV; fi
       - run: npm run build -w @global-proof/i18n -w @global-proof/core
       # the app knows its own version, to compare with the latest one on the server
@@ -58,8 +58,10 @@ jobs:
           if [ "$PUBLIC" != "1" ]; then echo "Test build: not published to users."; exit 0; fi
           if [ -z "$TOKEN" ] || [ -z "$KS" ]; then echo "No APP_UPLOAD_TOKEN or no signing key: not published."; exit 0; fi
           APK=$(ls apps/web/android/app/build/outputs/apk/release/*.apk | head -1)
-          curl --fail-with-body -sS -X PUT -H "X-Upload-Token: $TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
-            --data-binary @"$APK" "https://global-proof.elcdt.com/api/app-release?version_code=$VC&version_name=$VN"
+          ls -la "$APK"
+          echo "Server check: $(curl -s -o /dev/null -w '%{http_code}' https://global-proof.elcdt.com/api/app/latest) (404 = ready, no version yet)"
+          curl --http1.1 --fail-with-body -sS -w '\nHTTP %{http_code}\n' -X PUT -H "X-Upload-Token: $TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
+            -T "$APK" "https://global-proof.elcdt.com/api/app-release?version_code=$VC&version_name=$VN"
       - uses: actions/upload-artifact@v4
         with:
           name: global-proof-android-${{ env.VN }}
