@@ -2,8 +2,8 @@
 # Release only: without the signing secrets the build stops (no debug builds are ever made).
 # With the secrets below it produces signed release files for Google Play or direct install:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-# Builds from main are test builds (0.0.N-test). A tag such as v1.0.0 makes a public version:
-# with APP_UPLOAD_TOKEN (same value as in the server's .env) each signed build is published as an in-app update.
+# Builds from main are test builds (0.0.N-test). A public version is made by changing the RELEASE file
+# (e.g. 1.0.0 -> 1.0.1) or by a tag such as v1.0.0; with APP_UPLOAD_TOKEN (same value as in the server's .env) each signed build is published as an in-app update.
 name: Android app
 on:
   workflow_dispatch:
@@ -11,12 +11,13 @@ on:
     tags: ['v*']
     # a new build after every change to the app code
     branches: [main]
-    paths: ['apps/web/**', 'packages/**', 'package-lock.json']
+    paths: ['apps/web/**', 'packages/**', 'package-lock.json', 'RELEASE']
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
@@ -25,7 +26,9 @@ jobs:
       - name: Version
         run: |
           echo "VC=${{ github.run_number }}" >> $GITHUB_ENV
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VN=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV; else echo "VN=0.0.${{ github.run_number }}-test" >> $GITHUB_ENV; fi
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "VN=${GITHUB_REF#refs/tags/v}" >> $GITHUB_ENV; echo "PUBLIC=1" >> $GITHUB_ENV
+          elif git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -qx RELEASE; then echo "VN=$(tr -d ' \n\r' < RELEASE)" >> $GITHUB_ENV; echo "PUBLIC=1" >> $GITHUB_ENV
+          else echo "VN=0.0.${{ github.run_number }}-test" >> $GITHUB_ENV; fi
       - run: npm run build -w @global-proof/i18n -w @global-proof/core
       # the app knows its own version, to compare with the latest one on the server
       - run: VITE_VERSION_CODE=$VC VITE_VERSION_NAME=$VN npm run build:native -w @global-proof/web
@@ -52,7 +55,7 @@ jobs:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         continue-on-error: true   # the build files are still kept below if the server cannot be reached
         run: |
-          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then echo "Test build (not a v* tag): not published to users."; exit 0; fi
+          if [ "$PUBLIC" != "1" ]; then echo "Test build: not published to users."; exit 0; fi
           if [ -z "$TOKEN" ] || [ -z "$KS" ]; then echo "No APP_UPLOAD_TOKEN or no signing key: not published."; exit 0; fi
           APK=$(ls apps/web/android/app/build/outputs/apk/release/*.apk | head -1)
           curl --fail-with-body -sS -X PUT -H "X-Upload-Token: $TOKEN" -H "Content-Type: application/vnd.android.package-archive" \
