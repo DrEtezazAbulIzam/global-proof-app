@@ -49,6 +49,8 @@ export interface Session {
   server?: ServerState;
   /** pages with (almost) no text layer — usually images or scans; they cannot be checked */
   textlessPages: number[];
+  /** how long the check took (seconds): levels 1-2 on this device, levels 3-4 on the server */
+  timing?: { check: number; platform: string; serverStartedAt?: number; server?: number };
 }
 
 type Stage = 'home' | 'checking' | 'review' | 'report';
@@ -60,6 +62,12 @@ function textless(doc: DocText): number[] {
     if (doc.boxes[i] && /\S/.test(doc.text[i])) chars[doc.lines[2 * i] - 1]++;
   }
   return chars.map((n, i) => (n < 20 ? i + 1 : 0)).filter(Boolean);
+}
+
+/** android / ios / web: stored with each report to compare checking times by device type */
+function platformName(): string {
+  if (!import.meta.env.VITE_NATIVE) return 'web';
+  return /iphone|ipad|ios/i.test(navigator.userAgent) ? 'ios' : 'android';
 }
 
 function newReference() {
@@ -86,10 +94,8 @@ export default function App() {
   routeRef.current = route.path;
   // the person may be on another page or in another app when a check finishes: tell them
   const announce = useCallback((title: string) => {
-    if (routeRef.current !== '/' || document.visibilityState !== 'visible') {
-      setDoneMsg(title);
-      if (document.visibilityState !== 'visible') notify('Global-Proof', title);
-    }
+    notify('Global-Proof', title); // a phone notification every time a check (or levels 3-4) finishes
+    if (routeRef.current !== '/' || document.visibilityState !== 'visible') setDoneMsg(title);
   }, []);
   useEffect(() => { lightStatusBar(); }, []);
   // refresh the profile (name, signature) from the server when online; offline keeps the cached copy
@@ -114,7 +120,8 @@ export default function App() {
             const extra = toFindings(s.doc, j.results, s.findings);
             const status = { ...s.status };
             extra.forEach((x) => { status[x.id] = 'pending'; });
-            return { ...s, findings: [...s.findings, ...extra], status, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
+            const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
+            return { ...s, findings: [...s.findings, ...extra], status, timing, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
           });
           api.deleteStyleJob(jobId).catch(() => {});
           announce(f(c.app.bgServerDone, { name: fileNameRef.current }));
@@ -201,8 +208,10 @@ export default function App() {
       const findings = await runCheck(doc, opts, setProgress);
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
+      const checkSeconds = Math.round((Date.now() - startedAt.current) / 1000);
       const server = await startServerLevels(doc, opts.levels, lang, opts.dialect);
-      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server, textlessPages: textless(doc) });
+      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server, textlessPages: textless(doc),
+        timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } });
       setStage('review');
       announce(f(c.app.bgDone, { name: file.name }));
     } catch (e) {

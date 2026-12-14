@@ -222,6 +222,7 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
   const text: string[] = [];
   const boxes: (CharBox | null)[] = [];
   const lineOf: number[] = [];
+  const joins: number[] = [];
   const push = (ch: string, box: CharBox | null, page: number, line: number) => {
     text.push(ch); boxes.push(box); lineOf.push(page, line);
   };
@@ -245,6 +246,7 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
         // word hyphenated across lines
         if (sep === ' ' && text[text.length - 1] === '-' && /^[a-z]/.test(l.text) && /[a-z]-$/.test(prev.text)) {
           text.pop(); boxes.pop(); lineOf.pop(); lineOf.pop();
+          joins.push(text.length);
           sep = '';
         }
         for (const ch of sep) push(ch, null, l.page, lineNo);
@@ -263,5 +265,6 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
     pages: doc.numPages,
     pageSizes,
     words: joined.split(/\s+/).filter(Boolean).length,
+    joins,
   };
 }

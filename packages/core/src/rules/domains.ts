@@ -5,6 +5,9 @@
  */
 
 const MEDICAL = `
+resect resected resection resections pedicle pedicles comparator comparators ethicist ethicists medicolegal medico-legal
+generalizability generalisability thromboembolic thromboembolism multicenter multicentre perioperative intraoperative
+postoperative preoperative prehabilitation laparotomy cholecystectomy prostatectomy anastomotic dexterity telesurgery
 telehealth telemedicine telemonitoring teleconsultation wearable wearables mhealth eHealth biometrics radiomics genomics
 proteomics pharmacovigilance comorbidity comorbidities multimorbidity
 abdomen abdominal abdominoplasty ablation abscess acetabulum adenocarcinoma adenoma adhesiolysis adnexal

@@ -55,6 +55,14 @@ export function skipZones(text: string): [number, number][] {
   add(/\b(?:[EeOoPp]-?\s?|Online\s+|Print\s+)?ISSN(?:\s*No\.?)?\s*[:\-]?\s*\d{4}\s*-\s*\d{3}[\dXx]/g);
   add(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g);
   add(/\b(?:[A-Z] ){3,}[A-Z]\b/g);
+  // tables: cells are read as broken text; from the caption to the abbreviations line (or the next paragraph)
+  for (const t of text.matchAll(/\bTable\s+\d+[:.][^\n]*/g)) {
+    const from = t.index ?? 0;
+    const rest = text.slice(from, from + 8000);
+    const abbr = /\bAbbreviations?:[^\n]*/.exec(rest);
+    const end = abbr ? abbr.index + abbr[0].length : (rest.indexOf('\n\n', t[0].length) + 1 || rest.length);
+    z.push([from, from + end]);
+  }
   // journal boilerplate: licence notice, author block before the title, article metadata
   add(/\b(?:open\s+)?access article (?:distributed )?under the (?:terms of the )?CC[ -]BY[^\n.]{0,40}/gi);
   add(/Copyright\s*©[\s\S]{0,260}?(?:licenses\/[^\s)]*\)?|licen[cs]e\b)/g);
@@ -65,7 +73,7 @@ export function skipZones(text: string): [number, number][] {
   return z;
 }
 
-const NAME_LIKE = /^(?:[A-Z][a-z]*[A-Z]?[a-z]*['’]?s?|[A-Z]{2,10}s?|(?:[A-Za-z]\.)+|[A-Za-z])$/;
+const NAME_LIKE = /^(?:[A-Z][a-z]*(?:[A-Z][a-z]*)*['’]?s?|[A-Z]{2,10}s?|(?:[A-Za-z]\.)+|[A-Za-z])$/;
 /**
  * Unknown words that are almost always names, abbreviations or codes in academic papers:
  * capitalised words (author and place names), acronyms, initials, anything with a digit.
@@ -76,11 +84,46 @@ export function nameLike(word: string): boolean {
   return /\d/.test(w) || NAME_LIKE.test(w) || /^doi$/i.test(w);
 }
 
+/** A British spelling whose American form is the suggestion (tumour → tumor, labelled → labeled, centre → center). */
+function britishOf(word: string, suggestion?: string): boolean {
+  if (!suggestion) return false;
+  const w = word.toLowerCase(), s = suggestion.toLowerCase();
+  const forms = [w.replace(/our/g, 'or'), w.replace(/ll(ed|ing|er|ers)$/, 'l$1'), w.replace(/tre(s|d)?$/, 'ter$1'),
+    w.replace(/gement/, 'gment'), w.replace(/ae/g, 'e'), w.replace(/oe/g, 'e'), w.replace(/ogue$/, 'og'), w.replace(/ence$/, 'ense'),
+    w.replace(/is(e|es|ed|ing|ation|ations)$/, 'iz$1').replace(/ys(e|es|ed|ing)$/, 'yz$1')];
+  return forms.some((x) => x === s && x !== w);
+}
+
 /** British -ise/-yse and American -ize/-yze are both correct spellings (consistency rules handle the mix). */
 function ukUsPair(a: string, b?: string): boolean {
   if (!b) return false;
   const x = a.toLowerCase(), y = b.toLowerCase();
   return x.length === y.length && [...x].every((c, i) => c === y[i] || (c === 's' && y[i] === 'z') || (c === 'z' && y[i] === 's'));
+}
+
+/** A capitalised word in the middle of a sentence is a name ("…College, North Canton"), not "There" at a start. */
+function midSentence(text: string, at: number): boolean {
+  const before = text.slice(Math.max(0, at - 4), at);
+  return !/(^|[.!?:"“\n]\s*)$/.test(before) && at > 0;
+}
+
+const isCapitalStart = (f: Raw) => (f.code === 'rule.sentenceCapital' || f.code === 'harper.capitalization')
+  && /^[a-z]/.test(f.problem) && (f.suggestions[0] ?? '').toLowerCase() === f.problem.toLowerCase();
+
+/**
+ * The word starts a printed line and the text before it comes from another place on the page (a side box,
+ * another column, far above or below): a reading-order artefact. A normal line wrap ends to the right of
+ * where the next line starts, just above it.
+ */
+function startsLineAfterStop(doc: DocText, at: number): boolean {
+  let k = at - 1;
+  while (k > 0 && /\s/.test(doc.text[k])) k--;
+  const a = doc.boxes[k], b = doc.boxes[at];
+  if (!a || !b) return false;
+  if (a.page !== b.page) return false;
+  if (a.line === b.line) return false;
+  const h = Math.max(1, b.y1 - b.y0);
+  return a.y0 > b.y0 + 1 || b.y0 - a.y1 > 2.5 * h || a.x1 < b.x0 + h;
 }
 
 export function locate(doc: DocText, start: number, end: number): Location {
@@ -115,8 +158,18 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   const words = [...domainWords(opt.domains), ...(opt.dictionary ?? [])];
   if (words.length && engines.harper.importWords) await engines.harper.importWords(words);
 
+  // references, links, DOIs… are blanked out (same length, so positions stay the same) before any check
+  const zones = skipZones(doc.text).map(([a, b]) => {
+    while (a > 0 && /\w/.test(doc.text[a - 1])) a--;
+    while (b < doc.text.length && /\w/.test(doc.text[b])) b++;
+    return [a, b] as [number, number];
+  });
+  const chars = doc.text.split('');
+  for (const [a, b] of zones) for (let k = a; k < b; k++) if (!/\s/.test(chars[k])) chars[k] = ' ';
+  const text = chars.join('');
+
   onProgress?.({ stage: 'harper', done: 0, total: 1 });
-  const harper = await runHarper(engines.harper, doc.text);
+  const harper = await runHarper(engines.harper, text);
   onProgress?.({ stage: 'harper', done: 1, total: 1 });
 
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
@@ -126,25 +179,29 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
       // a correct word with 's ("telehealth's"): the checker only suggests the bare word
       || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/['’]s$/, '')
       // both spellings are in use: pre-processing / preprocessing
-      || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/-/g, '')))
+      || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/-/g, '')
+      // British spelling: a consistency matter, reported by the consistency rules
+      || britishOf(f.problem, f.suggestions[0])
+      // a prefix written with a hyphen (socio-economic, intra-individual) or a broken fragment (ng, al)
+      || text[f.end] === '-' || /^[a-z]{1,2}$/.test(f.problem)))
     // a letter label in brackets is not an article: "Figure (A) AI"
     && !(f.code === 'harper.miscellaneous' && /^a$/i.test(f.problem) && doc.text[f.start - 1] === '('));
   // deterministic level-1 rules fill gaps left by Harper
-  for (const x of mechanicsRules(doc.text)) {
+  for (const x of mechanicsRules(text)) {
     const hit = all.filter((y) => overlaps(x, y));
     // a clear-cut rule wins over a style remark on the same words ("an another": an error, not redundancy)
     if (hit.length && hit.every((y) => y.level === 3)) all = all.filter((y) => !hit.includes(y));
     if (!all.some((y) => overlaps(x, y))) all.push(x);
   }
   if (engines.gector && opt.levels.includes(2)) {
-    const g = await engines.gector.lint(doc.text, opt.gectorKeepConfidence ?? 0.7,
+    const g = await engines.gector.lint(text, opt.gectorKeepConfidence ?? 0.7,
       (done, total) => onProgress?.({ stage: 'gector', done, total }));
     const accepted = new Set(words.map((w) => w.toLowerCase()));
     // the model splits "it's" into "it" + "'s": a fix "it" → "its" must replace the whole "it's"
     for (const x of g) {
-      const after = doc.text.slice(x.end, x.end + 2);
+      const after = text.slice(x.end, x.end + 2);
       if (/^['’]s$/.test(after) && x.suggestions[0]?.toLowerCase() === `${x.problem.toLowerCase()}s`) {
-        x.end += 2; x.problem = doc.text.slice(x.start, x.end); x.params = { ...x.params, problem: x.problem };
+        x.end += 2; x.problem = text.slice(x.start, x.end); x.params = { ...x.params, problem: x.problem };
         x.code = 'harper.spelling'; x.mqm = 'linguistic/spelling';
       }
     }
@@ -155,14 +212,25 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
 
   onProgress?.({ stage: 'rules', done: 0, total: 1 });
   if (opt.levels.includes(2)) {
-    const rules = consistencyRules(doc.text, opt.dialect);
+    const rules = consistencyRules(text, opt.dialect);
     all.push(...rules.filter((x) => !all.some((y) => overlaps(x, y))));
   }
   onProgress?.({ stage: 'rules', done: 1, total: 1 });
 
-  // references, links, DOIs… are not prose
-  const zones = skipZones(doc.text);
-  all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end));
+  all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end)
+    // a lower-case word at the start of a printed line after a full stop at the end of the line above is usually
+    // a layout artefact (side boxes, columns), not a sentence that starts with a small letter
+    && !(isCapitalStart(f) && startsLineAfterStop(doc, f.start))
+    // a word joined across a line break that the checker wants to split again where the hyphen was
+    // ("anatomically-|accurate" read as "anatomicallyaccurate"): the hyphen was part of the word
+    && !(doc.joins?.some((j) => j > f.start && j < f.end) && /typo|boundary|spelling/.test(f.code))
+    // acronyms are not "corrected" in case (CDS → CDs)
+    && !(f.code === 'harper.capitalization' && /^[A-Z]{2,}$/.test(f.problem))
+    // en dash suggested inside citation brackets [17-19]
+    && !(f.code === 'harper.formatting' && f.problem === '-' && /\[[\d,\s–-]*$/.test(doc.text.slice(Math.max(0, f.start - 12), f.start)))
+    // a place or person name "corrected" into another name (Canton → Guangzhou)
+    && !(f.source === 'harper' && f.code !== 'harper.spelling' && /^[A-Z][a-z]+$/.test(f.problem) && /^[A-Z][a-z]+$/.test(f.suggestions[0] ?? '')
+      && f.suggestions[0]!.toLowerCase() !== f.problem.toLowerCase() && midSentence(doc.text, f.start)));
   all.sort((a, b) => a.start - b.start || a.end - b.end);
   const out = all.map((f, i) => ({ ...f, id: `f${i + 1}`, location: locate(doc, f.start, f.end) }));
   onProgress?.({ stage: 'done', done: 1, total: 1 });

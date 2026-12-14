@@ -25,6 +25,7 @@ import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import ReportDocument from '../components/ReportDocument';
 import FitA4 from '../components/FitA4';
+import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
 import AcademicReport, { type AcademicData, type Recommendation } from '../components/AcademicReport';
 import ReportSettingsEditor from '../components/ReportSettingsEditor';
 import { useReportPrefs } from '../reportPrefs';
@@ -41,6 +42,7 @@ const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 /** Preview of the report; "Approve and export" registers it (QR) and opens print / save as PDF. */
 export default function Report({ session, onBack }: { session: Session; onBack: () => void }) {
   const { c, dir, lang, msg } = useI18n();
+  const phoneNav = useBottomNav();
   const theme = useTheme();
   const wide = useMediaQuery(theme.breakpoints.up('lg'));
   const user = useUser();
@@ -116,6 +118,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
         reviewer_name: reviewer.split('\n')[0].slice(0, 160), report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts: levelCounts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
+        check_seconds: session.timing?.check ?? null, server_seconds: session.timing?.server ?? null, check_platform: session.timing?.platform ?? null,
       };
       let queued = false;
       try {
@@ -298,7 +301,10 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
 
       {!wide && (
         <Box className="no-print" sx={{
-          position: 'fixed', insetInline: 0, bottom: 0, zIndex: 10, px: 2, pt: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))',
+          position: 'fixed', insetInline: 0, zIndex: 10, px: 2, pt: 1.5,
+          // on phones the export buttons sit just above the bottom navigation (not hidden behind it)
+          bottom: phoneNav ? `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom, 0px))` : 0,
+          pb: phoneNav ? 1.5 : 'calc(12px + env(safe-area-inset-bottom))',
           bgcolor: (t) => alpha(t.palette.background.paper, 0.92), backdropFilter: 'blur(12px)',
           borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 30px -18px rgba(49,27,66,.45)',
         }}>

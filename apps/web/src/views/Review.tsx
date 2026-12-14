@@ -26,6 +26,8 @@ import MarkedPreview from '../components/MarkedPreview';
 import ScoreIcon from '@mui/icons-material/WorkspacePremiumRounded';
 import PagesIcon from '@mui/icons-material/AutoStoriesRounded';
 import WordsIcon from '@mui/icons-material/NotesRounded';
+import TimerIcon from '@mui/icons-material/TimerOutlined';
+import { duration } from '../duration';
 import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
 import PreviewIcon from '@mui/icons-material/FindInPageRounded';
 import { BRAND } from '../theme';
@@ -82,6 +84,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
               [c.report.qualityScore, String(score.score), '#703E98', <ScoreIcon key="s" />],
               [c.report.pages, String(session.doc.pages), '#0E8A7E', <PagesIcon key="p" />],
               [c.report.words, session.doc.words.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB'), '#D9730D', <WordsIcon key="w" />],
+              ...(session.timing ? [[c.app.checkTime, duration({ c, f }, session.timing.check), '#0091FF', <TimerIcon key="t" />] as const] : []),
+              ...(session.timing?.server !== undefined ? [[c.app.serverTime, duration({ c, f }, session.timing.server), '#B57BD8', <TimerIcon key="t2" />] as const] : []),
             ] as const).map(([label, value, col, icon]) => (
               <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.1, borderRadius: '16px',
                 border: `1.5px solid ${alpha(col, 0.55)}`, bgcolor: alpha(col, 0.08) }}>

@@ -5,6 +5,7 @@ import type { Level, Severity } from '@global-proof/core';
 import { api, type MyStats as S } from '../api';
 import PageHeader from '../components/PageHeader';
 import Donut from '../components/Donut';
+import { duration } from '../duration';
 import { SEV_COLOR } from '../components/Stats';
 import { useI18n } from '../i18n';
 import { BRAND } from '../theme';
@@ -78,6 +79,33 @@ export default function MyStats() {
               { label: c.report.fail, n: s.reports - s.passed, color: '#D9730D' },
             ]} />
           </CardContent></Card>
+          {s.check && s.check.count > 0 && (
+            <Card data-testid="check-times"><CardContent>
+              <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.checkTime}</Typography>
+              <Stack spacing={1}>
+                {([
+                  [c.app.avgCheck, duration({ c, f }, s.check.avg_seconds), '#0091FF'],
+                  [c.app.perPageTime, duration({ c, f }, s.check.per_page_seconds), '#0E8A7E'],
+                  [c.app.fastest, duration({ c, f }, s.check.fastest), '#703E98'],
+                  [c.app.slowest, duration({ c, f }, s.check.slowest), '#D9730D'],
+                  ...(s.check.server_avg_seconds !== null ? [[c.app.serverTime, duration({ c, f }, s.check.server_avg_seconds), '#B57BD8']] : []),
+                ] as [string, string, string][]).map(([label, value, col]) => (
+                  <Box key={label} sx={{ display: 'flex', alignItems: 'center', px: 1.5, py: 1, borderRadius: '14px', border: `1.5px solid ${alpha(col, 0.5)}`, bgcolor: alpha(col, 0.08) }}>
+                    <Typography sx={{ flex: 1, fontWeight: 600 }}>{label}</Typography>
+                    <Typography sx={{ fontWeight: 800, color: col }}>{value}</Typography>
+                  </Box>
+                ))}
+              </Stack>
+              {Object.keys(s.check.by_platform).length > 0 && (
+                <Box sx={{ mt: 2.5 }}>
+                  <Typography sx={{ fontWeight: 700, mb: 1.5 }}>{c.app.byDevice}</Typography>
+                  <Donut center={{ value: s.check.count }} rows={Object.entries(s.check.by_platform).map(([k, v]) => ({
+                    label: `${k === 'android' ? c.app.devAndroid : k === 'ios' ? c.app.devIos : c.app.devWeb} · ${duration({ c, f }, v.avg_seconds)}`,
+                    n: v.count, color: k === 'android' ? '#0E8A7E' : k === 'ios' ? '#0091FF' : '#703E98' }))} />
+                </Box>
+              )}
+            </CardContent></Card>
+          )}
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.perMonth}</Typography>
             <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 150, direction: 'ltr' }}>

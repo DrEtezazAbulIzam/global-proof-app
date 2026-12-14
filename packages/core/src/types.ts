@@ -46,6 +46,8 @@ export interface DocText {
   pages: number;
   pageSizes: { width: number; height: number }[];
   words: number;
+  /** positions where a hyphen at the end of a line was removed to join a word ("anatomically-|accurate") */
+  joins?: number[];
 }
 
 /** Where a finding sits, resolved for display and for the report. */

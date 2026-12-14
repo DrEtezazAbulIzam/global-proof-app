@@ -32,9 +32,16 @@ export interface ReportRecord {
   reviewer_name: string; report_date: string; score: number; passed: boolean; counts: Record<string, unknown>;
   shown: Record<string, [number, number]>; created_at: string; revoked: boolean; verify_url: string;
   scoring?: Scoring | null;
+  check_seconds?: number | null; server_seconds?: number | null; check_platform?: string | null;
+}
+
+export interface CheckTimes {
+  count: number; avg_seconds: number | null; per_page_seconds: number | null; fastest: number | null; slowest: number | null;
+  server_avg_seconds: number | null; by_platform: Record<string, { count: number; avg_seconds: number }>;
 }
 
 export interface MyStats {
+  check?: CheckTimes;
   reports: number; pages: number; words: number; errors: number; per_1000: number; avg_score: number; passed: number;
   by_level: Record<string, number>; by_severity: Record<string, number>;
   months: { month: string; reports: number; pages: number; errors: number }[];

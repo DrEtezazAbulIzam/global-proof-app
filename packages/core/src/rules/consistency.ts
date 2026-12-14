@@ -79,7 +79,8 @@ export function dialectRule(text: string, dialect: Dialect): Raw[] {
   for (const m of text.matchAll(IZE)) {
     const w = m[0], stem = m[1], s = m.index ?? 0;
     const asIse = `${stem}ise`.toLowerCase(), asIze = `${stem}ize`.toLowerCase();
-    if (ISE_ONLY.has(asIse) || stem.length < 3) continue;
+    // also with a prefix: unsupervised, revised, enterprises…
+    if (ISE_ONLY.has(asIse) || [...ISE_ONLY].some((b) => asIse.endsWith(b)) || stem.length < 3) continue;
     const other = m[2] === 'iz' ? `${stem}is${m[3]}` : `${stem}iz${m[3]}`;
     (m[2] === 'iz' ? ize : ise).push([s, s + w.length, w, other]);
     void asIze;
@@ -163,8 +164,14 @@ export function capitalisationRule(text: string): Raw[] {
     const pm = /([A-Za-z]+)[^A-Za-z]{1,3}$/.exec(back);
     const prevWord = pm && !/(^|[.!?:"“]\s*|\n)$/.test(back.slice(0, pm.index)) ? pm[1] : '';
     const nextWord = /^[^A-Za-z]{1,3}([A-Za-z]+)/.exec(text.slice(s + w.length, s + w.length + 30))?.[1] ?? '';
-    const capWord = (x: string) => /^[A-Z][a-z]/.test(x);
+    const capWord = (x: string) => /^[A-Z]/.test(x);
     if (w[0] === w[0].toUpperCase() && (capWord(prevWord) || capWord(nextWord))) continue;
+    // headings run into the text ("Model Development and Validation An optimal…"): several capitalised words around
+    if (w[0] === w[0].toUpperCase()) {
+      const around = (text.slice(Math.max(0, s - 45), s) + ' ' + text.slice(s + w.length, s + w.length + 45)).split(/\s+/)
+        .filter((x) => /^[A-Za-z]/.test(x) && !/^(and|of|for|in|the|a|an|to|with|on|or|vs)$/i.test(x));
+      if (around.filter((x) => /^[A-Z]/.test(x)).length >= 3) continue;
+    }
     const k = w.toLowerCase();
     if (!occ.has(k)) occ.set(k, { cap: [], low: [] });
     (w[0] === w[0].toUpperCase() ? occ.get(k)!.cap : occ.get(k)!.low).push([s, s + w.length, w]);
