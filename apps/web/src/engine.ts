@@ -97,6 +97,13 @@ export async function modelCached(): Promise<boolean> {
   try { return !!(await (await caches.open(CACHE)).match(`${MODEL_ROOT}${MODEL}/model.int8.onnx`)); } catch { return false; }
 }
 
+/** Remove the offline model from this device (frees about 150 MB). */
+export async function deleteModel(): Promise<void> {
+  prefetchPromise = undefined;
+  try { await caches.delete(CACHE); } catch { /* none */ }
+  try { await caches.delete('transformers-cache'); } catch { /* none */ }
+}
+
 /** Download the offline model files ahead of time (right after sign-in), without starting the model. */
 let prefetchPromise: Promise<void> | undefined;
 export function prefetchModel(onProgress?: (got: number, total: number) => void): Promise<void> {

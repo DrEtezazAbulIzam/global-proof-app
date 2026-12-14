@@ -14,6 +14,7 @@ import ScoreIcon from '@mui/icons-material/CalculateOutlined';
 import DevicesIcon from '@mui/icons-material/DevicesRounded';
 import { api, type Device } from '../api';
 import PasswordField from '../components/PasswordField';
+import OfflineCard from '../components/OfflineCard';
 import { useI18n } from '../i18n';
 import { useUser } from '../useUser';
 import { useErrorText } from './Auth';
@@ -53,6 +54,8 @@ export default function Account() {
           </Stack>
         </CardContent>
       </Card>
+
+      <OfflineCard />
 
       <Card sx={{ mb: 2 }} data-testid="signature-card">
         <CardContent>
