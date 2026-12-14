@@ -51,9 +51,11 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           ? 'linear-gradient(120deg, #2A1838, #1D0F29)'
           : `linear-gradient(120deg, ${BRAND.violetDeep}, ${BRAND.violet} 45%, ${BRAND.violetMid})`,
         borderBottom: `3px solid ${BRAND.lime}`,
+        // the app on a phone draws under the status bar: keep the title below it
+        pt: 'max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px))',
         boxShadow: '0 10px 30px -18px rgba(29,15,41,.8)',
       }}>
-      <Toolbar sx={{ gap: 1, minHeight: { xs: 60, sm: 68 }, px: { xs: 2, sm: 3 } }}>
+      <Toolbar sx={{ gap: 1, minHeight: { xs: 64, sm: 68 }, px: { xs: 2, sm: 3 }, py: 0.75 }}>
         <Box onClick={onHome} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, cursor: onHome ? 'pointer' : 'default', minWidth: 0 }}>
           <Box sx={{ p: 0.4, borderRadius: 2, bgcolor: 'rgba(255,255,255,.12)', display: 'flex' }}><Logo size={32} /></Box>
           <Box sx={{ minWidth: 0 }}>

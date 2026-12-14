@@ -13,6 +13,7 @@ import ReportIcon from '@mui/icons-material/ArticleOutlined';
 import ScoreIcon from '@mui/icons-material/CalculateOutlined';
 import DevicesIcon from '@mui/icons-material/DevicesRounded';
 import { api, type Device } from '../api';
+import PasswordField from '../components/PasswordField';
 import { useI18n } from '../i18n';
 import { useUser } from '../useUser';
 import { useErrorText } from './Auth';
@@ -117,8 +118,8 @@ export default function Account() {
             <KeyIcon color="primary" /><Typography variant="h6">{c.acct.changePassword}</Typography>
           </Stack>
           <Stack spacing={1.5}>
-            <TextField size="small" type="password" label={c.acct.currentPassword} value={oldPw} onChange={(e) => setOldPw(e.target.value)} />
-            <TextField size="small" type="password" label={c.acct.newPassword} helperText={c.acct.passwordHint} value={newPw}
+            <PasswordField size="small" label={c.acct.currentPassword} value={oldPw} autoComplete="current-password" onChange={(e) => setOldPw(e.target.value)} />
+            <PasswordField size="small" autoComplete="new-password" label={c.acct.newPassword} helperText={c.acct.passwordHint} value={newPw}
               onChange={(e) => setNewPw(e.target.value)} />
             <Button variant="outlined" disabled={newPw.length < 8 || !oldPw}
               onClick={() => api.changePassword(oldPw, newPw).then(() => { setOldPw(''); setNewPw(''); setMsg({ ok: true, text: c.app.saved }); loadDevices(); })
@@ -143,7 +144,7 @@ export default function Account() {
         <DialogTitle>{c.acct.deleteTitle}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ mb: 2 }}>{c.acct.deleteConfirm}</Typography>
-          <TextField autoFocus fullWidth size="small" type="password" label={c.acct.currentPassword} value={delPw}
+          <PasswordField autoFocus fullWidth size="small" label={c.acct.currentPassword} value={delPw}
             onChange={(e) => setDelPw(e.target.value)} slotProps={{ htmlInput: { 'data-testid': 'delete-password' } }} />
           {delErr && <Alert severity="error" sx={{ mt: 2 }}>{delErr}</Alert>}
         </DialogContent>

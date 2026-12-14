@@ -14,6 +14,8 @@ import History from './views/History';
 import Account from './views/Account';
 import Support from './views/Support';
 import Impersonate from './views/Impersonate';
+import UpdateChecker from './components/UpdateChecker';
+import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
 import MyStats from './views/MyStats';
 import Write from './views/Write';
@@ -71,6 +73,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('');
   const route = useRoute();
+  const phone = useBottomNav();
   // refresh the profile (name, signature) from the server when online; offline keeps the cached copy
   useEffect(() => { if (currentUser()) api.me().catch(() => {}); }, []);
   // every new screen starts at the top
@@ -171,10 +174,13 @@ export default function App() {
     : p === '/account' ? <Account />
     : null;
 
+  // phones: bottom navigation for signed-in users (not while a file is being checked)
+  const showNav = phone && !!user && stage !== 'checking' && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email', '/impersonate'].includes(p);
+
   return (
     <>
       <TopBar onHome={stage === 'checking' ? undefined : () => go('/')} />
-      <Box key={p + (page ? '' : stage)} className="tq-page">
+      <Box key={p + (page ? '' : stage)} className="tq-page" sx={{ pb: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 16}px + env(safe-area-inset-bottom, 0px))` : 0 }}>
       {page}
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
@@ -187,6 +193,8 @@ export default function App() {
       )}
       </>}
       </Box>
+      {showNav && <BottomNav path={p} />}
+      <UpdateChecker />
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setError(null)}>
           {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}

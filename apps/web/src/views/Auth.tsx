@@ -6,6 +6,7 @@ import KeyIcon from '@mui/icons-material/KeyRounded';
 import MarkEmailIcon from '@mui/icons-material/MarkEmailReadRounded';
 import PageHeader from '../components/PageHeader';
 import { api, ApiError } from '../api';
+import PasswordField from '../components/PasswordField';
 import { useI18n } from '../i18n';
 import { go } from '../route';
 
@@ -80,7 +81,7 @@ export default function Auth({ mode, token, onDone }: { mode: Mode; token?: stri
                   autoComplete="email" slotProps={{ htmlInput: { dir: 'ltr', 'data-testid': 'email' } }} />
               )}
               {mode !== 'forgot' && (
-                <TextField label={mode === 'reset' ? c.acct.newPassword : c.acct.password} type="password" value={password}
+                <PasswordField label={mode === 'reset' ? c.acct.newPassword : c.acct.password} value={password}
                   onChange={(e) => setPassword(e.target.value)} required
                   helperText={mode === 'signup' || mode === 'reset' ? c.acct.passwordHint : undefined}
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}

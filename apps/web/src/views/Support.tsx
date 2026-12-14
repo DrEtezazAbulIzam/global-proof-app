@@ -18,7 +18,7 @@ export const SUPPORT = {
   developer: 'MedTechLE',
   developerUrl: 'https://medtechle.elcdt.com/',
 };
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = (import.meta.env.VITE_VERSION_NAME as string | undefined) ?? '1.0.0';
 
 /** On a phone WhatsApp opens directly in the app; on a computer, WhatsApp Web / Desktop. */
 const ON_PHONE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
