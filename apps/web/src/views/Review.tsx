@@ -23,6 +23,9 @@ import Stats, { computeStats } from '../components/Stats';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
 import MarkedPreview from '../components/MarkedPreview';
+import ScoreIcon from '@mui/icons-material/WorkspacePremiumRounded';
+import PagesIcon from '@mui/icons-material/AutoStoriesRounded';
+import WordsIcon from '@mui/icons-material/NotesRounded';
 import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
 import PreviewIcon from '@mui/icons-material/FindInPageRounded';
 import { BRAND } from '../theme';
@@ -66,17 +69,27 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           <Box sx={{ width: 72, height: 72, borderRadius: '22px', mx: 'auto', mb: 2, display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink }}>
             {total ? <DescriptionIcon sx={{ fontSize: 38 }} /> : <TaskAltIcon sx={{ fontSize: 38 }} />}
           </Box>
-          <Typography variant="h4" sx={{ fontSize: { xs: 24, md: 30 }, mb: 0.5 }} data-testid="summary">
-            {total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
+          <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{session.fileName}</Typography>
+          {/* one big number, then three small facts side by side */}
+          <Typography data-testid="summary" aria-label={total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
+            sx={{ fontSize: total ? 56 : 24, fontWeight: 800, lineHeight: 1.1 }}>
+            {total ? total : c.app.noErrorsFound}
           </Typography>
-          <Typography dir="ltr" color="text.secondary" noWrap>{session.fileName}</Typography>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ justifyContent: 'center', mt: 2, flexWrap: 'wrap' }}>
-            <Box sx={{ px: 1.6, py: 0.6, borderRadius: 99, bgcolor: BRAND.violet, color: '#fff', fontWeight: 800 }}>
-              {c.report.qualityScore}: {score.score}
-            </Box>
-            <Box sx={{ px: 1.6, py: 0.6, borderRadius: 99, bgcolor: (t) => alpha(t.palette.primary.main, 0.08), fontWeight: 700 }}>
-              {c.report.pages}: {session.doc.pages} · {c.report.words}: {session.doc.words}
-            </Box>
+          {total > 0 && <Typography color="text.secondary" sx={{ fontWeight: 600 }}>{c.app.errorsFoundLabel}</Typography>}
+          {/* each fact on its own line, each in its own colour */}
+          <Stack spacing={1} sx={{ mt: 2.5, textAlign: 'start' }}>
+            {([
+              [c.report.qualityScore, String(score.score), '#703E98', <ScoreIcon key="s" />],
+              [c.report.pages, String(session.doc.pages), '#0E8A7E', <PagesIcon key="p" />],
+              [c.report.words, session.doc.words.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB'), '#D9730D', <WordsIcon key="w" />],
+            ] as const).map(([label, value, col, icon]) => (
+              <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.1, borderRadius: '16px',
+                border: `1.5px solid ${alpha(col, 0.55)}`, bgcolor: alpha(col, 0.08) }}>
+                <Box sx={{ width: 36, height: 36, borderRadius: '12px', display: 'grid', placeItems: 'center', bgcolor: col, color: '#fff', '& svg': { fontSize: 20 } }}>{icon}</Box>
+                <Typography sx={{ flex: 1, fontWeight: 600 }}>{label}</Typography>
+                <Typography sx={{ fontSize: 20, fontWeight: 800, color: col }}>{value}</Typography>
+              </Box>
+            ))}
           </Stack>
           {session.textlessPages.length > 0 && (
             <Alert severity="info" sx={{ mt: 2, textAlign: 'start' }} data-testid="textless">

@@ -31,12 +31,6 @@ export default function MarkedPreview({ session, open, onClose }: { session: Ses
             <Typography sx={{ fontWeight: 800 }} noWrap>{c.app.markedTitle}</Typography>
             <Typography variant="caption" sx={{ opacity: 0.8 }} noWrap component="div">{session.fileName}</Typography>
           </Box>
-          <Button variant="contained" color="secondary" startIcon={busy ? <CircularProgress size={16} /> : <ShareIcon />} disabled={busy}
-            data-testid="save-marked" sx={{ borderRadius: 99, fontWeight: 800 }}
-            onClick={async () => {
-              setBusy(true); setErr(null);
-              try { await exportMarkedPdf(session); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
-            }}>{c.app.saveShare}</Button>
         </Toolbar>
       </AppBar>
       <Box ref={box} sx={{ bgcolor: '#EFE8F5', flex: 1, overflowY: 'auto', py: 2, pb: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}>
@@ -45,6 +39,15 @@ export default function MarkedPreview({ session, open, onClose }: { session: Ses
         {open && pages.map((p) => (
           <PdfPage key={p} pdf={session.pdf} page={p} width={w} findings={shown} selected={null} onSelect={() => {}} />
         ))}
+      </Box>
+      {/* the one action, always in reach */}
+      <Box sx={{ px: 2, pt: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom, 0px))', bgcolor: 'background.paper', borderTop: '1px solid #B8A3CF' }}>
+          <Button variant="contained" color="secondary" startIcon={busy ? <CircularProgress size={16} /> : <ShareIcon />} disabled={busy}
+            data-testid="save-marked" fullWidth size="large" sx={{ borderRadius: 99, fontWeight: 800 }}
+            onClick={async () => {
+              setBusy(true); setErr(null);
+              try { await exportMarkedPdf(session); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+            }}>{c.app.saveShare}</Button>
       </Box>
     </Dialog>
   );
