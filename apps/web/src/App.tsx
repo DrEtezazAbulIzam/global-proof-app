@@ -3,7 +3,7 @@ import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
-import Checking, { checkPercent } from './views/Checking';
+import Checking, { checkPercent, etaText } from './views/Checking';
 import Review from './views/Review';
 import Report from './views/Report';
 import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
@@ -77,6 +77,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('');
   const fileNameRef = useRef('');
+  const startedAt = useRef(Date.now());
   fileNameRef.current = fileName;
   const route = useRoute();
   const phone = useBottomNav();
@@ -133,7 +134,7 @@ export default function App() {
   // Android: keep working in the background while a check (or levels 3-4 on the server) is running
   const busyPct = stage === 'checking' && progress ? Math.floor(checkPercent(progress) / 5) * 5 : null;
   useEffect(() => {
-    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}%`);
+    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, busyPct ?? 0, startedAt.current)}`);
     else if (jobActive) keepAlive(c.app.bgServer, fileName);
     else releaseAlive();
   }, [stage, busyPct, jobActive, fileName, c, f]);
@@ -187,6 +188,7 @@ export default function App() {
   async function start(file: File, options: CheckOptions) {
     setError(null);
     setStage('checking');
+    startedAt.current = Date.now();
     setFileName(file.name);
     setProgress({ stage: 'extract', done: 0, total: 1 });
     try {
@@ -242,7 +244,7 @@ export default function App() {
       {page}
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
-      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} />}
+      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} />}
       {stage === 'review' && session && (
         <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} />
       )}
@@ -254,7 +256,7 @@ export default function App() {
       {showNav && <BottomNav path={p} />}
       {(page || p !== '/') && stage === 'checking' && progress && (
         <BackgroundCheck aboveNav={showNav} pct={checkPercent(progress)} onOpen={() => go('/')}
-          label={f(c.app.bgChecking, { name: fileName })} />
+          label={`${f(c.app.bgChecking, { name: fileName })}`} sub={etaText(c, f, checkPercent(progress), startedAt.current)} />
       )}
       {(page || p !== '/') && stage !== 'checking' && jobActive && (
         <BackgroundCheck aboveNav={showNav} pct={session?.server?.total ? Math.round(((session.server.progress ?? 0) / session.server.total) * 100) : null}

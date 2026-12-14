@@ -8,7 +8,7 @@ import { BRAND } from '../theme';
  * While a file is being checked (or levels 3-4 run on the server) and the person is on another page,
  * a small bar above the bottom navigation shows the progress; tapping it returns to the check.
  */
-export default function BackgroundCheck({ label, pct, aboveNav, onOpen }: { label: string; pct: number | null; aboveNav: boolean; onOpen: () => void }) {
+export default function BackgroundCheck({ label, sub, pct, aboveNav, onOpen }: { label: string; sub?: string; pct: number | null; aboveNav: boolean; onOpen: () => void }) {
   const { dir } = useI18n();
   return (
     <ButtonBase onClick={onOpen} data-testid="background-check" className="screen-only" sx={{
@@ -18,10 +18,13 @@ export default function BackgroundCheck({ label, pct, aboveNav, onOpen }: { labe
       boxShadow: '0 10px 28px -10px rgba(29,15,41,.7)', border: `1.5px solid ${BRAND.lime}`,
     }}>
       <Box sx={{ position: 'relative', display: 'grid', placeItems: 'center' }}>
-        <CircularProgress size={34} thickness={4.5} variant={pct ? 'determinate' : 'indeterminate'} value={pct ?? 0} sx={{ color: BRAND.lime }} />
-        {pct ? <Typography sx={{ position: 'absolute', fontSize: 10.5, fontWeight: 800 }}>{pct}</Typography> : null}
+        <CircularProgress size={40} thickness={4.5} variant={pct ? 'determinate' : 'indeterminate'} value={pct ?? 0} sx={{ color: BRAND.lime }} />
+        {pct ? <Typography sx={{ position: 'absolute', fontSize: 10, fontWeight: 800 }}>{pct}%</Typography> : null}
       </Box>
-      <Typography noWrap sx={{ flex: 1, fontWeight: 700, fontSize: 14, textAlign: 'start' }}>{label}</Typography>
+      <Box sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
+        <Typography noWrap sx={{ fontWeight: 700, fontSize: 14 }}>{label}</Typography>
+        {sub && <Typography noWrap sx={{ fontSize: 12.5, color: BRAND.lime, fontWeight: 700 }}>{sub}</Typography>}
+      </Box>
       <ArrowIcon sx={{ transform: dir === 'rtl' ? 'none' : 'rotate(180deg)', opacity: 0.85 }} />
     </ButtonBase>
   );
