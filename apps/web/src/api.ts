@@ -64,6 +64,13 @@ function setTokens(t: Tokens | null) {
   listeners.forEach((fn) => fn(t?.user ?? null));
 }
 
+/** The administration opened the app as this user (from the dashboard): take that session over. */
+export function adoptSession(t: Tokens) {
+  save('impersonated', true);
+  setTokens(t);
+}
+export const isImpersonated = () => !!tokens && load<boolean>('impersonated', false);
+
 function deviceName() {
   const ua = navigator.userAgent;
   const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Windows/.test(ua) ? 'Windows'
@@ -130,6 +137,7 @@ export const api = {
   scoringHistory: () => call<{ id: number; action: 'set' | 'reset'; value: Scoring | null; created_at: string; by: string }[]>('/me/scoring/history'),
   async logout() {
     try { await call('/auth/logout', { method: 'POST' }); } catch { /* offline: forget locally anyway */ }
+    save('impersonated', false);
     setTokens(null);
   },
   forgot: (email: string) => post('/auth/forgot', { email }),

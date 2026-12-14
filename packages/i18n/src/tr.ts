@@ -453,6 +453,8 @@ export const tr: Catalogue = {
     signIn: 'Giriş yap',
     signUp: 'Hesap oluştur',
     signOut: 'Çıkış yap',
+    impersonating: 'Yönetimden {name} olarak giriş yaptınız.',
+    impersonateEnd: 'Çık',
     email: 'E-posta',
     password: 'Şifre',
     name: 'Ad soyad',

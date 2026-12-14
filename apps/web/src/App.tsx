@@ -13,6 +13,7 @@ import Auth from './views/Auth';
 import History from './views/History';
 import Account from './views/Account';
 import Support from './views/Support';
+import Impersonate from './views/Impersonate';
 import Standards from './views/Standards';
 import MyStats from './views/MyStats';
 import Write from './views/Write';
@@ -157,6 +158,7 @@ export default function App() {
   const token = route.query.get('token');
   const page =
     p === '/signin' || p === '/signup' || p === '/forgot' ? <Auth mode={p.slice(1) as 'signin'} onDone={() => go('/')} />
+    : p === '/impersonate' ? <Impersonate data={route.query.get('s')} onDone={() => go('/')} />
     : p === '/reset-password' ? <Auth mode="reset" token={token} onDone={() => go('/')} />
     : p === '/verify-email' ? <Auth mode="verify" token={token} onDone={() => go('/')} />
     : p === '/support' ? <Support />

@@ -17,7 +17,7 @@ import HelpIcon from '@mui/icons-material/SupportAgentOutlined';
 import LogoutIcon from '@mui/icons-material/LogoutRounded';
 import LoginIcon from '@mui/icons-material/LoginRounded';
 import { LANGS, type Lang } from '@global-proof/i18n';
-import { api } from '../api';
+import { api, isImpersonated } from '../api';
 import { go } from '../route';
 import { useUser } from '../useUser';
 import { useI18n } from '../i18n';
@@ -33,7 +33,7 @@ export function Logo({ size = 34 }: { size?: number }) {
 
 /** Same bar on phone and desktop: logo + one menu (account, language, theme, support). */
 export default function TopBar({ onHome }: { onHome?: () => void }) {
-  const { lang, setLang, c, dir } = useI18n();
+  const { lang, setLang, c, f, dir } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const side = dir === 'rtl' ? 'left' : 'right';
   const { mode, toggle } = useColorMode();
@@ -123,6 +123,16 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           )}
         </Menu>
       </Toolbar>
+      {/* opened by the administration as this user */}
+      {user && isImpersonated() && (
+        <Box sx={{ bgcolor: 'secondary.main', color: '#311B42', px: 2, py: 0.75, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }} data-testid="impersonation">
+          <Typography sx={{ fontSize: 13.5, fontWeight: 700, flex: 1 }}>{f(c.acct.impersonating, { name: user.name || user.email })}</Typography>
+          <Box component="button" onClick={() => { api.logout(); go('/'); }}
+            sx={{ border: '1.5px solid #311B42', bgcolor: 'transparent', color: 'inherit', borderRadius: 999, px: 1.5, py: 0.25, font: 'inherit', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
+            {c.acct.impersonateEnd}
+          </Box>
+        </Box>
+      )}
     </AppBar>
   );
 }

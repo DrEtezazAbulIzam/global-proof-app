@@ -453,6 +453,8 @@ export const ar: Catalogue = {
     signIn: 'تسجيل الدخول',
     signUp: 'إنشاء حساب',
     signOut: 'تسجيل الخروج',
+    impersonating: 'أنت داخل بحساب {name} من الإدارة.',
+    impersonateEnd: 'خروج',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
     name: 'الاسم الكامل',

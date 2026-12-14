@@ -451,6 +451,8 @@ export const en = {
     signIn: 'Sign in',
     signUp: 'Create account',
     signOut: 'Sign out',
+    impersonating: 'You are signed in as {name} from the administration.',
+    impersonateEnd: 'Leave',
     email: 'Email',
     password: 'Password',
     name: 'Full name',
