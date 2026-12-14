@@ -15,6 +15,7 @@ import Account from './views/Account';
 import Support from './views/Support';
 import Impersonate from './views/Impersonate';
 import UpdateChecker from './components/UpdateChecker';
+import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
 import MyStats from './views/MyStats';
@@ -195,6 +196,7 @@ export default function App() {
       </Box>
       {showNav && <BottomNav path={p} />}
       <UpdateChecker />
+      <ModelPrefetch active={!!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setError(null)}>
           {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}

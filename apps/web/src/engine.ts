@@ -92,6 +92,26 @@ async function fetchCached(url: string, onProgress?: (got: number, total: number
   return buf;
 }
 
+/** Is the offline model already on this device? */
+export async function modelCached(): Promise<boolean> {
+  try { return !!(await (await caches.open(CACHE)).match(`${MODEL_ROOT}${MODEL}/model.int8.onnx`)); } catch { return false; }
+}
+
+/** Download the offline model files ahead of time (right after sign-in), without starting the model. */
+let prefetchPromise: Promise<void> | undefined;
+export function prefetchModel(onProgress?: (got: number, total: number) => void): Promise<void> {
+  prefetchPromise ??= (async () => {
+    const base = `${MODEL_ROOT}${MODEL}/`;
+    await Promise.all([
+      fetchCached(`${base}model.int8.onnx`, onProgress),
+      fetchCached(`${base}labels.json`),
+      fetchCached(`${base}verb-form-vocab.txt`),
+      AutoTokenizer.from_pretrained(MODEL),
+    ]);
+  })().catch((e) => { prefetchPromise = undefined; throw e; });
+  return prefetchPromise;
+}
+
 let gectorPromise: Promise<Gector> | undefined;
 export function loadGector(onProgress?: (got: number, total: number) => void): Promise<Gector> {
   gectorPromise ??= (async () => {
