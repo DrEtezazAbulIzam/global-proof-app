@@ -17,13 +17,15 @@ import { BRAND } from '../theme';
 import { load, save } from '../storage';
 
 /** One step: choose the PDF and the check starts. Options keep sensible defaults behind "Settings". */
+const LEVEL_COL: Record<number, string> = { 1: '#311B42', 2: '#703E98', 3: '#0091FF', 4: '#0E8A7E' };
+
 export default function Home({ onStart }: { onStart: (file: File, o: CheckOptions) => void }) {
   const { c } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [open, setOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
-  const [levels, setLevels] = useState<Level[]>(() => load('levels', [1, 2] as Level[]));
+  const [levels, setLevels] = useState<Level[]>(() => load('levels', [1, 2, 3, 4] as Level[]));
   const [dialect, setDialect] = useState<Dialect>(() => load('dialect', 'us' as Dialect));
   const [medical, setMedical] = useState<boolean>(() => load('medical', true));
   useEffect(() => {
@@ -84,6 +86,36 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                 {c.app.dropHere}
               </Typography>
             </Box>
+
+            {/* the levels for this file, chosen right here before each check */}
+            <Typography sx={{ fontWeight: 800, mt: 2.5, mb: 1 }}>{c.app.levelsForFile}</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }} data-testid="home-levels">
+              {([1, 2, 3, 4] as Level[]).map((l) => {
+                const on = levels.includes(l);
+                const col = LEVEL_COL[l];
+                const needsNet = l > 2;
+                return (
+                  <Box key={l} component="button" type="button" onClick={() => toggleLevel(l)} data-testid={`home-level-${l}`} aria-pressed={on}
+                    sx={{
+                      display: 'flex', alignItems: 'center', gap: 1, p: 1.2, borderRadius: '16px', cursor: 'pointer', font: 'inherit',
+                      textAlign: 'start', color: 'text.primary', border: `2px solid ${on ? col : alpha(col, 0.3)}`,
+                      bgcolor: on ? alpha(col, 0.1) : 'transparent', opacity: needsNet && !online ? 0.55 : 1, transition: 'all .15s',
+                    }}>
+                    <Box sx={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0,
+                      bgcolor: on ? col : alpha(col, 0.15), color: on ? '#fff' : col }}>
+                      {on ? <CheckIcon sx={{ fontSize: 17 }} /> : l}
+                    </Box>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.35 }}>{l}. {c.level[l].name}</Typography>
+                      <Typography sx={{ fontSize: 11.5, color: needsNet ? 'primary.main' : 'text.secondary', lineHeight: 1.4 }}>
+                        {needsNet ? c.app.needsInternet : c.app.worksOffline}
+                      </Typography>
+                    </Box>
+                  </Box>
+                );
+              })}
+            </Box>
+            {!online && levels.some((l) => l > 2) && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
 
             <Stack direction="row" spacing={1} sx={{ mt: 2.5, alignItems: 'center' }}>
               <Stack direction="row" spacing={0.8} sx={{ flex: 1, alignItems: 'center', color: 'text.secondary', minWidth: 0 }}>
