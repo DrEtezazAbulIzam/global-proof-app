@@ -1,0 +1,83 @@
+import type { RunProgress } from './engine';
+
+/**
+ * Honest time left. Each stage's speed (seconds per page) is measured on this device and remembered, so the
+ * estimate for the next file comes from how fast this phone really is. Inside a stage that reports its own steps
+ * (the main model, sentence by sentence) the time left comes from the speed seen so far in that stage.
+ */
+const ORDER = ['extract', 'harper', 'gector', 'rules'] as const;
+type Stage = (typeof ORDER)[number];
+// first-time guesses for a mid-range phone, replaced by what this device measures
+const DEFAULT: Record<Stage, number> = { extract: 0.4, harper: 2.5, gector: 9, rules: 0.6 };
+const KEY = 'globalproof:stageSpeed';
+
+function measured(): Partial<Record<Stage, number>> {
+  try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; }
+}
+function learned(): Record<Stage, number> {
+  return { ...DEFAULT, ...measured() };
+}
+function remember(stage: Stage, secPerPage: number) {
+  if (!isFinite(secPerPage) || secPerPage <= 0) return;
+  try {
+    const m = measured();
+    const old = m[stage];
+    m[stage] = old ? old * 0.4 + secPerPage * 0.6 : secPerPage; // the first measurement replaces the guess
+    localStorage.setItem(KEY, JSON.stringify(m));
+  } catch { /* storage unavailable: keep the guesses */ }
+}
+
+let run: { pages: number; t0: number; stage: Stage; stageT0: number; withSteps: boolean; skipped: Set<Stage>; lastPct: number } | null = null;
+
+/** Called when the device part of a check starts; `skip` are stages that will not run (e.g. no model). */
+export function etaBegin(pages: number, skip: Stage[] = []) {
+  const now = Date.now();
+  run = { pages: Math.max(1, pages), t0: now, stage: 'extract', stageT0: now, withSteps: false, skipped: new Set(skip), lastPct: 0 };
+}
+
+function track(p: RunProgress) {
+  if (!run) return;
+  if (p.download) { run.stageT0 = Date.now(); run.t0 = Date.now(); return; } // a first-time model download is not checking time
+  const st = (p.stage === 'done' ? null : p.stage) as Stage | null;
+  if (st !== run.stage) {
+    const now = Date.now();
+    remember(run.stage, (now - run.stageT0) / 1000 / run.pages);
+    if (!st) { run = null; return; }
+    // stages jumped over did not run this time
+    for (let i = ORDER.indexOf(run.stage) + 1; i < ORDER.indexOf(st); i++) run.skipped.add(ORDER[i]);
+    run.stage = st; run.stageT0 = now; run.withSteps = false;
+  }
+  if (p.total > 1 && p.done > 0) run.withSteps = true;
+}
+
+/** Seconds left, or null while there is nothing to go on yet. */
+function secondsLeft(p: RunProgress): number | null {
+  if (!run) return null;
+  const sp = learned();
+  const now = Date.now();
+  const inStage = (now - run.stageT0) / 1000;
+  let cur: number;
+  if (run.withSteps && p.total > 1 && p.done > 0 && inStage > 2) cur = (inStage / p.done) * (p.total - p.done);
+  else cur = Math.max(sp[run.stage] * run.pages - inStage, sp[run.stage] * run.pages * 0.15);
+  let later = 0;
+  for (let i = ORDER.indexOf(run.stage) + 1; i < ORDER.length; i++) if (!run.skipped.has(ORDER[i])) later += sp[ORDER[i]] * run.pages;
+  return cur + later;
+}
+
+/** One number for the whole run, by time (never goes back). */
+export function checkPercent(p: RunProgress): number {
+  if (p.stage === 'done') return 100;
+  track(p);
+  if (!run) return 0;
+  const left = secondsLeft(p) ?? 0;
+  const spent = (Date.now() - run.t0) / 1000;
+  const pct = Math.min(99, Math.round((spent / Math.max(1, spent + left)) * 100));
+  run.lastPct = Math.max(run.lastPct, pct);
+  return run.lastPct;
+}
+
+export function etaSeconds(p: RunProgress | null): number | null {
+  if (!p || p.download || p.stage === 'done') return null;
+  track(p);
+  return secondsLeft(p);
+}

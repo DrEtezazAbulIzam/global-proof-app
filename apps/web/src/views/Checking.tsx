@@ -3,23 +3,16 @@ import FactCheckIcon from '@mui/icons-material/FactCheckRounded';
 import { useI18n } from '../i18n';
 import type { RunProgress } from '../engine';
 import { BRAND } from '../theme';
+import { checkPercent, etaSeconds } from '../eta';
 
-// share of the whole run taken by each stage, for one simple percentage
-const SPAN: Record<string, [number, number]> = { extract: [0, 8], harper: [8, 25], gector: [25, 92], rules: [92, 99], done: [100, 100] };
+export { checkPercent } from '../eta';
 
-/** One sentence, one number: no technical stages for the user to read. */
-export function checkPercent(progress: RunProgress): number {
-  const [a, b] = SPAN[progress.stage] ?? [0, 100];
-  const part = progress.total ? progress.done / progress.total : 0;
-  return Math.round(a + (b - a) * part);
-}
-
-/** Time left, from how fast the check went so far (shown once it is past 5%). */
-export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof useI18n>['f'], pct: number, startedAt: number): string {
-  if (pct < 5 || pct >= 100) return c.app.etaEstimating;
-  const left = ((Date.now() - startedAt) / pct) * (100 - pct) / 1000;
-  if (left < 60) return c.app.etaUnderMinute;
-  return f(c.app.etaMinutes, { n: Math.ceil(left / 60) });
+/** Time left, rounded up, from this device's measured speed. */
+export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof useI18n>['f'], progress: RunProgress | null): string {
+  const left = etaSeconds(progress);
+  if (left === null) return c.app.etaEstimating;
+  if (left < 45) return c.app.etaUnderMinute;
+  return f(c.app.etaMinutes, { n: Math.ceil((left + 15) / 60) });
 }
 
 export default function Checking({ progress, fileName, startedAt }: { progress: RunProgress; fileName?: string; startedAt: number }) {
@@ -43,7 +36,7 @@ export default function Checking({ progress, fileName, startedAt }: { progress: 
           </Box>
           <Typography variant="h5" sx={{ mb: 1 }}>{c.app.checkingFile}</Typography>
           {fileName && <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{fileName}</Typography>}
-          {!progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, pct, startedAt)}</Typography>}
+          {!progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, progress)}</Typography>}
           <Typography variant="body2" color="text.secondary">
             {dl ? f(c.app.firstTimeDownload, { p: Math.round((dl.got / Math.max(1, dl.total)) * 100) }) : c.app.checkingHint}
           </Typography>

@@ -4,6 +4,7 @@ import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
 import Checking, { checkPercent, etaText } from './views/Checking';
+import { etaBegin } from './eta';
 import Review from './views/Review';
 import Report from './views/Report';
 import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
@@ -97,6 +98,13 @@ export default function App() {
   const [fileName, setFileName] = useState<string>('');
   const fileNameRef = useRef('');
   const startedAt = useRef(Date.now());
+  // re-read the time left every second, also while a long step sends no news
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (stage !== 'checking') return;
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [stage]);
   fileNameRef.current = fileName;
   const route = useRoute();
   const phone = useBottomNav();
@@ -153,7 +161,7 @@ export default function App() {
   // Android: keep working in the background while a check (or levels 3-4 on the server) is running
   const busyPct = stage === 'checking' && progress ? Math.floor(checkPercent(progress) / 5) * 5 : null;
   useEffect(() => {
-    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, busyPct ?? 0, startedAt.current)}`);
+    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, progress)}`);
     else if (jobActive) keepAlive(c.app.bgServer, fileName);
     else releaseAlive();
   }, [stage, busyPct, jobActive, fileName, c, f]);
@@ -217,6 +225,7 @@ export default function App() {
       if (doc.words < 15 * doc.pages) throw new Error(c.app.scannedPdf);
       const dictionary = load<string[]>('dictionary', []);
       const opts = { ...options, dictionary };
+      etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
       const findings = await runCheck(doc, opts, setProgress);
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
@@ -280,7 +289,7 @@ export default function App() {
       {showNav && <BottomNav path={p} />}
       {(page || p !== '/') && stage === 'checking' && progress && (
         <BackgroundCheck aboveNav={showNav} pct={checkPercent(progress)} onOpen={() => go('/')}
-          label={`${f(c.app.bgChecking, { name: fileName })}`} sub={etaText(c, f, checkPercent(progress), startedAt.current)} />
+          label={`${f(c.app.bgChecking, { name: fileName })}`} sub={etaText(c, f, progress)} />
       )}
       {(page || p !== '/') && stage !== 'checking' && jobActive && (
         <BackgroundCheck aboveNav={showNav} pct={session?.server?.total ? Math.round(((session.server.progress ?? 0) / session.server.total) * 100) : null}
