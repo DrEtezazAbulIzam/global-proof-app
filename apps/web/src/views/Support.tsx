@@ -101,7 +101,7 @@ export default function Support() {
           {/* developer: logo and website (dark logo on light theme, white logo on dark theme) */}
           <Box component="a" href={SUPPORT.developerUrl} target="_blank" rel="noopener" data-testid="developer"
             sx={{ mt: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, p: 2, borderRadius: '14px', textDecoration: 'none', color: 'inherit',
-              border: '1.5px solid', borderColor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#CDBFDD') }}>
+              border: '1.5px solid', borderColor: (t) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF') }}>
             <Typography variant="body2" color="text.secondary">© {new Date().getFullYear()} {c.acct.developedBy}</Typography>
             <Box component="img" alt="MedTechLE — Where AI Meets Care"
               src={`${import.meta.env.BASE_URL}${theme.palette.mode === 'dark' ? 'medtechle-logo-white.png' : 'medtechle-logo.png'}`}

@@ -22,7 +22,7 @@ export default function MyStats() {
   const monthName = (m: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { month: 'short', year: '2-digit' }).format(new Date(m + '-15'));
 
   const tile = (label: string, value: string | number, accent = false, sub?: string) => (
-    <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#CDBFDD'),  bgcolor: accent ? BRAND.violet : (t) => alpha(t.palette.primary.main, 0.06), color: accent ? '#fff' : 'text.primary' }}>
+    <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'),  bgcolor: accent ? BRAND.violet : (t) => alpha(t.palette.primary.main, 0.06), color: accent ? '#fff' : 'text.primary' }}>
       <Typography sx={{ fontSize: 13, opacity: 0.8 }}>{label}</Typography>
       <Typography sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.3 }}>{value}</Typography>
       {sub && <Typography sx={{ fontSize: 12, opacity: 0.75 }}>{sub}</Typography>}

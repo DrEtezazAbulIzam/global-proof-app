@@ -79,7 +79,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
 
         <Typography sx={{ fontWeight: 700, fontSize: 15, lineHeight: 1.7, mb: 1.2 }}>{msg(fi.code, fi.params)}</Typography>
 
-        <Box sx={{ p: 1.5, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#CDBFDD'), bgcolor: (t) => t.palette.mode === 'dark' ? alpha('#fff', 0.04) : alpha(BRAND.violetSoft, 0.7) }}>
+        <Box sx={{ p: 1.5, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'), bgcolor: (t) => t.palette.mode === 'dark' ? alpha('#fff', 0.04) : alpha(BRAND.violetSoft, 0.7) }}>
           <SentenceWithError finding={fi} />
         </Box>
 

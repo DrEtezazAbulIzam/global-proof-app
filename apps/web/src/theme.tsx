@@ -53,7 +53,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
           ? { default: BRAND.violetDeep, paper: '#26152F' }
           : { default: '#EFE8F5', paper: '#FFFFFF' },
         text: dark ? { primary: '#F5EFFA', secondary: BRAND.violetLight } : { primary: BRAND.ink, secondary: '#5E5368' },
-        divider: dark ? alpha(BRAND.violetLight, 0.3) : alpha(BRAND.violet, 0.22),
+        divider: dark ? alpha(BRAND.violetLight, 0.34) : alpha(BRAND.violet, 0.28),
       },
       shape: { borderRadius: 14 },
       breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 } },
@@ -126,7 +126,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
             root: {
               position: 'relative',
               borderRadius: 20,
-              border: `1.5px solid ${dark ? alpha(BRAND.violetLight, 0.38) : '#CDBFDD'}`,
+              border: `1.5px solid ${dark ? alpha(BRAND.violetLight, 0.38) : '#B8A3CF'}`,
               background: dark ? alpha('#26152F', 0.92) : '#FFFFFF',
               backdropFilter: 'blur(6px)',
               boxShadow: dark

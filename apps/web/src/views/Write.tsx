@@ -70,7 +70,7 @@ export default function Write() {
           <TextField fullWidth multiline minRows={7} value={text} onChange={(e) => setText(e.target.value)}
             placeholder="The trainee recieve feedback after every session." slotProps={{ htmlInput: { dir: 'ltr', 'data-testid': 'write-input', spellCheck: false } }} />
           {text.trim() && (
-            <Box dir="ltr" sx={{ mt: 2, p: 2, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#CDBFDD'),  bgcolor: (t) => alpha(t.palette.primary.main, 0.04), whiteSpace: 'pre-wrap', lineHeight: 2, textAlign: 'start', fontSize: 16 }}>
+            <Box dir="ltr" sx={{ mt: 2, p: 2, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'),  bgcolor: (t) => alpha(t.palette.primary.main, 0.04), whiteSpace: 'pre-wrap', lineHeight: 2, textAlign: 'start', fontSize: 16 }}>
               {marked}
             </Box>
           )}
