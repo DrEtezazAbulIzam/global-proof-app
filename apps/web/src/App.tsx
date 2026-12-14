@@ -16,7 +16,7 @@ import Support from './views/Support';
 import Impersonate from './views/Impersonate';
 import UpdateChecker from './components/UpdateChecker';
 import BackgroundCheck from './components/BackgroundCheck';
-import { notify, lightStatusBar } from './notify';
+import { notify, lightStatusBar, keepAlive, releaseAlive } from './notify';
 import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
@@ -128,6 +128,14 @@ export default function App() {
     tick();
     return () => { stop = true; };
   }, [jobId, jobActive]);
+
+  // Android: keep working in the background while a check (or levels 3-4 on the server) is running
+  const busyPct = stage === 'checking' && progress ? Math.floor(checkPercent(progress) / 5) * 5 : null;
+  useEffect(() => {
+    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}%`);
+    else if (jobActive) keepAlive(c.app.bgServer, fileName);
+    else releaseAlive();
+  }, [stage, busyPct, jobActive, fileName, c, f]);
 
   // levels 3-4 could not start (offline, or the AI server was down): try again, by hand or when back online
   const retrying = useRef(false);

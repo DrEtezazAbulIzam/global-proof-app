@@ -206,7 +206,7 @@ export const en = {
     homeTitle: 'Proofread your English file',
     homeHint: 'Choose the file and we will check it and prepare the report.',
     checkingFile: 'Checking your file…',
-    checkingHint: 'This takes a moment. Keep this page open.',
+    checkingHint: 'The check continues if you open another page or app; a notification arrives when it is done.',
     firstTimeDownload: 'First time only: preparing the checker ({p}%)',
     foundErrors: 'We found {n} errors',
     noErrorsFound: 'We found no errors',

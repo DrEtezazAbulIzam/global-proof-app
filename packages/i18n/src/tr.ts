@@ -208,7 +208,7 @@ export const tr: Catalogue = {
     homeTitle: 'İngilizce dosyanızı denetleyin',
     homeHint: 'Dosyayı seçin; biz denetleyip raporu hazırlayalım.',
     checkingFile: 'Dosyanız denetleniyor…',
-    checkingHint: 'Bu biraz sürer. Bu sayfayı açık tutun.',
+    checkingHint: 'Başka bir sayfaya veya uygulamaya geçildiğinde denetim sürer; bittiğinde bildirim gelir.',
     firstTimeDownload: 'Yalnızca ilk kez: denetleyici hazırlanıyor (%{p})',
     foundErrors: '{n} hata bulduk',
     noErrorsFound: 'Hiç hata bulmadık',
