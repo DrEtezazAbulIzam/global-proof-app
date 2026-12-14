@@ -9,6 +9,8 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:8.13.0'
         classpath 'com.google.gms:google-services:4.4.4'
+        // the notifications plugin is written in Kotlin (it expects Android Gradle 9, which has Kotlin built in)
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.21'
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
@@ -26,4 +28,11 @@ allprojects {
 
 task clean(type: Delete) {
     delete rootProject.buildDir
+}
+
+// give Kotlin to the plugins that need it (local notifications for the "new version" alert)
+subprojects { p ->
+    p.plugins.withId('com.android.library') {
+        if (p.name == 'capacitor-local-notifications') p.apply plugin: 'org.jetbrains.kotlin.android'
+    }
 }
