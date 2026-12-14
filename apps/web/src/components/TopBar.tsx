@@ -24,7 +24,7 @@ import { useI18n } from '../i18n';
 import { useColorMode, BRAND } from '../theme';
 
 /** The admin dashboard is a separate site (global-proof-dashboard); not offered inside the phone apps. */
-const DASHBOARD_URL = (import.meta.env.VITE_DASHBOARD_URL as string | undefined) ?? 'https://admin.global-proof.elcdt.com/';
+const DASHBOARD_URL = (import.meta.env.VITE_DASHBOARD_URL as string | undefined) ?? 'https://global-proof-admin.elcdt.com/';
 const NATIVE = import.meta.env.BASE_URL === './';
 
 export function Logo({ size = 34 }: { size?: number }) {
