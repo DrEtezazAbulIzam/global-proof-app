@@ -95,6 +95,9 @@ export function dialectRule(text: string, dialect: Dialect): Raw[] {
 }
 
 /** email / e-mail / e mail and decision-making / decision making in the same document. */
+const FUNCTION_WORDS = new Set(['that', 'is', 'are', 'the', 'a', 'an', 'and', 'or', 'of', 'to', 'in', 'on', 'for', 'which',
+  'who', 'it', 'this', 'these', 'those', 'was', 'were', 'be', 'by', 'with', 'as', 'at', 'from', 'but']);
+
 export function variantRule(text: string): Raw[] {
   const out: Raw[] = [];
   const forms = new Map<string, Map<string, [number, number, string][]>>(); // key -> form -> occurrences
@@ -106,6 +109,8 @@ export function variantRule(text: string): Raw[] {
   };
   for (const m of text.matchAll(/\b([A-Za-z]+)-([A-Za-z]+)\b/g)) {
     const a = m[1].toLowerCase(), b = m[2].toLowerCase(), s = m.index ?? 0;
+    // a hyphen used as a dash ("systems-that is the…") is not a compound word
+    if (FUNCTION_WORDS.has(a) || FUNCTION_WORDS.has(b)) continue;
     add(a + b, 'hyphen', s, s + m[0].length, m[0]);
   }
   const keys = new Set(forms.keys());

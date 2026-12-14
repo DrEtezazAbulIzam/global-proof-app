@@ -56,6 +56,7 @@ export function skipZones(text: string): [number, number][] {
   add(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g);
   add(/\b(?:[A-Z] ){3,}[A-Z]\b/g);
   // journal boilerplate: licence notice, author block before the title, article metadata
+  add(/\b(?:open\s+)?access article (?:distributed )?under the (?:terms of the )?CC[ -]BY[^\n.]{0,40}/gi);
   add(/Copyright\s*©[\s\S]{0,260}?(?:licenses\/[^\s)]*\)?|licen[cs]e\b)/g);
   add(/\b(?:Article History|Publication Issue|Page Number|Received|Revised|Accepted|Published|Keywords?|Corresponding author)\s*:[^\n.]{0,60}/g);
   // the author line under the title (only near the start: "Dr." in the text itself is checked)
@@ -121,7 +122,13 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
   // suggestion, so the spelling checker must not call them misspellings (programme → "programmed")
   let all: Raw[] = harper.filter((f) => !(f.mqm === 'linguistic/spelling'
-    && (isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0]))));
+    && (isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0])
+      // a correct word with 's ("telehealth's"): the checker only suggests the bare word
+      || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/['’]s$/, '')
+      // both spellings are in use: pre-processing / preprocessing
+      || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/-/g, '')))
+    // a letter label in brackets is not an article: "Figure (A) AI"
+    && !(f.code === 'harper.miscellaneous' && /^a$/i.test(f.problem) && doc.text[f.start - 1] === '('));
   // deterministic level-1 rules fill gaps left by Harper
   for (const x of mechanicsRules(doc.text)) {
     const hit = all.filter((y) => overlaps(x, y));

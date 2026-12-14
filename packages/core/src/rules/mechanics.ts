@@ -197,8 +197,48 @@ export function singularSubjectAgreement(text: string): Raw[] {
   return out;
 }
 
+const rawRule = (start: number, end: number, problem: string, suggestion: string, code: string, mqm: Raw["mqm"], extra: Record<string, string> = {}): Raw => ({
+  start, end, problem, suggestions: [suggestion], code, params: { problem, suggestion, ...extra },
+  source: 'rule', mqm, level: 1, severity: 'minor',
+});
+
+/** The same word twice with only a comma between: "delivery, delivery". */
+export function repeatedAcrossComma(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/\b([A-Za-z]{3,}), \1\b/gi)) {
+    if (/^(very|many|more|again|no|yes|bye|now|so)$/i.test(m[1])) continue;
+    const s = m.index ?? 0;
+    out.push(rawRule(s, s + m[0].length, m[0], m[1], 'harper.repetition', 'linguistic/grammar'));
+  }
+  return out;
+}
+
+/** Clear misspellings of everyday words that spell checkers accept: "a touch job", "AI-enable", "CNN-bases". */
+export function knownSlips(text: string): Raw[] {
+  const out: Raw[] = [];
+  const pairs: [RegExp, (m: RegExpMatchArray) => string][] = [
+    [/\b(a|is a|was a) touch (job|task|time|decision)\b/gi, (m) => m[0].replace(/touch/i, 'tough')],
+    [/\b([A-Za-z]+)-enable (computing|technolog\w*|systems?|tools?|devices?|applications?|solutions?)\b/g, (m) => m[0].replace('-enable ', '-enabled ')],
+    [/\b([A-Za-z]+)-bases\b/g, (m) => m[0].replace(/-bases$/, '-based')],
+    [/\bwill (only |also |soon )?because\b/gi, (m) => m[0].replace(/because$/i, 'become')],
+    [/\b([A-Z])- ray\b/g, (m) => `${m[1]}-ray`],
+    [/\b(gross domestic) products\b/gi, (m) => `${m[1]} product`],
+  ];
+  for (const [re, fix] of pairs)
+    for (const m of text.matchAll(re)) {
+      const s = m.index ?? 0;
+      out.push(rawRule(s, s + m[0].length, m[0], fix(m), 'gector.replace', 'linguistic/grammar'));
+    }
+  // a numbered heading glued to its title: "III.WHAT IS AI"
+  for (const m of text.matchAll(/\b([IVX]{1,4}|\d{1,2})\.([A-Z]{2,})/g)) {
+    const s = m.index ?? 0;
+    out.push(rawRule(s, s + m[0].length, m[0], `${m[1]}. ${m[2]}`, 'harper.formatting', 'linguistic/punctuation'));
+  }
+  return out;
+}
+
 export function mechanicsRules(text: string): Raw[] {
   return [...lowercaseSentenceStart(text), ...thenThan(text), ...missingApostrophe(text), ...spaceBeforePunct(text),
     ...articleAnother(text), ...possessiveConfusion(text), ...whichForPerson(text), ...objectPronounSubject(text),
-    ...singularSubjectAgreement(text), ...titleCase(text)];
+    ...singularSubjectAgreement(text), ...titleCase(text), ...repeatedAcrossComma(text), ...knownSlips(text)];
 }
