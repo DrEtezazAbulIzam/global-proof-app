@@ -152,6 +152,14 @@ export function capitalisationRule(text: string): Raw[] {
     // skip sentence starts and words after quotes or line starts
     const before = text.slice(Math.max(0, s - 3), s);
     if (/[.!?:"“]\s*$/.test(before) || s === 0) continue;
+    // Title Case runs (titles of papers, names of systems, keywords) are not inconsistencies
+    // (a capitalised word before it counts only if it is not itself the start of a sentence: "The Hospital board")
+    const back = text.slice(Math.max(0, s - 40), s);
+    const pm = /([A-Za-z]+)[^A-Za-z]{1,3}$/.exec(back);
+    const prevWord = pm && !/(^|[.!?:"“]\s*|\n)$/.test(back.slice(0, pm.index)) ? pm[1] : '';
+    const nextWord = /^[^A-Za-z]{1,3}([A-Za-z]+)/.exec(text.slice(s + w.length, s + w.length + 30))?.[1] ?? '';
+    const capWord = (x: string) => /^[A-Z][a-z]/.test(x);
+    if (w[0] === w[0].toUpperCase() && (capWord(prevWord) || capWord(nextWord))) continue;
     const k = w.toLowerCase();
     if (!occ.has(k)) occ.set(k, { cap: [], low: [] });
     (w[0] === w[0].toUpperCase() ? occ.get(k)!.cap : occ.get(k)!.low).push([s, s + w.length, w]);

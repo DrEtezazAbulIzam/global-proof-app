@@ -32,6 +32,56 @@ export function sentenceBounds(text: string, at: number): [number, number] {
   return [s, e];
 }
 
+/**
+ * Parts of a paper that are not prose and must not be checked: the reference list, links, DOIs,
+ * ISSNs, e-mail addresses and letter-spaced headings ("A R T I C L E  I N F O").
+ */
+export function skipZones(text: string): [number, number][] {
+  const z: [number, number][] = [];
+  const add = (re: RegExp) => { for (const m of text.matchAll(re)) z.push([m.index ?? 0, (m.index ?? 0) + m[0].length]); };
+  // the reference list: from its heading to the end (or to an appendix)
+  const ref = /(?:^|\n)[ \t]*(?:[IVXLC]+\.?|\d+\.?)?[ \t]*(?:references|bibliography|works cited|literature cited|reference list|cited literature)[ \t]*:?[ \t]*(?=\n|$)/gi;
+  let m: RegExpExecArray | null; let last: RegExpExecArray | null = null;
+  while ((m = ref.exec(text))) last = m;
+  if (last && (last.index ?? 0) > text.length * 0.3) {
+    const from = last.index ?? 0;
+    const tail = text.slice(from + last[0].length);
+    const app = /\n\n[ \t]*(?:appendix|appendices|supplementary)\b/i.exec(tail);
+    z.push([from, app ? from + last[0].length + app.index : text.length]);
+  }
+  add(/\b(?:https?:\/\/|www\.)[^\s)\]]+/gi);
+  add(/\b(?:doi|DOI|Doi)\s*:?\s*(?:https?:\/\/\S+|10\.\d{4,9}\/\S+)?/g);
+  add(/\b10\.\d{4,9}\/[^\s)\]]+/g);
+  add(/\b(?:[EeOoPp]-?\s?|Online\s+|Print\s+)?ISSN(?:\s*No\.?)?\s*[:\-]?\s*\d{4}\s*-\s*\d{3}[\dXx]/g);
+  add(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g);
+  add(/\b(?:[A-Z] ){3,}[A-Z]\b/g);
+  // journal boilerplate: licence notice, author block before the title, article metadata
+  add(/Copyright\s*©[\s\S]{0,260}?(?:licenses\/[^\s)]*\)?|licen[cs]e\b)/g);
+  add(/\b(?:Article History|Publication Issue|Page Number|Received|Revised|Accepted|Published|Keywords?|Corresponding author)\s*:[^\n.]{0,60}/g);
+  // the author line under the title (only near the start: "Dr." in the text itself is checked)
+  for (const a of text.slice(0, Math.max(1500, text.length * 0.08)).matchAll(/\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.\s[^\n]{0,300}/g))
+    z.push([a.index ?? 0, (a.index ?? 0) + a[0].length]);
+  return z;
+}
+
+const NAME_LIKE = /^(?:[A-Z][a-z]*[A-Z]?[a-z]*['’]?s?|[A-Z]{2,10}s?|(?:[A-Za-z]\.)+|[A-Za-z])$/;
+/**
+ * Unknown words that are almost always names, abbreviations or codes in academic papers:
+ * capitalised words (author and place names), acronyms, initials, anything with a digit.
+ * Misspelled ordinary words are lower-case and are still reported.
+ */
+export function nameLike(word: string): boolean {
+  const w = word.replace(/[.,;:]+$/, (x) => (x.startsWith('.') ? '.' : ''));
+  return /\d/.test(w) || NAME_LIKE.test(w) || /^doi$/i.test(w);
+}
+
+/** British -ise/-yse and American -ize/-yze are both correct spellings (consistency rules handle the mix). */
+function ukUsPair(a: string, b?: string): boolean {
+  if (!b) return false;
+  const x = a.toLowerCase(), y = b.toLowerCase();
+  return x.length === y.length && [...x].every((c, i) => c === y[i] || (c === 's' && y[i] === 'z') || (c === 'z' && y[i] === 's'));
+}
+
 export function locate(doc: DocText, start: number, end: number): Location {
   const i = Math.min(Math.max(0, start), doc.text.length - 1);
   const page = doc.lines[2 * i], line = doc.lines[2 * i + 1];
@@ -70,7 +120,8 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
 
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
   // suggestion, so the spelling checker must not call them misspellings (programme → "programmed")
-  let all: Raw[] = harper.filter((f) => !(f.mqm === 'linguistic/spelling' && isDialectVariant(f.problem)));
+  let all: Raw[] = harper.filter((f) => !(f.mqm === 'linguistic/spelling'
+    && (isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0]))));
   // deterministic level-1 rules fill gaps left by Harper
   for (const x of mechanicsRules(doc.text)) {
     const hit = all.filter((y) => overlaps(x, y));
@@ -102,7 +153,9 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   }
   onProgress?.({ stage: 'rules', done: 1, total: 1 });
 
-  all = all.filter((f) => opt.levels.includes(f.level));
+  // references, links, DOIs… are not prose
+  const zones = skipZones(doc.text);
+  all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end));
   all.sort((a, b) => a.start - b.start || a.end - b.end);
   const out = all.map((f, i) => ({ ...f, id: `f${i + 1}`, location: locate(doc, f.start, f.end) }));
   onProgress?.({ stage: 'done', done: 1, total: 1 });

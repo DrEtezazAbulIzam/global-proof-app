@@ -1,3 +1,4 @@
+import { printPage } from '../saveFile';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Collapse, Container, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -125,7 +126,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
       }
       setReg({ state: 'done', queued });
       const base = `${session.reference} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
-      if (kind === 'pdf') { setTimeout(() => window.print(), 400); return; } // let the QR code render first
+      if (kind === 'pdf') { setTimeout(() => { printPage(`Global-Proof ${session.reference}`).catch(() => {}); }, 400); return; } // let the QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
       const done = template === 'academic'
         ? academicDocx({ ...academic, qr: qrOn ? qr : '' })

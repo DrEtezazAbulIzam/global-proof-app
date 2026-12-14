@@ -4,7 +4,6 @@ import {
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
-import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
 import AddIcon from '@mui/icons-material/AddRounded';
 import RemoveIcon from '@mui/icons-material/RemoveRounded';
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
@@ -23,7 +22,9 @@ import PdfPage from '../components/PdfPage';
 import Stats, { computeStats } from '../components/Stats';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
-import { exportMarkedPdf } from '../exportPdf';
+import MarkedPreview from '../components/MarkedPreview';
+import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
+import PreviewIcon from '@mui/icons-material/FindInPageRounded';
 import { BRAND } from '../theme';
 import { checkedLevels, chosenIds, isExcluded, kindsOf, levelSel, pool, setAuto, toggleFinding, toggleKind } from '../selection';
 import { typeColor } from '../theme';
@@ -46,6 +47,8 @@ const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMi
 export default function Review({ session, onChange, onReport, onNew, onRetryServer }: Props) {
   const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const phoneNav = useBottomNav();
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
   const total = levels.reduce((n, l) => n + pool(session, l).length, 0);
@@ -117,12 +120,16 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
 
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', mt: 2 }}>
         <Button startIcon={<AddIcon />} onClick={onNew}>{c.app.newFile}</Button>
-        <Button startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportMarked}</Button>
+        <Button startIcon={<PreviewIcon />} onClick={() => setPreview(true)} data-testid="open-marked">{c.app.exportMarked}</Button>
       </Stack>
+      <MarkedPreview session={session} open={preview} onClose={() => setPreview(false)} />
 
       {/* the one next step */}
       <Box className="no-print" sx={{
-        position: 'fixed', insetInline: 0, bottom: 0, zIndex: 10, px: 2, pt: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom))',
+        position: 'fixed', insetInline: 0, zIndex: 10, px: 2, pt: 1.5,
+        // on phones it sits just above the bottom navigation
+        bottom: phoneNav ? `calc(${BOTTOM_NAV_HEIGHT}px + env(safe-area-inset-bottom, 0px))` : 0,
+        pb: phoneNav ? 1.5 : 'calc(12px + env(safe-area-inset-bottom))',
         bgcolor: (t) => alpha(t.palette.background.paper, 0.92), backdropFilter: 'blur(12px)',
         borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 30px -18px rgba(49,27,66,.45)',
       }}>

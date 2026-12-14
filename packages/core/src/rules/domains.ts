@@ -5,6 +5,8 @@
  */
 
 const MEDICAL = `
+telehealth telemedicine telemonitoring teleconsultation wearable wearables mhealth eHealth biometrics radiomics genomics
+proteomics pharmacovigilance comorbidity comorbidities multimorbidity
 abdomen abdominal abdominoplasty ablation abscess acetabulum adenocarcinoma adenoma adhesiolysis adnexal
 adrenal aetiology etiology aneurysm angiography angioplasty anastomosis anastomoses anastomotic anesthesiologist
 anaesthetist antecubital antibiotic antibiotics anticoagulant anticoagulation antiemetic aorta aortic appendectomy

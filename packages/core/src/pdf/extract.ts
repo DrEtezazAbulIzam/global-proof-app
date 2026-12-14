@@ -8,6 +8,8 @@
  *  - paragraphs are detected from vertical gaps, first-line indents and font changes
  *  - a paragraph continuing onto the next page is joined, not split
  *  - words hyphenated across a line break are joined
+ *  - two-column pages are read column by column (left column, then right), with full-width
+ *    parts (title, abstract, wide figures) kept in place
  */
 import type { CharBox, DocText } from '../types.js';
 
@@ -37,23 +39,80 @@ interface Line {
   chars: { ch: string; box: [number, number, number, number] }[];
   text: string;
   inBand: boolean;
+  /** left edge of the column the line belongs to (for paragraph indents) */
+  left: number;
 }
 
 const BAND = 0.09;
 const norm = (s: string) => s.replace(/\d+/g, '#').trim();
 
-/** Group pdf.js text items of one page into visual lines (top to bottom). */
+interface Placed { it: TextItem; size: number; x: number; base: number }
+
+/**
+ * The gutter of a two-column page: an x position near the middle that (almost) no text crosses,
+ * with plenty of text on both sides. null for single-column pages.
+ */
+function findGutter(its: Placed[], width: number): number | null {
+  const words = its.filter((g) => g.it.str.trim());
+  if (words.length < 20) return null;
+  let best: { x: number; cross: number } | null = null;
+  for (let x = width * 0.38; x <= width * 0.62; x += 2) {
+    let cross = 0;
+    for (const g of words) if (g.x < x - 1 && g.x + g.it.width > x + 1) cross++;
+    if (!best || cross < best.cross) best = { x, cross };
+  }
+  if (!best) return null;
+  const left = words.filter((g) => g.x + g.it.width <= best!.x + 1).length;
+  const right = words.filter((g) => g.x >= best!.x - 1).length;
+  // a real gutter: few lines cross it (title, abstract…) and both columns hold a good share of the text
+  // (a first page may have a wide title and abstract above the two columns)
+  if (best.cross > words.length * 0.5 || left < words.length * 0.15 || right < words.length * 0.15) return null;
+  // and both columns are made of many separate lines (not a few labels or a table)
+  const rows = (side: Placed[]) => new Set(side.map((g) => Math.round(g.base))).size;
+  const L = words.filter((g) => g.x + g.it.width <= best!.x + 1), R = words.filter((g) => g.x >= best!.x - 1);
+  return rows(L) >= 8 && rows(R) >= 8 ? best.x : null;
+}
+
+/** Visual lines of one page in reading order (columns read one after the other). */
 function pageLines(items: TextItem[], page: number, height: number,
-                   styles: Record<string, { fontFamily?: string }> = {}, measure?: MeasureFn): Line[] {
-  const its = items
+                   styles: Record<string, { fontFamily?: string }> = {}, measure?: MeasureFn, width = 612): Line[] {
+  const its: Placed[] = items
     .filter((it) => typeof it.str === 'string' && it.str.length > 0)
     .map((it) => {
       const size = Math.hypot(it.transform[0], it.transform[1]) || it.height || 10;
       const x = it.transform[4];
       const base = height - it.transform[5]; // baseline, top-left origin
       return { it, size, x, base };
-    })
-    .sort((a, b) => a.base - b.base || a.x - b.x);
+    });
+  const gutter = findGutter(its, width);
+  if (gutter === null) return groupLines(its, page, height, styles, measure);
+
+  // full-width rows (crossing the gutter) split the page into bands; each band is read left column, then right
+  const crosses = (g: Placed) => g.it.str.trim() && g.x < gutter - 1 && g.x + g.it.width > gutter + 1;
+  const spanRows = new Set(its.filter(crosses).map((g) => Math.round(g.base)));
+  const isSpan = (g: Placed) => [...spanRows].some((b) => Math.abs(b - g.base) < Math.max(2, g.size * 0.3));
+  const span = its.filter(isSpan);
+  const rest = its.filter((g) => !isSpan(g));
+  const spanLines = groupLines(span, page, height, styles, measure);
+  const leftLines = groupLines(rest.filter((g) => g.x + g.it.width / 2 < gutter), page, height, styles, measure);
+  const rightLines = groupLines(rest.filter((g) => g.x + g.it.width / 2 >= gutter), page, height, styles, measure);
+  const out: Line[] = [];
+  const cuts = [...spanLines].sort((a, b) => a.y0 - b.y0);
+  let top = -Infinity;
+  for (const cut of [...cuts, null]) {
+    const bottom = cut ? cut.y0 : Infinity;
+    const inBand = (l: Line) => l.y0 >= top && l.y0 < bottom;
+    out.push(...leftLines.filter(inBand), ...rightLines.filter(inBand));
+    if (cut) out.push(cut);
+    top = cut ? cut.y0 + 0.01 : top;
+  }
+  return out;
+}
+
+/** Group pdf.js text items into visual lines (top to bottom). */
+function groupLines(input: Placed[], page: number, height: number,
+                    styles: Record<string, { fontFamily?: string }> = {}, measure?: MeasureFn): Line[] {
+  const its = [...input].sort((a, b) => a.base - b.base || a.x - b.x);
 
   const groups: (typeof its)[] = [];
   for (const g of its) {
@@ -114,8 +173,12 @@ function pageLines(items: TextItem[], page: number, height: number,
       page, size, chars: clean, text: clean.map((c) => c.ch).join(''),
       y0, y1, x0: clean[0].box[0], x1: clean[clean.length - 1].box[2],
       inBand: y1 < height * BAND || y0 > height * (1 - BAND),
+      left: 0,
     });
   }
+  // the column's left edge: the most common start of its lines
+  const left = median(lines.map((l) => l.x0));
+  for (const l of lines) l.left = Math.min(left, l.x0);
   return lines;
 }
 
@@ -133,7 +196,7 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
     const vp = page.getViewport({ scale: 1 });
     pageSizes.push({ width: vp.width, height: vp.height });
     const tc = await page.getTextContent();
-    all.push(pageLines(tc.items as TextItem[], p, vp.height, tc.styles, opt.measure));
+    all.push(pageLines(tc.items as TextItem[], p, vp.height, tc.styles, opt.measure, vp.width));
   }
 
   // --- header / footer detection
@@ -172,7 +235,7 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
       if (prev && text.length) {
         const samePage = prev.page === l.page;
         const gap = samePage ? l.y0 - prev.y0 : leading;
-        const indented = l.x0 - leftMargin > bodySize * 0.8;
+        const indented = l.x0 - Math.max(leftMargin, l.left) > bodySize * 0.8 && l.x0 - l.left > bodySize * 0.8;
         const fontChange = Math.abs(l.size - prev.size) > 1;
         const prevEnds = /[.!?:"'”)]$/.test(prev.text);
         let sep = ' ';

@@ -30,9 +30,9 @@ task clean(type: Delete) {
     delete rootProject.buildDir
 }
 
-// give Kotlin to the plugins that need it (local notifications for the "new version" alert)
+// give Kotlin to the plugins written in it (notifications, saving files)
 subprojects { p ->
     p.plugins.withId('com.android.library') {
-        if (p.name == 'capacitor-local-notifications') p.apply plugin: 'org.jetbrains.kotlin.android'
+        if (p.name in ['capacitor-local-notifications', 'capacitor-filesystem']) p.apply plugin: 'org.jetbrains.kotlin.android'
     }
 }

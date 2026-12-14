@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Snackbar } from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
@@ -17,6 +17,7 @@ import Impersonate from './views/Impersonate';
 import UpdateChecker from './components/UpdateChecker';
 import BackgroundCheck from './components/BackgroundCheck';
 import { notify, lightStatusBar, keepAlive, releaseAlive } from './notify';
+import { saveCheck, loadCheck } from './savedChecks';
 import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
@@ -137,6 +138,31 @@ export default function App() {
     else releaseAlive();
   }, [stage, busyPct, jobActive, fileName, c, f]);
 
+  // every check is kept on this device: it can be opened again from History, changed and exported again
+  useEffect(() => {
+    if (!session || !user) return;
+    const t = setTimeout(() => { saveCheck(session, user.email).catch(() => {}); }, 800);
+    return () => clearTimeout(t);
+  }, [session, user]);
+  // History → open a saved check
+  const openRef = route.path === '/open' ? route.query.get('ref') : null;
+  useEffect(() => {
+    if (!openRef) return;
+    (async () => {
+      try {
+        const saved = await loadCheck(openRef);
+        if (!saved) { go('/history'); return; }
+        const pdf = await openPdf(saved.bytes);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { savedAt: _a, owner: _o, ...rest } = saved;
+        setFileName(saved.fileName);
+        setSession({ ...rest, pdf });
+        setStage('review');
+        go('/');
+      } catch { go('/history'); }
+    })();
+  }, [openRef]);
+
   // levels 3-4 could not start (offline, or the AI server was down): try again, by hand or when back online
   const retrying = useRef(false);
   const retryServer = useCallback(async () => {
@@ -195,6 +221,7 @@ export default function App() {
     // an account is required for everything else: each report belongs to one reviewer
     : !user ? <Auth mode="signin" onDone={() => go(p === '/signin' ? '/' : p)} />
     : p === '/history' ? <History />
+    : p === '/open' ? <Box sx={{ display: 'grid', placeItems: 'center', py: 10 }}><CircularProgress /></Box>
     : p === '/stats' ? <MyStats />
     : p === '/write' ? <Write />
     : p === '/account' ? <Account />

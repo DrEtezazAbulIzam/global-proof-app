@@ -1,3 +1,4 @@
+import { saveFile } from './saveFile';
 /**
  * Word (.docx) export of the report, built on the device (the document never leaves it).
  * The academic report follows the University of Aleppo model in its report language; the Global-Proof report is
@@ -52,12 +53,7 @@ async function embeddedFonts() {
   } catch { return []; }
 }
 
-function download(blob: Blob, name: string) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
+const download = (blob: Blob, name: string) => saveFile(blob, name);
 const footer = (label: string, page = 'Page', of = 'of', rtl = false) => new Footer({
   children: [p([t(`${label}  |  ${page} `, { size: 16, color: '999999', rightToLeft: rtl }), new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: '999999' }),
     t(` ${of} `, { size: 16, color: '999999', rightToLeft: rtl }), new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: 16, color: '999999' })], { alignment: AlignmentType.CENTER, bidirectional: rtl })],
@@ -235,4 +231,4 @@ export async function standardDocx(o: {
   return Packer.toBlob(doc);
 }
 
-export async function saveDocx(blob: Promise<Blob>, name: string) { download(await blob, name); }
+export async function saveDocx(blob: Promise<Blob>, name: string) { await download(await blob, name); }

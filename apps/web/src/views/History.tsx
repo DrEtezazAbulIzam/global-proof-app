@@ -7,14 +7,25 @@ import PageHeader from '../components/PageHeader';
 import { api, type ReportRecord } from '../api';
 import { useI18n } from '../i18n';
 import { useErrorText } from './Auth';
+import { deleteCheck, listChecks, type SavedSummary } from '../savedChecks';
+import { useUser } from '../useUser';
+import { go } from '../route';
+import FileIcon from '@mui/icons-material/PictureAsPdfRounded';
+import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 
 export default function History() {
-  const { c } = useI18n();
+  const { c, f, lang } = useI18n();
   const errText = useErrorText();
   const [q, setQ] = useState('');
   const [items, setItems] = useState<ReportRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ReportRecord | null>(null);
+  const user = useUser();
+  const [files, setFiles] = useState<SavedSummary[] | null>(null);
+  const [delFile, setDelFile] = useState<SavedSummary | null>(null);
+  useEffect(() => { if (user) listChecks(user.email).then(setFiles); }, [user]);
+  const shownFiles = files?.filter((x) => !q || x.fileName.toLowerCase().includes(q.toLowerCase())) ?? [];
+  const when = (iso: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -29,6 +40,33 @@ export default function History() {
       <PageHeader icon={<HistoryIcon />} title={c.acct.history} />
       <TextField fullWidth size="small" placeholder={c.acct.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ mb: 2 }}
         slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }} />
+
+      {/* checked files kept on this device: open again, change the report, export again */}
+      <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5 }}>{c.app.myFiles}</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{c.app.myFilesHint}</Typography>
+      {files && shownFiles.length === 0 && <Typography color="text.secondary" sx={{ mb: 3 }}>{c.app.noFiles}</Typography>}
+      <Stack spacing={1.5} sx={{ mb: 4 }}>
+        {shownFiles.map((x) => (
+          <Card key={x.reference} data-testid="saved-check">
+            <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+              <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                <Box sx={{ width: 44, height: 44, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: '#EFE8F5', color: 'primary.main', flexShrink: 0 }}><FileIcon /></Box>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.fileName}</Typography>
+                  <Typography variant="body2" color="text.secondary"><bdi>{when(x.savedAt)}</bdi> · {f(c.app.nErrors, { n: x.errors })}</Typography>
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1, mt: 1.25, justifyContent: 'flex-end' }}>
+                <Button size="small" color="error" startIcon={<DeleteIcon />} onClick={() => setDelFile(x)}>{c.app.deleteFile}</Button>
+                <Button variant="contained" size="small" sx={{ borderRadius: 99, px: 2.5 }} data-testid="open-check"
+                  onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}`)}>{c.app.openFile}</Button>
+              </Box>
+            </CardContent>
+          </Card>
+        ))}
+      </Stack>
+
+      <Typography variant="h6" sx={{ fontWeight: 800, mb: 1.5 }}>{c.app.issuedReports}</Typography>
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
       {items && items.length === 0 && <Typography color="text.secondary">{c.acct.noReports}</Typography>}
       <Stack spacing={1.5}>
@@ -52,6 +90,18 @@ export default function History() {
           </Card>
         ))}
       </Stack>
+
+      <Dialog open={!!delFile} onClose={() => setDelFile(null)} maxWidth="xs">
+        <DialogTitle sx={{ fontWeight: 800 }}>{c.app.deleteFile}</DialogTitle>
+        <DialogContent><Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>{c.app.deleteFileText}</Typography></DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+          <Button color="inherit" onClick={() => setDelFile(null)}>{c.app.cancel}</Button>
+          <Button variant="contained" color="error" onClick={async () => {
+            const x = delFile!; setDelFile(null);
+            await deleteCheck(x.reference); setFiles((xs) => xs?.filter((y) => y.reference !== x.reference) ?? null);
+          }}>{c.app.deleteFile}</Button>
+        </DialogActions>
+      </Dialog>
 
       {/* cancelling keeps the report; only its verification page changes */}
       <Dialog open={!!confirm} onClose={() => setConfirm(null)} maxWidth="xs">

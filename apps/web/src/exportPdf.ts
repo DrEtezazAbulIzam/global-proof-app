@@ -1,3 +1,4 @@
+import { saveFile } from './saveFile';
 import { categoryOf } from '@global-proof/core';
 /** Export the original PDF with the accepted / open errors marked on the page (pdf-lib). */
 import { PDFDocument, rgb } from 'pdf-lib';
@@ -26,11 +27,5 @@ export async function exportMarkedPdf(session: Session) {
   }
   const out = await pdf.save();
   const blob = new Blob([out as BlobPart], { type: 'application/pdf' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = session.fileName.replace(/\.pdf$/i, '') + '-marked.pdf';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  await saveFile(blob, session.fileName.replace(/\.pdf$/i, '') + '-marked.pdf');
 }
