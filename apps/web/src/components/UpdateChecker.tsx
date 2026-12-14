@@ -4,6 +4,7 @@ import UpdateIcon from '@mui/icons-material/SystemUpdateRounded';
 import { API } from '../api';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
+import { notify } from '../notify';
 
 /** The installed build (set by the Android build on GitHub). 0 = a web or development build: no checks. */
 export const VERSION_CODE = Number(import.meta.env.VITE_VERSION_CODE ?? 0);
@@ -70,15 +71,4 @@ export default function UpdateChecker() {
       </DialogActions>
     </Dialog>
   );
-}
-
-/** A phone notification (asks for permission the first time). */
-async function notify(title: string, body: string) {
-  try {
-    const { LocalNotifications } = await import('@capacitor/local-notifications');
-    let p = await LocalNotifications.checkPermissions();
-    if (p.display !== 'granted') p = await LocalNotifications.requestPermissions();
-    if (p.display !== 'granted') return;
-    await LocalNotifications.schedule({ notifications: [{ id: 1001, title, body, smallIcon: 'ic_stat_update' }] });
-  } catch { /* the dialog is enough */ }
 }

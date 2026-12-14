@@ -8,11 +8,15 @@ import { BRAND } from '../theme';
 const SPAN: Record<string, [number, number]> = { extract: [0, 8], harper: [8, 25], gector: [25, 92], rules: [92, 99], done: [100, 100] };
 
 /** One sentence, one number: no technical stages for the user to read. */
-export default function Checking({ progress, fileName }: { progress: RunProgress; fileName?: string }) {
-  const { c, f } = useI18n();
+export function checkPercent(progress: RunProgress): number {
   const [a, b] = SPAN[progress.stage] ?? [0, 100];
   const part = progress.total ? progress.done / progress.total : 0;
-  const pct = Math.round(a + (b - a) * part);
+  return Math.round(a + (b - a) * part);
+}
+
+export default function Checking({ progress, fileName }: { progress: RunProgress; fileName?: string }) {
+  const { c, f } = useI18n();
+  const pct = checkPercent(progress);
   const dl = progress.download && progress.download.got < progress.download.total ? progress.download : null;
 
   return (

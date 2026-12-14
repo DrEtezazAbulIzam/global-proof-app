@@ -18,7 +18,8 @@ import LogoutIcon from '@mui/icons-material/LogoutRounded';
 import LoginIcon from '@mui/icons-material/LoginRounded';
 import { LANGS, type Lang } from '@global-proof/i18n';
 import { api, isImpersonated } from '../api';
-import { go } from '../route';
+import { go, useRoute } from '../route';
+import { useBottomNav } from './BottomNav';
 import { useUser } from '../useUser';
 import { useI18n } from '../i18n';
 import { useColorMode, BRAND } from '../theme';
@@ -41,6 +42,8 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
   const user = useUser();
   const close = () => setAnchor(null);
   const nav = (p: string) => { close(); go(p); };
+  const phone = useBottomNav() && !!user;
+  const path = useRoute().path;
   const initial = (user?.name || user?.email || '?').trim().charAt(0).toUpperCase();
 
   return (
@@ -73,22 +76,41 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
         </IconButton>
 
         <Menu anchorEl={anchor} open={!!anchor} onClose={close}
-          slotProps={{ paper: { sx: { width: 290, maxWidth: 'calc(100vw - 24px)', mt: 1, py: 0.5 } } }}
+          slotProps={{
+            paper: {
+              sx: {
+                width: 300, maxWidth: 'calc(100vw - 24px)', mt: 1.25, p: 1, borderRadius: '28px',
+                border: '1px solid', borderColor: mode === 'dark' ? 'rgba(255,255,255,.14)' : '#B8A3CF',
+                bgcolor: mode === 'dark' ? '#2A1838' : '#FBF8FD', backgroundImage: 'none',
+                boxShadow: '0 18px 48px -20px rgba(29,15,41,.55)',
+                '& .MuiMenuItem-root': {
+                  borderRadius: 99, minHeight: 50, px: 1.5, my: 0.25, fontWeight: 600,
+                  '&:hover': { bgcolor: mode === 'dark' ? 'rgba(255,255,255,.07)' : 'rgba(74,32,104,.07)' },
+                  '&.Mui-selected, &.Mui-selected:hover': { bgcolor: BRAND.lime, color: BRAND.ink },
+                },
+                '& .MuiListItemIcon-root': { minWidth: 40, color: mode === 'dark' ? '#D9C6EA' : BRAND.violet },
+                '& .MuiDivider-root': { my: 0.75, mx: 1.5 },
+              },
+            },
+          }}
           anchorOrigin={{ vertical: 'bottom', horizontal: side }} transformOrigin={{ vertical: 'top', horizontal: side }}>
           {user && (
-            <Box sx={{ px: 2, pt: 1, pb: 1.5 }}>
-              <Typography sx={{ fontWeight: 800 }} noWrap>{user.name || user.email}</Typography>
-              <Typography variant="caption" color="text.secondary" dir="ltr" noWrap component="div" sx={{ textAlign: 'start' }}>{user.email}</Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, mb: 0.5, borderRadius: '20px', bgcolor: mode === 'dark' ? 'rgba(255,255,255,.06)' : '#EFE8F5' }}>
+              <Avatar sx={{ width: 44, height: 44, bgcolor: BRAND.lime, color: BRAND.ink, fontWeight: 800 }}>{initial}</Avatar>
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 800 }} noWrap>{user.name || user.email}</Typography>
+                <Typography variant="caption" color="text.secondary" dir="ltr" noWrap component="div" sx={{ textAlign: 'start' }}>{user.email}</Typography>
+              </Box>
             </Box>
           )}
-          {user && <Divider />}
-          {user && <MenuItem onClick={() => nav('/write')} sx={{ py: 1.3 }}><ListItemIcon><WriteIcon /></ListItemIcon>{c.app.writeMenu}</MenuItem>}
-          {user && <MenuItem onClick={() => nav('/history')} sx={{ py: 1.3 }}><ListItemIcon><HistoryIcon /></ListItemIcon>{c.acct.history}</MenuItem>}
-          {user && <MenuItem onClick={() => nav('/stats')} sx={{ py: 1.3 }}><ListItemIcon><StatsIcon /></ListItemIcon>{c.app.myStats}</MenuItem>}
-          {user && <MenuItem onClick={() => nav('/account')} sx={{ py: 1.3 }}><ListItemIcon><PersonIcon /></ListItemIcon>{c.acct.account}</MenuItem>}
+          {/* on phones these four are in the bottom bar */}
+          {user && !phone && <MenuItem onClick={() => nav('/write')} sx={{ py: 1.3 }}><ListItemIcon><WriteIcon /></ListItemIcon>{c.app.writeMenu}</MenuItem>}
+          {user && !phone && <MenuItem onClick={() => nav('/history')} sx={{ py: 1.3 }}><ListItemIcon><HistoryIcon /></ListItemIcon>{c.acct.history}</MenuItem>}
+          {user && !phone && <MenuItem onClick={() => nav('/stats')} sx={{ py: 1.3 }}><ListItemIcon><StatsIcon /></ListItemIcon>{c.app.myStats}</MenuItem>}
+          {user && !phone && <MenuItem onClick={() => nav('/account')} sx={{ py: 1.3 }}><ListItemIcon><PersonIcon /></ListItemIcon>{c.acct.account}</MenuItem>}
           {user?.role === 'admin' && !NATIVE && <MenuItem component="a" href={DASHBOARD_URL} target="_blank" rel="noopener" onClick={() => setAnchor(null)} sx={{ py: 1.3 }}><ListItemIcon><AdminIcon /></ListItemIcon>{c.app.admin}</MenuItem>}
-          <MenuItem onClick={() => nav('/standards')} sx={{ py: 1.3 }}><ListItemIcon><StandardsIcon /></ListItemIcon>{c.std.menu}</MenuItem>
-          <MenuItem onClick={() => nav('/support')} sx={{ py: 1.3 }}><ListItemIcon><HelpIcon /></ListItemIcon>{c.acct.support}</MenuItem>
+          <MenuItem selected={path === '/standards'} onClick={() => nav('/standards')} sx={{ py: 1.3 }}><ListItemIcon><StandardsIcon /></ListItemIcon>{c.std.menu}</MenuItem>
+          <MenuItem selected={path === '/support'} onClick={() => nav('/support')} sx={{ py: 1.3 }}><ListItemIcon><HelpIcon /></ListItemIcon>{c.acct.support}</MenuItem>
           <Divider />
 
           {/* language: a drop-down list that opens inside the menu */}

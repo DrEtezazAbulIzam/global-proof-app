@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Card, CardContent, Container, Stack, Typography, alpha } from '@mui/material';
+import { Alert, Box, Card, CardContent, CircularProgress, Container, Stack, Typography, alpha } from '@mui/material';
 import InsightsIcon from '@mui/icons-material/InsightsRounded';
 import type { Level, Severity } from '@global-proof/core';
 import { api, type MyStats as S } from '../api';
@@ -50,7 +50,8 @@ export default function MyStats() {
     <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
       <PageHeader icon={<InsightsIcon />} title={c.app.myStats} />
       {error && <Alert severity="warning">{error}</Alert>}
-      {s && s.reports === 0 && <Typography color="text.secondary">{c.app.noStatsYet}</Typography>}
+      {!s && !error && <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}><CircularProgress /></Box>}
+      {s && s.reports === 0 && <Card><CardContent sx={{ textAlign: 'center', py: 5 }}><InsightsIcon color="primary" sx={{ fontSize: 44, mb: 1 }} /><Typography color="text.secondary">{c.app.noStatsYet}</Typography></CardContent></Card>}
       {s && s.reports > 0 && (
         <Stack spacing={2} data-testid="my-stats">
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Snackbar } from '@mui/material';
+import { Alert, Box, Button, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
-import Checking from './views/Checking';
+import Checking, { checkPercent } from './views/Checking';
 import Review from './views/Review';
 import Report from './views/Report';
 import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
@@ -15,6 +15,8 @@ import Account from './views/Account';
 import Support from './views/Support';
 import Impersonate from './views/Impersonate';
 import UpdateChecker from './components/UpdateChecker';
+import BackgroundCheck from './components/BackgroundCheck';
+import { notify, lightStatusBar } from './notify';
 import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
@@ -73,8 +75,21 @@ export default function App() {
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('');
+  const fileNameRef = useRef('');
+  fileNameRef.current = fileName;
   const route = useRoute();
   const phone = useBottomNav();
+  const [doneMsg, setDoneMsg] = useState<string | null>(null);
+  const routeRef = useRef('/');
+  routeRef.current = route.path;
+  // the person may be on another page or in another app when a check finishes: tell them
+  const announce = useCallback((title: string) => {
+    if (routeRef.current !== '/' || document.visibilityState !== 'visible') {
+      setDoneMsg(title);
+      if (document.visibilityState !== 'visible') notify('Global-Proof', title);
+    }
+  }, []);
+  useEffect(() => { lightStatusBar(); }, []);
   // refresh the profile (name, signature) from the server when online; offline keeps the cached copy
   useEffect(() => { if (currentUser()) api.me().catch(() => {}); }, []);
   // every new screen starts at the top
@@ -100,6 +115,7 @@ export default function App() {
             return { ...s, findings: [...s.findings, ...extra], status, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
           });
           api.deleteStyleJob(jobId).catch(() => {});
+          announce(f(c.app.bgServerDone, { name: fileNameRef.current }));
           return;
         }
         setSession((s) => (s && s.server?.jobId === jobId
@@ -147,6 +163,7 @@ export default function App() {
       const server = await startServerLevels(doc, opts.levels, lang, opts.dialect);
       setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server, textlessPages: textless(doc) });
       setStage('review');
+      announce(f(c.app.bgDone, { name: file.name }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setStage('home');
@@ -175,12 +192,12 @@ export default function App() {
     : p === '/account' ? <Account />
     : null;
 
-  // phones: bottom navigation for signed-in users (not while a file is being checked)
-  const showNav = phone && !!user && stage !== 'checking' && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email', '/impersonate'].includes(p);
+  // phones: bottom navigation for signed-in users, always (a check keeps running while the person moves around)
+  const showNav = phone && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email', '/impersonate'].includes(p);
 
   return (
     <>
-      <TopBar onHome={stage === 'checking' ? undefined : () => go('/')} />
+      <TopBar onHome={() => go('/')} />
       <Box key={p + (page ? '' : stage)} className="tq-page" sx={{ pb: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 16}px + env(safe-area-inset-bottom, 0px))` : 0 }}>
       {page}
       {!page && <>
@@ -195,6 +212,22 @@ export default function App() {
       </>}
       </Box>
       {showNav && <BottomNav path={p} />}
+      {(page || p !== '/') && stage === 'checking' && progress && (
+        <BackgroundCheck aboveNav={showNav} pct={checkPercent(progress)} onOpen={() => go('/')}
+          label={f(c.app.bgChecking, { name: fileName })} />
+      )}
+      {(page || p !== '/') && stage !== 'checking' && jobActive && (
+        <BackgroundCheck aboveNav={showNav} pct={session?.server?.total ? Math.round(((session.server.progress ?? 0) / session.server.total) * 100) : null}
+          onOpen={() => go('/')} label={c.app.bgServer} />
+      )}
+      <Snackbar open={!!doneMsg} autoHideDuration={8000} onClose={() => setDoneMsg(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 12}px + env(safe-area-inset-bottom, 0px)) !important` : undefined }}>
+        <Alert severity="success" variant="filled" sx={{ borderRadius: 3, alignItems: 'center' }}
+          action={<Button color="inherit" size="small" sx={{ fontWeight: 800 }} onClick={() => { setDoneMsg(null); go('/'); }}>{c.app.bgView}</Button>}>
+          {doneMsg}
+        </Alert>
+      </Snackbar>
       <UpdateChecker />
       <ModelPrefetch active={!!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
