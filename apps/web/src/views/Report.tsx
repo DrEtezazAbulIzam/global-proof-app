@@ -24,6 +24,7 @@ import { useErrorText } from './Auth';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
 import ReportDocument from '../components/ReportDocument';
+import FitA4 from '../components/FitA4';
 import AcademicReport, { type AcademicData, type Recommendation } from '../components/AcademicReport';
 import ReportSettingsEditor from '../components/ReportSettingsEditor';
 import { useReportPrefs } from '../reportPrefs';
@@ -285,10 +286,13 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
 
         {/* the report itself (this is what gets printed) */}
         <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%' }}>
+          {/* on a phone: the A4 page itself, scaled to the screen (same as the exported file) */}
+          <FitA4>
           {template === 'academic'
             ? <AcademicReport d={academic} />
             : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'}
                 signature={signature} date={date} qr={reg.state === 'done' && qrOn ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
+          </FitA4>
         </Box>
       </Stack>
 

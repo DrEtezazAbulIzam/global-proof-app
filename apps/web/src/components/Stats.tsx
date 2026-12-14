@@ -1,3 +1,4 @@
+import Donut from './Donut';
 import { Box, Stack, Tooltip, Typography, alpha } from '@mui/material';
 import { categoryOf, type Finding, type Level, type Severity } from '@global-proof/core';
 import type { Session } from '../App';
@@ -110,28 +111,17 @@ export default function Stats({ session, stats, progress, score }: {
 
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
         <Section title={c.app.byLevel}>
-          <Bars rows={stats.byLevel.map((x) => ({ label: `${x.level}. ${c.level[x.level].name}`, n: x.n, color: LEVEL_COLOR[x.level] }))} />
+          <Donut center={{ value: nf(stats.total) }} rows={stats.byLevel.map((x) => ({ label: `${x.level}. ${c.level[x.level].name}`, n: x.n, color: LEVEL_COLOR[x.level] }))} />
         </Section>
         <Section title={c.app.bySeverity}>
-          <Box sx={{ display: 'flex', height: 14, borderRadius: 99, overflow: 'hidden', bgcolor: alpha(BRAND.violet, 0.07), mb: 2 }}>
-            {stats.bySeverity.filter((s) => s.n).map((s) => (
-              <Box key={s.sev} sx={{ width: `${(s.n / sevTotal) * 100}%`, bgcolor: SEV_COLOR[s.sev], printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
-            ))}
-          </Box>
-          <Stack spacing={1}>
-            {stats.bySeverity.map((s) => (
-              <Stack key={s.sev} direction="row" spacing={1.2} sx={{ alignItems: 'center' }}>
-                <Box sx={{ width: 12, height: 12, borderRadius: 1, bgcolor: SEV_COLOR[s.sev], flexShrink: 0, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
-                <Typography sx={{ fontSize: 14, flex: 1 }}>{c.severity[s.sev].name}</Typography>
-                <Typography sx={{ fontSize: 14, fontWeight: 800 }}>{s.n}</Typography>
-              </Stack>
-            ))}
-          </Stack>
+          <Donut center={{ value: nf(stats.total) }} rows={stats.bySeverity.map((x) => ({ label: c.severity[x.sev].name, n: x.n, color: SEV_COLOR[x.sev] }))} />
         </Section>
       </Stack>
 
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
         <Section title={c.app.byType}>
+          <Box sx={{ mb: 2 }}><Donut legend={false} center={{ value: nf(stats.total) }}
+            rows={stats.byType.map((x) => ({ label: (c.cat as Record<string, string>)[x.kind] ?? x.kind, n: x.n, color: typeColor(x.kind) }))} /></Box>
           <Bars rows={stats.byType.map((x) => ({ label: (c.cat as Record<string, string>)[x.kind] ?? x.kind, n: x.n, color: typeColor(x.kind) }))} />
         </Section>
         {stats.byPage.length > 1 && <Section title={c.app.byPage}>
@@ -152,15 +142,11 @@ export default function Stats({ session, stats, progress, score }: {
 
       {progress && (
         <Section title={c.app.reviewProgress}>
-          <Box sx={{ display: 'flex', height: 12, borderRadius: 99, overflow: 'hidden', bgcolor: alpha(BRAND.violet, 0.07), mb: 1.5 }}>
-            <Box sx={{ width: `${(stats.accepted / all) * 100}%`, bgcolor: BRAND.violet, transition: 'width .4s' }} />
-            <Box sx={{ width: `${(stats.rejected / all) * 100}%`, bgcolor: '#C9BED3', transition: 'width .4s' }} />
-          </Box>
-          <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 2.5 }}>
-            <Typography sx={{ fontSize: 14 }}><b>{stats.accepted}</b> {c.app.inReport}</Typography>
-            <Typography sx={{ fontSize: 14 }}><b>{stats.rejected}</b> {c.app.notError}</Typography>
-            <Typography sx={{ fontSize: 14 }}><b>{stats.pending}</b> {c.app.notInReport}</Typography>
-          </Stack>
+          <Donut center={{ value: `${Math.round(((stats.accepted + stats.rejected) / all) * 100)}%` }} rows={[
+            { label: c.app.inReport, n: stats.accepted, color: BRAND.violet },
+            { label: c.app.notError, n: stats.rejected, color: '#0E8A7E' },
+            { label: c.app.notInReport, n: stats.pending, color: '#D9730D' },
+          ]} />
         </Section>
       )}
     </Stack>

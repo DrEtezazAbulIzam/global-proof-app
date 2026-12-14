@@ -4,6 +4,7 @@ import InsightsIcon from '@mui/icons-material/InsightsRounded';
 import type { Level, Severity } from '@global-proof/core';
 import { api, type MyStats as S } from '../api';
 import PageHeader from '../components/PageHeader';
+import Donut from '../components/Donut';
 import { SEV_COLOR } from '../components/Stats';
 import { useI18n } from '../i18n';
 import { BRAND } from '../theme';
@@ -64,11 +65,18 @@ export default function MyStats() {
           </Stack>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.byLevel}</Typography>
-            {bars((['1', '2', '3', '4'] as const).filter((l) => s.by_level[l]).map((l) => ({ label: `${l}. ${c.level[Number(l) as Level].name}`, n: s.by_level[l], color: LEVEL_COLOR[l] })))}
+            <Donut center={{ value: nf(s.errors) }} rows={(['1', '2', '3', '4'] as const).filter((l) => s.by_level[l]).map((l) => ({ label: `${l}. ${c.level[Number(l) as Level].name}`, n: s.by_level[l], color: LEVEL_COLOR[l] }))} />
           </CardContent></Card>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.bySeverity}</Typography>
-            {bars((['critical', 'major', 'minor', 'neutral'] as Severity[]).map((v) => ({ label: c.severity[v].name, n: s.by_severity[v] ?? 0, color: SEV_COLOR[v] })))}
+            <Donut center={{ value: nf(s.errors) }} rows={(['critical', 'major', 'minor', 'neutral'] as Severity[]).map((v) => ({ label: c.severity[v].name, n: s.by_severity[v] ?? 0, color: SEV_COLOR[v] }))} />
+          </CardContent></Card>
+          <Card><CardContent>
+            <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.passedReports}</Typography>
+            <Donut center={{ value: `${Math.round((s.passed / Math.max(1, s.reports)) * 100)}%` }} rows={[
+              { label: c.report.pass, n: s.passed, color: '#0E8A7E' },
+              { label: c.report.fail, n: s.reports - s.passed, color: '#D9730D' },
+            ]} />
           </CardContent></Card>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.perMonth}</Typography>

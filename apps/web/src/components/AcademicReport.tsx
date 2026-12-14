@@ -114,12 +114,13 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
 
       <Section n={3} title={T.sec.details} />
       <Box sx={{ fontStyle: 'italic', color: '#555', fontSize: 11.5, mb: 1 }}>{T.sampleNote}</Box>
-      <Box sx={{ overflowX: 'auto' }} data-scroll-x>
-        <table style={{ minWidth: 560 }}>
+      {/* fixed layout: the table always fits the page width (no sideways scrolling), long sentences wrap */}
+      <Box>
+        <table style={{ tableLayout: 'fixed', width: '100%', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
           <thead><tr>
-            <th style={{ ...head, width: 28, textAlign: 'center' }}>#</th><th style={{ ...head, width: 42, textAlign: 'center' }}>{T.col.page}</th>
-            <th style={{ ...head, width: 38, textAlign: 'center' }}>{T.col.line}</th><th style={head}>{T.col.sentence}</th>
-            <th style={{ ...head, width: '22%' }}>{T.col.fix}</th><th style={{ ...head, width: 62, textAlign: 'center' }}>{T.col.level}</th>
+            <th style={{ ...head, width: '6%', textAlign: 'center' }}>#</th><th style={{ ...head, width: '8%', textAlign: 'center' }}>{T.col.page}</th>
+            <th style={{ ...head, width: '8%', textAlign: 'center' }}>{T.col.line}</th><th style={head}>{T.col.sentence}</th>
+            <th style={{ ...head, width: '22%' }}>{T.col.fix}</th><th style={{ ...head, width: '11%', textAlign: 'center' }}>{T.col.level}</th>
           </tr></thead>
           <tbody>
             {d.rows.map((f, i) => {
@@ -150,12 +151,12 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
       </Box>
 
       <Section n={5} title={T.sec.reviewer} />
-      <Box className="avoid-break" sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: '1.3fr 1fr 0.8fr auto' }, gap: 2, alignItems: 'start' }}>
+      <Box className="avoid-break" sx={{ display: 'grid', gridTemplateColumns: d.qr ? '1.3fr 1fr 0.8fr auto' : '1.3fr 1fr 0.8fr', gap: 2, alignItems: 'start' }}>
         <Box><b>{T.name}</b><Box dir="auto" sx={{ whiteSpace: 'pre-line', mt: 0.5, minHeight: 40 }}>{d.name ?? ''}</Box></Box>
-        <Box><b>{T.signature}</b><Box sx={{ mt: 0.5, height: 60 }}>{d.signature && <img src={d.signature} alt="" style={{ maxHeight: 58, maxWidth: 170 }} />}</Box></Box>
+        <Box><b>{T.signature}</b><Box sx={{ mt: 0.5, height: 60 }}>{d.signature && <img src={d.signature} alt="" style={{ maxHeight: 58, maxWidth: '100%' }} />}</Box></Box>
         <Box><b>{T.date}</b><Box sx={{ mt: 0.5 }}>{fmtDate(d.date)}</Box></Box>
         {d.qr && (
-          <Box sx={{ textAlign: 'center', gridColumn: { xs: '1 / -1', sm: 'auto' } }}>
+          <Box sx={{ textAlign: 'center' }}>
             <img src={d.qr} alt="" style={{ width: 78, height: 78 }} />
             <Box sx={{ fontSize: 9, color: '#777' }}>{T.verify}</Box>
           </Box>
