@@ -5,6 +5,7 @@ import type { Level, Severity } from '@global-proof/core';
 import { api, type MyStats as S } from '../api';
 import PageHeader from '../components/PageHeader';
 import Donut from '../components/Donut';
+import PrecisionCard from '../components/PrecisionCard';
 import { duration } from '../duration';
 import { SEV_COLOR } from '../components/Stats';
 import { useI18n } from '../i18n';
@@ -106,6 +107,7 @@ export default function MyStats() {
               )}
             </CardContent></Card>
           )}
+          {s.feedback && <PrecisionCard feedback={s.feedback} />}
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.perMonth}</Typography>
             <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 150, direction: 'ltr' }}>

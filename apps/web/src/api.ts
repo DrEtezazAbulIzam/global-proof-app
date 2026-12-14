@@ -33,6 +33,7 @@ export interface ReportRecord {
   shown: Record<string, [number, number]>; created_at: string; revoked: boolean; verify_url: string;
   scoring?: Scoring | null;
   check_seconds?: number | null; server_seconds?: number | null; check_platform?: string | null;
+  feedback?: Record<string, [number, number]>;
 }
 
 export interface CheckTimes {
@@ -42,6 +43,7 @@ export interface CheckTimes {
 
 export interface MyStats {
   check?: CheckTimes;
+  feedback?: Record<string, { found: number; dismissed: number }>;
   reports: number; pages: number; words: number; errors: number; per_1000: number; avg_score: number; passed: number;
   by_level: Record<string, number>; by_severity: Record<string, number>;
   months: { month: string; reports: number; pages: number; errors: number }[];

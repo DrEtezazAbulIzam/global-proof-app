@@ -1,3 +1,4 @@
+import { categoryOf } from '@global-proof/core';
 import { printPage } from '../saveFile';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -118,6 +119,17 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
         reviewer_name: reviewer.split('\n')[0].slice(0, 160), report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts: levelCounts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
+        feedback: (() => {
+          // per error type: how many were found and how many the reviewer marked "not an error"
+          const fb: Record<string, [number, number]> = {};
+          for (const fi of session.findings) {
+            const k = categoryOf(fi);
+            fb[k] ??= [0, 0];
+            fb[k][0]++;
+            if (session.status[fi.id] === 'rejected') fb[k][1]++;
+          }
+          return fb;
+        })(),
         check_seconds: session.timing?.check ?? null, server_seconds: session.timing?.server ?? null, check_platform: session.timing?.platform ?? null,
       };
       let queued = false;
