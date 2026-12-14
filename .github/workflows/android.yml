@@ -1,5 +1,5 @@
 # Builds the Android app (APK + AAB). Run it from the "Actions" tab or by pushing a tag like v1.0.0.
-# Without signing secrets it produces a debug APK (installable for testing).
+# Release only: without the signing secrets the build stops (no debug builds are ever made).
 # With the secrets below it produces signed release files for Google Play or direct install:
 #   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
 # With APP_UPLOAD_TOKEN (same value as in the server's .env) each signed build is published as an in-app update.
@@ -30,7 +30,7 @@ jobs:
       - run: VITE_VERSION_CODE=$VC VITE_VERSION_NAME=$VN npm run build:native -w @global-proof/web
       - run: npx cap sync android
         working-directory: apps/web
-      - name: Build (signed release when secrets exist, debug otherwise)
+      - name: Build the signed release
         working-directory: apps/web/android
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -42,7 +42,7 @@ jobs:
               -PtqStoreFile=$RUNNER_TEMP/release.jks -PtqStorePassword='${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' \
               -PtqKeyAlias='${{ secrets.ANDROID_KEY_ALIAS }}' -PtqKeyPassword='${{ secrets.ANDROID_KEY_PASSWORD }}'
           else
-            ./gradlew assembleDebug -PtqVersionCode=$VC -PtqVersionName=$VN
+            echo "::error::Signing secrets are missing: no build (release only)."; exit 1
           fi
       # in-app updates: send the signed APK to the server; installed apps then offer "Update now"
       - name: Publish the update to the server
