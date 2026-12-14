@@ -25,7 +25,7 @@ import MyStats from './views/MyStats';
 import Write from './views/Write';
 import { go, useRoute } from './route';
 import { useUser } from './useUser';
-import { api, currentUser } from './api';
+import { api, currentUser, isEmbedded } from './api';
 import type { Selection } from './selection';
 import { startServerLevels, toFindings, type ServerState } from './serverLevels';
 
@@ -229,7 +229,7 @@ export default function App() {
   const token = route.query.get('token');
   const page =
     p === '/signin' || p === '/signup' || p === '/forgot' ? <Auth mode={p.slice(1) as 'signin'} onDone={() => go('/')} />
-    : p === '/impersonate' ? <Impersonate data={route.query.get('s')} onDone={() => go('/')} />
+    : p === '/impersonate' ? <Impersonate data={route.query.get('s')} self={route.query.get('self') === '1'} embed={route.query.get('embed') === '1'} onDone={() => go('/')} />
     : p === '/reset-password' ? <Auth mode="reset" token={token} onDone={() => go('/')} />
     : p === '/verify-email' ? <Auth mode="verify" token={token} onDone={() => go('/')} />
     : p === '/support' ? <Support />
@@ -244,11 +244,12 @@ export default function App() {
     : null;
 
   // phones: bottom navigation for signed-in users, always (a check keeps running while the person moves around)
-  const showNav = phone && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email', '/impersonate'].includes(p);
+  const embedded = isEmbedded();
+  const showNav = !embedded && phone && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email', '/impersonate'].includes(p);
 
   return (
     <>
-      <TopBar onHome={() => go('/')} />
+      {!embedded && <TopBar onHome={() => go('/')} />}
       <Box key={p + (page ? '' : stage)} className="tq-page" sx={{ pb: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 16}px + env(safe-area-inset-bottom, 0px))` : 0 }}>
       {page}
       {!page && <>
@@ -280,7 +281,7 @@ export default function App() {
         </Alert>
       </Snackbar>
       <UpdateChecker />
-      <ModelPrefetch active={!!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
+      <ModelPrefetch active={!embedded && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setError(null)}>
           {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}

@@ -72,10 +72,12 @@ function setTokens(t: Tokens | null) {
 }
 
 /** The administration opened the app as this user (from the dashboard): take that session over. */
-export function adoptSession(t: Tokens) {
-  save('impersonated', true);
+export function adoptSession(t: Tokens, impersonated = true) {
+  save('impersonated', impersonated);
   setTokens(t);
 }
+/** The app shown inside the admin dashboard (its own bars are hidden there). */
+export const isEmbedded = () => { try { return sessionStorage.getItem('globalproof:embed') === '1' || window.self !== window.top; } catch { return true; } };
 export const isImpersonated = () => !!tokens && load<boolean>('impersonated', false);
 
 function deviceName() {
