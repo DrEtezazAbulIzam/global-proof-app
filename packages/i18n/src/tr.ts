@@ -208,6 +208,7 @@ export const tr: Catalogue = {
     levelsForFile: 'Bu dosya için denetim düzeyleri',
     worksOffline: 'Çevrimdışı çalışır',
     needsInternet: 'İnternet gerekir',
+    filesChecked: 'Denetlenen dosyalar',
     precisionTitle: 'Kullanımda denetim doğruluğu',
     precisionHint: 'Yayımlanan raporlardan: denetçilerin onayladığı ve “hata değil” olarak işaretlediği bulgular. Kırmızı türler iyileştirilmelidir.',
     precisionCorrect: 'doğru',

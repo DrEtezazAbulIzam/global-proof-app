@@ -25,7 +25,7 @@ import MyStats from './views/MyStats';
 import Write from './views/Write';
 import { go, useRoute } from './route';
 import { useUser } from './useUser';
-import { api, currentUser, isEmbedded } from './api';
+import { api, currentUser, isEmbedded, isImpersonated } from './api';
 import type { Selection } from './selection';
 import { startServerLevels, toFindings, type ServerState } from './serverLevels';
 
@@ -77,6 +77,17 @@ function newReference() {
   return `GP-${ymd}-${rnd}`;
 }
 
+/** Every finished check counts in the statistics, even with no report: counts and times only, never the text. */
+function recordCheck(uid: string, doc: { pages: number; words: number }, findings: { level: number; severity: string }[], t: { check?: number; server?: number }) {
+  if (!currentUser() || isImpersonated()) return;
+  const counts: Record<string, Record<string, number>> = {};
+  for (const x of findings) {
+    const lv = (counts[String(x.level)] ??= {});
+    lv[x.severity] = (lv[x.severity] ?? 0) + 1;
+  }
+  api.recordCheck({ uid, pages: doc.pages, words: doc.words, counts, check_seconds: t.check ?? null, server_seconds: t.server ?? null, platform: platformName() }).catch(() => {});
+}
+
 export default function App() {
   const { c, f, lang } = useI18n();
   const [stage, setStage] = useState<Stage>('home');
@@ -121,6 +132,7 @@ export default function App() {
             const status = { ...s.status };
             extra.forEach((x) => { status[x.id] = 'pending'; });
             const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
+            recordCheck(s.reference, s.doc, [...s.findings, ...extra], { server: timing?.server });
             return { ...s, findings: [...s.findings, ...extra], status, timing, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
           });
           api.deleteStyleJob(jobId).catch(() => {});
@@ -210,7 +222,9 @@ export default function App() {
       findings.forEach((x) => { status[x.id] = 'pending'; });
       const checkSeconds = Math.round((Date.now() - startedAt.current) / 1000);
       const server = await startServerLevels(doc, opts.levels, lang, opts.dialect);
-      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference: newReference(), selection: {}, server, textlessPages: textless(doc),
+      const reference = newReference();
+      recordCheck(reference, doc, findings, { check: checkSeconds });
+      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } });
       setStage('review');
       announce(f(c.app.bgDone, { name: file.name }));

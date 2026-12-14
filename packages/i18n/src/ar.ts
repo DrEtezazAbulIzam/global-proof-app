@@ -208,6 +208,7 @@ export const ar: Catalogue = {
     levelsForFile: 'مستويات التدقيق لهذا الملف',
     worksOffline: 'يعمل دون إنترنت',
     needsInternet: 'يحتاج إلى الإنترنت',
+    filesChecked: 'الملفات المفحوصة',
     precisionTitle: 'دقة التدقيق من الاستعمال',
     precisionHint: 'من التقارير الصادرة: كم من الأخطاء المكتشفة أكّدها المدقق، وكم عُلِّم «ليس خطأ». النوع الأحمر يحتاج إلى تحسين.',
     precisionCorrect: 'صحيحة',

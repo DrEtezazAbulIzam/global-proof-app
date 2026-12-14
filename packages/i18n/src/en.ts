@@ -206,6 +206,7 @@ export const en = {
     levelsForFile: 'Checking levels for this file',
     worksOffline: 'Works offline',
     needsInternet: 'Needs internet',
+    filesChecked: 'Files checked',
     precisionTitle: 'Checking accuracy in use',
     precisionHint: 'From issued reports: how many findings reviewers kept and how many they marked “not an error”. Red types need improving.',
     precisionCorrect: 'correct',

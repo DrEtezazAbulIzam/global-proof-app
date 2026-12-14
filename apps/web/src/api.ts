@@ -41,7 +41,9 @@ export interface CheckTimes {
   server_avg_seconds: number | null; by_platform: Record<string, { count: number; avg_seconds: number }>;
 }
 
+export interface CheckTotals { count: number; pages: number; words: number; errors: number; by_level: Record<string, number>; by_severity: Record<string, number> }
 export interface MyStats {
+  checks?: CheckTotals;
   check?: CheckTimes;
   feedback?: Record<string, { found: number; dismissed: number }>;
   reports: number; pages: number; words: number; errors: number; per_1000: number; avg_score: number; passed: number;
@@ -175,6 +177,7 @@ export const api = {
   contactSettings: () => call<{ email: string; whatsapp: string }>('/settings/contact', {}, false),
   letterheadSettings: () => call<{ letterhead: Letterhead | null }>('/settings/letterhead', {}, false),
   myStats: () => call<MyStats>('/me/stats'),
+  recordCheck: (b: { uid: string; pages: number; words: number; counts: Record<string, Record<string, number>>; check_seconds: number | null; server_seconds: number | null; platform: string }) => post<{ ok: boolean }>('/checks', b, true),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),

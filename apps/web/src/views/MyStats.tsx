@@ -24,10 +24,13 @@ export default function MyStats() {
   const nf = (n: number) => n.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB');
   const monthName = (m: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { month: 'short', year: '2-digit' }).format(new Date(m + '-15'));
 
-  const tile = (label: string, value: string | number, accent = false, sub?: string) => (
-    <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'),  bgcolor: accent ? BRAND.violet : (t) => alpha(t.palette.primary.main, 0.06), color: accent ? '#fff' : 'text.primary' }}>
-      <Typography sx={{ fontSize: 13, opacity: 0.8 }}>{label}</Typography>
-      <Typography sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.3 }}>{value}</Typography>
+  // every file checked (with or without a report); accounts from before checks were recorded fall back to their reports
+  const t = s?.checks?.count ? s.checks : { count: s?.reports ?? 0, pages: s?.pages ?? 0, words: s?.words ?? 0, errors: s?.errors ?? 0, by_level: s?.by_level ?? {}, by_severity: s?.by_severity ?? {} };
+  // each number in its own colour, so they read apart at a glance
+  const tile = (label: string, value: string | number, col: string, sub?: string) => (
+    <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', border: `1.5px solid ${alpha(col, 0.45)}`, bgcolor: alpha(col, 0.08) }}>
+      <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{label}</Typography>
+      <Typography sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.3, color: col }}>{value}</Typography>
       {sub && <Typography sx={{ fontSize: 12, opacity: 0.75 }}>{sub}</Typography>}
     </Box>
   );
@@ -54,32 +57,33 @@ export default function MyStats() {
       <PageHeader icon={<InsightsIcon />} title={c.app.myStats} />
       {error && <Alert severity="warning">{error}</Alert>}
       {!s && !error && <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}><CircularProgress /></Box>}
-      {s && s.reports === 0 && <Card><CardContent sx={{ textAlign: 'center', py: 5 }}><InsightsIcon color="primary" sx={{ fontSize: 44, mb: 1 }} /><Typography color="text.secondary">{c.app.noStatsYet}</Typography></CardContent></Card>}
-      {s && s.reports > 0 && (
+      {s && s.reports === 0 && !s.checks?.count && <Card><CardContent sx={{ textAlign: 'center', py: 5 }}><InsightsIcon color="primary" sx={{ fontSize: 44, mb: 1 }} /><Typography color="text.secondary">{c.app.noStatsYet}</Typography></CardContent></Card>}
+      {s && (s.reports > 0 || !!s.checks?.count) && (
         <Stack spacing={2} data-testid="my-stats">
           <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
-            {tile(c.app.avgScore, s.avg_score, true)}
-            {tile(c.app.reportsCount, nf(s.reports))}
-            {tile(c.app.passedReports, f(c.app.kOfN, { k: nf(s.passed), n: nf(s.reports) }))}
-            {tile(c.app.pagesChecked, nf(s.pages))}
-            {tile(c.app.errorsFound, nf(s.errors))}
-            {tile(c.app.density, s.per_1000, false, c.app.per1000)}
+            {tile(c.app.filesChecked, nf(t.count), '#0091FF')}
+            {tile(c.app.reportsCount, nf(s.reports), '#703E98')}
+            {s.reports > 0 && tile(c.app.avgScore, s.avg_score, '#D9730D')}
+            {s.reports > 0 && tile(c.app.passedReports, f(c.app.kOfN, { k: nf(s.passed), n: nf(s.reports) }), '#0E8A7E')}
+            {tile(c.app.pagesChecked, nf(t.pages), '#8A9A00')}
+            {tile(c.app.errorsFound, nf(t.errors), '#E5484D')}
+            {tile(c.app.density, t.words ? Math.round((t.errors * 10000) / t.words) / 10 : 0, '#B57BD8', c.app.per1000)}
           </Stack>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.byLevel}</Typography>
-            <Donut center={{ value: nf(s.errors) }} rows={(['1', '2', '3', '4'] as const).filter((l) => s.by_level[l]).map((l) => ({ label: `${l}. ${c.level[Number(l) as Level].name}`, n: s.by_level[l], color: LEVEL_COLOR[l] }))} />
+            <Donut center={{ value: nf(t.errors) }} rows={(['1', '2', '3', '4'] as const).filter((l) => t.by_level[l]).map((l) => ({ label: `${l}. ${c.level[Number(l) as Level].name}`, n: t.by_level[l], color: LEVEL_COLOR[l] }))} />
           </CardContent></Card>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.bySeverity}</Typography>
-            <Donut center={{ value: nf(s.errors) }} rows={(['critical', 'major', 'minor', 'neutral'] as Severity[]).map((v) => ({ label: c.severity[v].name, n: s.by_severity[v] ?? 0, color: SEV_COLOR[v] }))} />
+            <Donut center={{ value: nf(t.errors) }} rows={(['critical', 'major', 'minor', 'neutral'] as Severity[]).map((v) => ({ label: c.severity[v].name, n: t.by_severity[v] ?? 0, color: SEV_COLOR[v] }))} />
           </CardContent></Card>
-          <Card><CardContent>
+          {s.reports > 0 && <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.passedReports}</Typography>
             <Donut center={{ value: `${Math.round((s.passed / Math.max(1, s.reports)) * 100)}%` }} rows={[
               { label: c.report.pass, n: s.passed, color: '#0E8A7E' },
               { label: c.report.fail, n: s.reports - s.passed, color: '#D9730D' },
             ]} />
-          </CardContent></Card>
+          </CardContent></Card>}
           {s.check && s.check.count > 0 && (
             <Card data-testid="check-times"><CardContent>
               <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.checkTime}</Typography>
@@ -108,7 +112,7 @@ export default function MyStats() {
             </CardContent></Card>
           )}
           {s.feedback && <PrecisionCard feedback={s.feedback} />}
-          <Card><CardContent>
+          {s.months.length > 0 && <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.perMonth}</Typography>
             <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, height: 150, direction: 'ltr' }}>
               {s.months.map((m) => {
@@ -122,7 +126,7 @@ export default function MyStats() {
                 );
               })}
             </Box>
-          </CardContent></Card>
+          </CardContent></Card>}
         </Stack>
       )}
     </Container>
