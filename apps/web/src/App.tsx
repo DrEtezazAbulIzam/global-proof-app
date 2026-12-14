@@ -17,7 +17,7 @@ import Impersonate from './views/Impersonate';
 import UpdateChecker from './components/UpdateChecker';
 import BackgroundCheck from './components/BackgroundCheck';
 import { notify, lightStatusBar, keepAlive, releaseAlive } from './notify';
-import { saveCheck, loadCheck } from './savedChecks';
+import { saveCheck, loadCheck, checkSignature } from './savedChecks';
 import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
@@ -139,9 +139,12 @@ export default function App() {
   }, [stage, busyPct, jobActive, fileName, c, f]);
 
   // every check is kept on this device: it can be opened again from History, changed and exported again
+  const savedSig = useRef('');
   useEffect(() => {
     if (!session || !user) return;
-    const t = setTimeout(() => { saveCheck(session, user.email).catch(() => {}); }, 800);
+    const sig = checkSignature(session);
+    if (sig === savedSig.current) return; // nothing that matters changed (e.g. a progress tick)
+    const t = setTimeout(() => { savedSig.current = sig; saveCheck(session, user.email).catch(() => {}); }, 1500);
     return () => clearTimeout(t);
   }, [session, user]);
   // History → open a saved check
@@ -153,10 +156,12 @@ export default function App() {
         const saved = await loadCheck(openRef);
         if (!saved) { go('/history'); return; }
         const pdf = await openPdf(saved.bytes);
+        const doc = await readPdf(pdf); // the text is read again from the PDF (not stored)
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        const { savedAt: _a, owner: _o, ...rest } = saved;
+        const { savedAt: _a, owner: _o, pages: _p, ...rest } = saved;
         setFileName(saved.fileName);
-        setSession({ ...rest, pdf });
+        savedSig.current = checkSignature({ ...rest, pdf, doc });
+        setSession({ ...rest, pdf, doc });
         setStage('review');
         go('/');
       } catch { go('/history'); }
