@@ -6,10 +6,12 @@ import nspell from 'nspell';
 
 export type Lexicon = (word: string) => boolean;
 
-export function makeLexicon(dicts: { aff: string; dic: string }[]): Lexicon {
+/** `extra`: one lower-case word per line (the SPECIALIST Lexicon's biomedical words, NLM). */
+export function makeLexicon(dicts: { aff: string; dic: string }[], extra = ''): Lexicon {
   const spells = dicts.map((d) => nspell(d.aff, d.dic));
+  const more = new Set(extra.split('\n'));
   return (word: string) => {
     const w = word.replace(/[’]/g, "'");
-    return spells.some((s) => s.correct(w) || s.correct(w.toLowerCase()));
+    return more.has(w.toLowerCase()) || spells.some((s) => s.correct(w) || s.correct(w.toLowerCase()));
   };
 }

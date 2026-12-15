@@ -313,3 +313,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 Hunspell English dictionaries (dictionary-en, dictionary-en-gb, from SCOWL / wordlist.aspell.net)
 License: MIT AND BSD — see https://github.com/wooorm/dictionaries
 nspell — MIT — https://github.com/wooorm/nspell
+
+
+SPECIALIST Lexicon, 2026 release (SPECIALIST NLP Tools), Lister Hill National Center for Biomedical Communications,
+National Library of Medicine — a United States Government product. https://lhncbc.nlm.nih.gov/LSG/Projects/lexicon/
+Modifications: dict/medical-words.txt is a list of single lower-case words taken from the LRAGR (inflections) and
+LRSPL (spelling variants) tables; capitalised entries, multi-word terms (split into words), words already in the
+Hunspell English dictionaries, regular inflections of general-dictionary words that those dictionaries reject, and
+spelling variants of general-dictionary words were removed.
+Conditions for use of the SPECIALIST NLP Tools:
+a. Redistributions of the SPECIALIST NLP Tools in source or binary form must include this list of conditions in the
+   documentation and/or other materials provided with the distribution.
+b. In any publication or distribution of all or any portion of the SPECIALIST NLP Tools (1) you must attribute the
+   source of the tools as the SPECIALIST NLP Tools with the release number and date; (2) you must state any
+   modifications made to the SPECIALIST NLP Tools along with a complete description of the modifications, which may
+   be in the form of patch files.
+c. You shall not assert any proprietary rights to any portion of the SPECIALIST NLP Tools, nor represent the
+   SPECIALIST NLP Tools or any part thereof to anyone as other than a United States Government product.
+d. The name of the U.S. Department of Health and Human Services, National Institutes of Health, National Library of
+   Medicine, Lister Hill National Center for Biomedical Communications may not be used to endorse or promote
+   products derived from the SPECIALIST NLP Tools without specific prior written permission.
+e. Provided "as is", without warranty of any kind (see the full Terms and Conditions at the address above).

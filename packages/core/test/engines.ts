@@ -45,5 +45,8 @@ export async function lexiconNode() {
     const dir = `${root}${pkg}/`;
     return { aff: readFileSync(dir + 'index.aff', 'utf8'), dic: readFileSync(dir + 'index.dic', 'utf8') };
   };
-  return (lex = makeLexicon([read('dictionary-en'), read('dictionary-en-gb')]));
+  const med = new URL('../../../apps/web/public/dict/medical-words.txt', import.meta.url).pathname;
+  let extra = '';
+  try { extra = readFileSync(med, 'utf8'); } catch { /* not built yet */ }
+  return (lex = makeLexicon([read('dictionary-en'), read('dictionary-en-gb')], process.env.NO_MED ? '' : extra));
 }

@@ -29,8 +29,8 @@ let lexiconPromise: Promise<Lexicon | undefined> | undefined;
 function lexicon() {
   lexiconPromise ??= (async () => {
     const get = async (n: string) => (await fetch(new URL(`dict/${n}`, assetBase || self.location.href).href)).text();
-    const [ua, ud, ga, gd] = await Promise.all(['en-us.aff', 'en-us.dic', 'en-gb.aff', 'en-gb.dic'].map(get));
-    return makeLexicon([{ aff: ua, dic: ud }, { aff: ga, dic: gd }]);
+    const [ua, ud, ga, gd, med] = await Promise.all(['en-us.aff', 'en-us.dic', 'en-gb.aff', 'en-gb.dic', 'medical-words.txt'].map(get));
+    return makeLexicon([{ aff: ua, dic: ud }, { aff: ga, dic: gd }], med);
   })().catch(() => undefined);
   return lexiconPromise;
 }
