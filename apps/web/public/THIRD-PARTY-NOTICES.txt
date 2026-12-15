@@ -308,3 +308,8 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Hunspell English dictionaries (dictionary-en, dictionary-en-gb, from SCOWL / wordlist.aspell.net)
+License: MIT AND BSD — see https://github.com/wooorm/dictionaries
+nspell — MIT — https://github.com/wooorm/nspell

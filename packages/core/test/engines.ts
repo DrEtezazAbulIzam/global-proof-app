@@ -33,3 +33,17 @@ export async function gectorNode(threads = 2) {
   });
   return gector;
 }
+
+/** The general dictionary, read from the installed packages. */
+let lex: ((w: string) => boolean) | undefined;
+export async function lexiconNode() {
+  if (lex) return lex;
+  const { readFileSync } = await import('node:fs');
+  const { makeLexicon } = await import('../src/engines/lexicon.js');
+  const root = new URL('../../../node_modules/', import.meta.url).pathname;
+  const read = (pkg: string) => {
+    const dir = `${root}${pkg}/`;
+    return { aff: readFileSync(dir + 'index.aff', 'utf8'), dic: readFileSync(dir + 'index.dic', 'utf8') };
+  };
+  return (lex = makeLexicon([read('dictionary-en'), read('dictionary-en-gb')]));
+}

@@ -7,7 +7,7 @@ import * as ort from 'onnxruntime-web/wasm';
 import { LocalLinter, Dialect } from 'harper.js';
 import { binary } from 'harper.js/binary';
 import { AutoTokenizer, env } from '@huggingface/transformers';
-import {
+import { makeLexicon, type Lexicon,
   checkDocument, Gector,
   type CheckOptions, type DocText, type Finding, type Progress, type Dialect as D, type GectorLabels,
 } from '@global-proof/core';
@@ -18,8 +18,21 @@ const CACHE = 'global-proof-models-v1';
 
 // resolved against the page, so it also works with the relative base of the native app
 /** Where the ONNX Runtime files are (the page tells the worker, which has no document). */
+let assetBase = '';
 export function configureEngine(base: string) {
+  assetBase = base;
   ort.env.wasm.wasmPaths = new URL('ort/', base).href;
+}
+
+/** The general English dictionary (shipped with the app, so it works offline); a failure just means no dictionary. */
+let lexiconPromise: Promise<Lexicon | undefined> | undefined;
+function lexicon() {
+  lexiconPromise ??= (async () => {
+    const get = async (n: string) => (await fetch(new URL(`dict/${n}`, assetBase || self.location.href).href)).text();
+    const [ua, ud, ga, gd] = await Promise.all(['en-us.aff', 'en-us.dic', 'en-gb.aff', 'en-gb.dic'].map(get));
+    return makeLexicon([{ aff: ua, dic: ud }, { aff: ga, dic: gd }]);
+  })().catch(() => undefined);
+  return lexiconPromise;
 }
 if (typeof document !== 'undefined') configureEngine(new URL(import.meta.env.BASE_URL, document.baseURI).href);
 ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
@@ -126,9 +139,10 @@ export interface RunProgress extends Progress {
 
 export async function runCheckHere(doc: DocText, opt: CheckOptions, onProgress: (p: RunProgress) => void): Promise<Finding[]> {
   const needGector = opt.levels.includes(2);
-  const [harper, gector] = await Promise.all([
+  const [harper, gector, lex] = await Promise.all([
     harperFor(opt.dialect),
     needGector ? loadGector((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })) : undefined,
+    lexicon(),
   ]);
-  return checkDocument(doc, { harper: harper as never, gector }, opt, onProgress);
+  return checkDocument(doc, { harper: harper as never, gector, lexicon: lex }, opt, onProgress);
 }

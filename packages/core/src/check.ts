@@ -18,6 +18,8 @@ type Raw = Omit<Finding, 'id'>;
 export interface Engines {
   harper: HarperLinterLike;
   gector?: Gector;
+  /** a large general dictionary: a word it knows is not a spelling mistake */
+  lexicon?: (word: string) => boolean;
 }
 
 const overlaps = (a: Raw, b: Raw) => a.start < b.end && b.start < a.end;
@@ -135,7 +137,10 @@ function gectorDoubtful(text: string, x: Raw): boolean {
     if (x.code === 'gector.verbForm' && /^\s*,/.test(text.slice(x.end, x.end + 3))) return true;
     // a verb made singular to agree with the nearest noun, when a plural subject stands before a preposition
     // ("Applications of AI in surgery require", "adjustments of motion, force, and vision allow")
-    if (sug === `${x.problem}s` || sug === `${x.problem}es`) {
+    // a noun after a quantifier or before its verb ("several clause are") is a real number error: keep it
+    const nounLike = /\b(several|many|few|various|multiple|these|those|both|two|three|four|five|all|the|a|an)\s*$/i.test(before)
+      || /^\s+(are|is|were|was|have|has)\b/i.test(text.slice(x.end, x.end + 8));
+    if (!nounLike && (sug === `${x.problem}s` || sug === `${x.problem}es`)) {
       const clause = before.split(/[.;:!?]/).pop() ?? '';
       if (/\b[a-z]{3,}[^s\W]s\b.*\b(of|in|for|with|on|from|by|across|between)\b/i.test(clause)) return true;
       if (/\w+,\s+\w+,?\s+and\s+\w+\s*$/.test(clause)) return true; // "motion, force, and vision allow"
@@ -253,7 +258,8 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   // the document's own vocabulary: a word the author uses three times or more is a term, not a slip
   const freq = new Map<string, number>();
   for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*[A-Za-z]/g)) { const w = m[0].toLowerCase(); freq.set(w, (freq.get(w) ?? 0) + 1); }
-  all = all.filter((f) => !(f.mqm === 'linguistic/spelling' && f.source === 'harper' && (freq.get(f.problem.toLowerCase()) ?? 0) >= 3));
+  all = all.filter((f) => !(f.mqm === 'linguistic/spelling' && f.source === 'harper'
+    && ((freq.get(f.problem.toLowerCase()) ?? 0) >= 3 || engines.lexicon?.(f.problem))));
   if (engines.gector && opt.levels.includes(2)) {
     const g = await engines.gector.lint(text, opt.gectorKeepConfidence ?? 0.7,
       (done, total) => onProgress?.({ stage: 'gector', done, total }));

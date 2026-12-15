@@ -6,7 +6,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadPdf, LAB } from './helpers.js';
-import { harperFor, gectorNode } from './engines.js';
+import { harperFor, gectorNode, lexiconNode } from './engines.js';
 import { checkDocument } from '../src/check.js';
 import type { Finding } from '../src/types.js';
 
@@ -43,7 +43,7 @@ async function main() {
     const doc = await loadPdf(`${dir}/${key.document}`);
     const t0 = performance.now();
     const findings: Finding[] = await checkDocument(doc, {
-      harper: await harperFor(key.dialect), gector: useGector ? await gectorNode() : undefined,
+      harper: await harperFor(key.dialect), gector: useGector ? await gectorNode() : undefined, lexicon: await lexiconNode(),
     }, { dialect: key.dialect, levels: [1, 2], domains: ['medical'],
       gectorKeepConfidence: Number(process.env.GLOBAL_PROOF_KEEP ?? 0.7) });
     ms += performance.now() - t0;
