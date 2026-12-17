@@ -56,7 +56,12 @@ export function skipZones(text: string): [number, number][] {
   add(/\b(?:doi|DOI|Doi)\s*:?\s*(?:https?:\/\/\S+|10\.\d{4,9}\/\S+)?/g);
   add(/\b10\.\d{4,9}\/[^\s)\]]+/g);
   add(/\b(?:[EeOoPp]-?\s?|Online\s+|Print\s+)?ISSN(?:\s*No\.?)?\s*[:\-]?\s*\d{4}\s*-\s*\d{3}[\dXx]/g);
-  add(/\b[\w.+-]+@[\w-]+\.[\w.-]+\b/g);
+  // e-mail addresses, also when the layout breaks them over two lines ("ola.ham9@" / "gmail.com")
+  add(/\b[\w.+-]+@\s*[\w-]+(?:\s*\.\s*[\w-]+)+\b/g);
+  add(/\b[\w.+-]+@(?=\s|$)/g);
+  // people and institutions: author lists, affiliations and addresses anywhere (front matter, acknowledgements…)
+  for (const blk of affiliationBlocks(text)) z.push(blk);
+  for (const r of referenceEntries(text)) z.push(r);
   add(/\b(?:[A-Z] ){3,}[A-Z]\b/g);
   // tables: cells are read as broken text; from the caption to the abbreviations line (or the next paragraph)
   for (const t of text.matchAll(/\bTable\s+\d+[:.][^\n]*/g)) {
@@ -74,6 +79,57 @@ export function skipZones(text: string): [number, number][] {
   for (const a of text.slice(0, Math.max(1500, text.length * 0.08)).matchAll(/\b(?:Mr|Mrs|Ms|Miss|Dr|Prof)\.\s[^\n]{0,300}/g))
     z.push([a.index ?? 0, (a.index ?? 0) + a[0].length]);
   return z;
+}
+
+const INSTITUTION = /\b(?:University|Universit[éy]|Faculty|Department|Dept\.?|Hospital|College|Institute|School of|Center|Centre|Ministry|Republic|Clinic|Laborator(?:y|ies)|Foundation|Medical Center|Health Sciences?)\b/;
+const DEGREE = /\b(?:MD|PhD|MSc|MBBS|MBChB|BSc|MPH|MS|RN|DDS|DMD|PharmD|FRCS|FACS|MRCP|Prof\.?|Dr\.?)\b/;
+/**
+ * Lists of people and institutions are never proofread: author names with degrees, affiliations in parentheses,
+ * addresses, the acknowledgements' name lists. A piece (between ; and line ends) counts when it names an
+ * institution or a degree and is mostly capitalised words (names), so ordinary sentences that mention
+ * a university are still checked.
+ */
+export function affiliationBlocks(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  // affiliations in parentheses: "(Faculty of Medicine, University of Aleppo, Aleppo, Syrian Arab Republic, x@y.com)"
+  for (const m of text.matchAll(/\([^()]{8,400}\)/g)) if (INSTITUTION.test(m[0])) out.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  // pieces of a list: split at ; and at line ends, keep the separators' positions
+  const re = /[^;\n]+/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const piece = m[0];
+    if (!INSTITUTION.test(piece) && !DEGREE.test(piece)) continue;
+    const words = piece.match(/[A-Za-z][A-Za-z'’.-]*/g) ?? [];
+    if (words.length < 2) continue;
+    const small = words.filter((w) => /^[a-z]/.test(w) && !/^(?:of|and|the|for|de|la|di|von|van|al|el|bin|ibn|at|in|&)$/.test(w)).length;
+    // names and institutions: almost every word capitalised, no sentence verb
+    if (small / words.length <= 0.15) out.push([m.index, m.index + piece.length]);
+  }
+  return out;
+}
+
+/**
+ * Reference entries recognised by their shape, wherever they are (the "References" heading may be missing,
+ * in a side column or read out of order): "6. Yang J, Liu Y, Yan P, et al. Title. Medicine. 2020;99(20):e20070."
+ * An entry runs from its number (or its author list) to the next entry or the end of the paragraph.
+ */
+export function referenceEntries(text: string): [number, number][] {
+  const out: [number, number][] = [];
+  const AUTHORS = String.raw`(?:[A-Z][A-Za-z'’\-]+(?: [A-Z][A-Za-z'’\-]+)? [A-Z]{1,3}(?:,| et al\.|\.))`;
+  const start = new RegExp(String.raw`(?:^|\n)[ \t]*(?:\[?\d{1,3}[.\]][ \t]+)?${AUTHORS}(?:[ \t\n]*${AUTHORS}){1,}`, 'g');
+  const CITE = /\b(?:19|20)\d{2}\s*[;:]\s*\d*\s*(?:\(\s*[\dS-]+\s*\))?\s*:\s*[A-Za-z]{0,2}\d+|\bet al\.|\bdoi\b|\bpp?\.\s*\d/i;
+  for (const m of text.matchAll(start)) {
+    const from = (m.index ?? 0) + (m[0].startsWith('\n') ? 1 : 0);
+    const rest = text.slice(from, from + 1500);
+    // to the next entry or a blank line
+    const next = /\n[ \t]*(?:\[?\d{1,3}[.\]][ \t]+[A-Z]|\n)/.exec(rest.slice(5));
+    const end = next ? next.index + 5 : rest.length;
+    if (CITE.test(rest.slice(0, end))) out.push([from, from + end]);
+  }
+  // a citation tail on its own (an entry split by the layout): "Medicine. 2020;99(20): e20070."
+  for (const m of text.matchAll(/[^\n.]{0,80}\b(?:19|20)\d{2}\s*;\s*\d*\s*(?:\(\s*[\dS-]+\s*\))?\s*:\s*\n?\s*[A-Za-z]{0,2}\d+(?:\s*[-–]\s*\d+)?\.?/g))
+    out.push([m.index ?? 0, (m.index ?? 0) + m[0].length]);
+  return out;
 }
 
 const NAME_LIKE = /^(?:[A-Z][a-z]*(?:[A-Z][a-z]*)*['’]?s?|[A-Z]{2,10}s?|(?:[A-Za-z]\.)+|[A-Za-z])$/;

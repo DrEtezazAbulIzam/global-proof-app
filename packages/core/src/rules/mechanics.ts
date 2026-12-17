@@ -239,6 +239,8 @@ export function repeatedAcrossComma(text: string): Raw[] {
   const out: Raw[] = [];
   for (const m of text.matchAll(/\b([A-Za-z]{3,}), \1\b/gi)) {
     if (/^(very|many|more|again|no|yes|bye|now|so)$/i.test(m[1])) continue;
+    // a capitalised word is a name: "Aleppo, Aleppo" (city, province), "New York, New York" — intended
+    if (/^[A-Z]/.test(m[1])) continue;
     const s = m.index ?? 0;
     out.push(rawRule(s, s + m[0].length, m[0], m[1], 'harper.repetition', 'linguistic/grammar'));
   }
