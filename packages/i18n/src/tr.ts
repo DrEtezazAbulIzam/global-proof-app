@@ -195,6 +195,7 @@ export const tr: Catalogue = {
     issuedReports: 'Yayımlanan raporlar',
     openFile: 'Aç',
     errorsFoundLabel: 'Hata sayısı',
+    etaFinishing: 'Bitiriliyor…',
     etaEstimating: 'Kalan süre hesaplanıyor…',
     etaUnderMinute: 'Bir dakikadan az kaldı',
     etaMinutes: 'Yaklaşık {n} dk kaldı',

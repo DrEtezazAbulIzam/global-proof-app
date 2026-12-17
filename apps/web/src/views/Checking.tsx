@@ -11,6 +11,7 @@ export { checkPercent } from '../eta';
 
 /** Time left, rounded up, from this device's measured speed. */
 export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof useI18n>['f'], progress: RunProgress | null): string {
+  if (progress?.stage === 'done') return c.app.etaFinishing;
   const left = etaSeconds(progress);
   if (left === null) return c.app.etaEstimating;
   if (left < 45) return c.app.etaUnderMinute;
@@ -40,9 +41,9 @@ export default function Checking({ progress, fileName, startedAt, onStop }: { pr
           <Typography variant="h5" sx={{ mb: 1 }}>{c.app.checkingFile}</Typography>
           {fileName && <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{fileName}</Typography>}
           {!progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, progress)}</Typography>}
-          <Typography variant="body2" color="text.secondary">
-            {dl ? f(c.app.firstTimeDownload, { p: Math.round((dl.got / Math.max(1, dl.total)) * 100) }) : c.app.checkingHint}
-          </Typography>
+          {dl && <Typography variant="body2" color="text.secondary">
+            {f(c.app.firstTimeDownload, { p: Math.round((dl.got / Math.max(1, dl.total)) * 100) })}
+          </Typography>}
           {/* a wrong file or wrong choices: stop, nothing is kept */}
           <Button color="error" variant="outlined" startIcon={<StopIcon />} onClick={() => setAsking(true)} data-testid="stop-check"
             sx={{ mt: 3, borderRadius: 99, px: 3, fontWeight: 800 }}>{c.app.stopCheck}</Button>

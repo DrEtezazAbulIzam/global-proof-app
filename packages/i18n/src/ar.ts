@@ -195,6 +195,7 @@ export const ar: Catalogue = {
     issuedReports: 'التقارير الصادرة',
     openFile: 'فتح',
     errorsFoundLabel: 'عدد الأخطاء',
+    etaFinishing: 'جارٍ إنهاء التدقيق…',
     etaEstimating: 'جارٍ حساب الوقت المتبقي…',
     etaUnderMinute: 'أقل من دقيقة متبقية',
     etaMinutes: 'نحو {n} د متبقية',

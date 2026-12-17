@@ -193,6 +193,7 @@ export const en = {
     issuedReports: 'Issued reports',
     openFile: 'Open',
     errorsFoundLabel: 'Number of errors',
+    etaFinishing: 'Finishing…',
     etaEstimating: 'Estimating time left…',
     etaUnderMinute: 'Less than a minute left',
     etaMinutes: 'About {n} min left',
