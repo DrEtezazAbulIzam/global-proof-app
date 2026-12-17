@@ -192,6 +192,7 @@ export const en = {
     verifyingHint: 'The server model reviews every finding with its sentence before it is shown, so names, addresses, references and other non-errors are left out.',
     verifyingQueue: 'Ahead in the queue: {n}',
     verifyingSkip: 'Show the results without waiting',
+    stillChecking: 'Checking… the result appears here when it is done',
     myFiles: 'Checked files',
     myFilesHint: 'Every checked file with its results, on this device and in the library, so it shows on any device signed in to the same account. Open a file to change the report choices and export again without checking again.',
     noFiles: 'No checked files yet.',

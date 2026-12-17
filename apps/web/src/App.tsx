@@ -176,15 +176,20 @@ export default function App() {
             recordCheck(s.reference, s.doc, [...kept, ...extra], { server: timing?.server });
             return { ...s, findings: [...kept, ...extra], status, timing, server: { ...s.server!, verified: true, status: 'done', progress: j.total, total: j.total } };
           });
-          api.deleteStyleJob(jobId).catch(() => {});
           announce(f(c.app.bgDone, { name: fileNameRef.current }));
           return;
         }
         setSession((s) => (s && s.server?.jobId === jobId
           ? { ...s, server: { ...s.server, status: j.status === 'error' ? 'error' : j.status, progress: j.progress, total: j.total, ahead: j.ahead } } : s));
         if (j.status !== 'error') setTimeout(tick, 3000);
-      } catch {
-        if (!stop) setTimeout(tick, 6000); // offline for a moment: keep trying
+      } catch (e) {
+        if (stop) return;
+        // the job is gone (removed after a month): the review starts again
+        if ((e as { status?: number }).status === 404) {
+          setSession((s) => (s && s.server?.jobId === jobId ? { ...s, server: { ...s.server, status: 'unavailable' } } : s));
+          return;
+        }
+        setTimeout(tick, 6000); // offline for a moment: keep trying
       }
     };
     tick();
@@ -232,6 +237,10 @@ export default function App() {
         setFileName(saved.fileName);
         savedSig.current = checkSignature({ ...rest, pdf, doc });
         setSession({ ...rest, findings: rest.findings.map(shownLevel), pdf, doc });
+        if (rest.server?.status === 'queued' || rest.server?.status === 'running') {
+          setFileName(rest.fileName); startedAt.current = Date.now();
+          planServer(0, false); setProgress({ stage: 'done', done: 1, total: 1 } as RunProgress); setStage('checking'); go('/'); return;
+        }
         setStage('review');
         go('/');
       } catch { go('/history'); }
@@ -311,8 +320,13 @@ export default function App() {
       if (me !== run.current) return;
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });
-      setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
-        timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } });
+      const next: Session = { fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
+        timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } };
+      setSession(next);
+      // into the library at once (with the server's job): if the connection drops now, the server still finishes,
+      // and this phone (when back online) or any other device of the account opens the finished result
+      const owner = currentUser()?.email;
+      if (owner) { savedSig.current = checkSignature(next); saveCheck(next, owner).then(() => syncLibrary()).catch(() => {}); }
       // with the internet the results come only when everything is finished (the model judged every finding)
       if (!(server && (server.status === 'queued' || server.status === 'running'))) setStage('review');
       // one "finished" notification only, when everything is done: with levels 3-4 still running on the server,

@@ -11,7 +11,7 @@ import { load, save } from './storage';
 
 interface LibraryItem {
   reference: string; file_name: string; pages: number; errors: number; saved_at: string; has_pdf: boolean;
-  summary: { words?: number; byLevel?: Record<string, number>; bySeverity?: Record<string, number>; check?: number; server?: number };
+  summary: { words?: number; byLevel?: Record<string, number>; bySeverity?: Record<string, number>; check?: number; server?: number; reviewing?: boolean };
 }
 
 let running: Promise<void> | null = null;
@@ -42,7 +42,7 @@ async function run(): Promise<void> {
     const r = await call<{ ok: boolean; has_pdf?: boolean }>(`/library/${encodeURIComponent(x.reference)}`, {
       method: 'PUT',
       body: JSON.stringify({ file_name: x.fileName, pages: x.pages, errors: x.errors, saved_at: x.savedAt, check,
-        summary: { words: x.words, byLevel: x.byLevel, bySeverity: x.bySeverity, check: x.check, server: x.server } }),
+        summary: { words: x.words, byLevel: x.byLevel, bySeverity: x.bySeverity, check: x.check, server: x.server, reviewing: x.reviewing } }),
     });
     if (r.has_pdf === false) {
       await callBytes(`/library/${encodeURIComponent(x.reference)}/pdf`, { method: 'PUT', body: rec.bytes as BodyInit, headers: { 'Content-Type': 'application/pdf' } });

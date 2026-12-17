@@ -194,6 +194,7 @@ export const tr: Catalogue = {
     verifyingHint: 'Sunucudaki model her bulguyu gösterilmeden önce cümlesiyle inceler; adlar, adresler, kaynaklar ve hata olmayanlar çıkarılır.',
     verifyingQueue: 'Sırada önünde: {n}',
     verifyingSkip: 'Beklemeden sonuçları göster',
+    stillChecking: 'Denetleniyor… sonuç bitince burada görünür',
     myFiles: 'Denetlenen dosyalar',
     myFilesHint: 'Denetlenen tüm dosyalar sonuçlarıyla bu cihazda ve kütüphanede; aynı hesapla girilen her cihazda görünür. Bir dosyayı açıp rapor seçimlerini değiştirebilir ve yeniden denetlemeden tekrar dışa aktarabilirsiniz.',
     noFiles: 'Henüz denetlenmiş dosya yok.',

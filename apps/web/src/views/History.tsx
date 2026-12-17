@@ -68,9 +68,11 @@ export default function History() {
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.fileName}</Typography>
                   <Typography variant="body2" color="text.secondary"><bdi>{when(x.savedAt)}</bdi></Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                    {c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{x.errors}</Box>
-                  </Typography>
+                  {x.reviewing
+                    ? <Typography variant="body2" sx={{ fontWeight: 800, color: '#B26A00' }} data-testid="still-checking">{c.app.stillChecking}</Typography>
+                    : <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{x.errors}</Box>
+                    </Typography>}
                   {/* where it is: in the library (every device of the account), waiting for the internet, or only in the library */}
                   <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, fontWeight: 700, mt: 0.3,
                     color: x.here === false ? '#1F6FEB' : x.synced === x.savedAt ? '#2E8B57' : '#B26A00' }} data-testid="library-state">

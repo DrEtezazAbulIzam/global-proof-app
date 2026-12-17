@@ -15,6 +15,8 @@ export interface SavedSummary {
   reference: string; fileName: string; savedAt: string; errors: number; pages: number; owner: string;
   /** for the statistics without a connection */
   words?: number; byLevel?: Record<string, number>; bySeverity?: Record<string, number>; check?: number; server?: number;
+  /** the server is still reviewing it (the results come when it finishes, on any device) */
+  reviewing?: boolean;
   /** the library (server): the savedAt last uploaded; equal to savedAt = in the library */
   synced?: string;
   /** false = only in the library (saved on another device, or removed from this one to free space) */
@@ -65,7 +67,8 @@ export async function saveCheck(s: Session, owner: string): Promise<void> {
   const before = index().find((x) => x.reference === s.reference);
   const sum: SavedSummary = { reference: s.reference, fileName: s.fileName, savedAt, owner, pages: doc.pages,
     errors: kept.filter((f) => f.severity !== 'neutral').length, words: doc.words, byLevel, bySeverity,
-    check: s.timing?.check, server: s.timing?.server, synced: before?.synced, here: true };
+    check: s.timing?.check, server: s.timing?.server, synced: before?.synced, here: true,
+    reviewing: s.server?.status === 'queued' || s.server?.status === 'running' };
   const list = [sum, ...index().filter((x) => x.reference !== s.reference)];
   // this device keeps the PDFs of the newest checks only; older ones stay in the library (once uploaded)
   let local = 0;
