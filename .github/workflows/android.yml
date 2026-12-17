@@ -9,9 +9,9 @@ on:
   workflow_dispatch:
   push:
     tags: ['v*']
-    # a new build after every change to the app code
+    # a build only for a new version (the RELEASE file changes), to keep within the free monthly minutes
     branches: [main]
-    paths: ['apps/web/**', 'packages/**', 'package-lock.json', 'RELEASE']
+    paths: ['RELEASE']
 jobs:
   build:
     runs-on: ubuntu-latest
