@@ -39,7 +39,7 @@ export default function FileViewer({ pdf, fileName, open, onClose, findings = []
       {/* closing within thumb's reach, at the bottom */}
       <Box sx={{ p: 1.5, pb: 'calc(12px + env(safe-area-inset-bottom, 0px))', bgcolor: 'background.paper', borderTop: '1.5px solid #B8A3CF' }}>
         <Button fullWidth size="large" variant="contained" onClick={onClose} startIcon={<CloseIcon />} data-testid="file-viewer-close-bottom"
-          sx={{ borderRadius: 99, fontWeight: 800 }}>{c.app.close}</Button>
+          sx={{ borderRadius: 99, fontWeight: 800, bgcolor: '#E4F23A', color: '#1E1230', boxShadow: 'none', '&:hover': { bgcolor: '#D6E42C', boxShadow: 'none' } }}>{c.app.close}</Button>
       </Box>
     </Dialog>
   );
