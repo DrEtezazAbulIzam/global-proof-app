@@ -39,7 +39,7 @@ export function LevelExplain({ level }: { level: Level }) {
 }
 
 export default function LevelInfo({ level }: { level: Level }) {
-  const { c } = useI18n();
+  const { c, f } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -48,7 +48,7 @@ export default function LevelInfo({ level }: { level: Level }) {
         <InfoIcon fontSize="small" />
       </IconButton>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" onClick={(e) => e.stopPropagation()}>
-        <DialogTitle sx={{ fontWeight: 800 }}>{c.level[level].name}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>{f(c.app.levelN, { n: level })} · {c.level[level].name}</DialogTitle>
         <DialogContent><LevelExplain level={level} /></DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, justifyContent: 'space-between' }}>
           <Button onClick={() => { setOpen(false); go('/standards'); }}>{c.std.title}</Button>

@@ -213,6 +213,7 @@ export const tr: Catalogue = {
     levelsForFile: 'Bu dosyada neler denetlensin?',
     worksOffline: "Çevrimdışı çalışır; çevrimiçiyken sunucuda incelenir",
     needsInternet: 'İnternet gerekir',
+    levelN: '{n}. düzey',
     reviewWaiting: "Sunucu incelemesi internet bağlantısı gelince kendiliğinden başlar.",
     suggestionsToReview: 'İncelenecek öneriler (hata değil)',
     addedByRules: '{n} tanesi LanguageTool kurallarından, yapay zekâ incelemesiyle doğrulandı',

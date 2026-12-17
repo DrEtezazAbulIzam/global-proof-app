@@ -68,7 +68,7 @@ export default function ReportDocument({ session, samples, reviewer, signature, 
         <Box key={s.level} sx={{ mb: 4 }}>
           <Stack direction="row" spacing={1.5} useFlexGap className="avoid-break"
             sx={{ alignItems: 'baseline', flexWrap: 'wrap', mb: 2, pb: 1, borderBottom: `2px solid ${alpha(BRAND.violet, 0.1)}` }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 18, color: BRAND.violet }}>{c.level[s.level].name}</Typography>
+            <Typography sx={{ fontWeight: 800, fontSize: 18, color: BRAND.violet }}>{f(c.app.levelN, { n: s.level })} · {c.level[s.level].name}</Typography>
             <Typography sx={{ fontSize: 13.5, color: '#5E5368' }}>
               {s.total ? f(c.report.shownOf, { shown: s.shown.length, total: s.total }) : c.report.noErrors}
             </Typography>

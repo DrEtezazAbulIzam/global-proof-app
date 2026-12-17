@@ -206,7 +206,10 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
       <Box sx={{ p: 2 }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}><LevelIcon level={level} size={22} /></Box>
-          <Typography sx={{ fontWeight: 800, lineHeight: 1.5, flex: 1, fontSize: 16.5 }}>{c.level[level].name}</Typography>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: col, lineHeight: 1.4 }}>{f(c.app.levelN, { n: level })}</Typography>
+            <Typography sx={{ fontWeight: 800, lineHeight: 1.5, fontSize: 16.5 }}>{c.level[level].name}</Typography>
+          </Box>
           <LevelInfo level={level} />
           {pending && <CircularProgress size={24} />}
         </Stack>

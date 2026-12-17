@@ -111,7 +111,7 @@ export default function Stats({ session, stats, progress, score }: {
 
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
         <Section title={c.app.byLevel}>
-          <Donut center={{ value: nf(stats.total) }} rows={stats.byLevel.map((x) => ({ label: c.level[x.level].name, n: x.n, color: LEVEL_COLOR[x.level] }))} />
+          <Donut center={{ value: nf(stats.total) }} rows={stats.byLevel.map((x) => ({ label: `${f(c.app.levelN, { n: x.level })} · ${c.level[x.level].name}`, n: x.n, color: LEVEL_COLOR[x.level] }))} />
         </Section>
         <Section title={c.app.bySeverity}>
           <Donut center={{ value: nf(stats.total) }} rows={stats.bySeverity.map((x) => ({ label: c.severity[x.sev].name, n: x.n, color: SEV_COLOR[x.sev] }))} />

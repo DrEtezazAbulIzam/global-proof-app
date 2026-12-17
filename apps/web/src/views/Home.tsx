@@ -27,7 +27,7 @@ import { load, save } from '../storage';
 const LEVEL_COL: Record<number, string> = { 1: '#311B42', 2: '#703E98', 3: '#0091FF', 4: '#0E8A7E' };
 
 export default function Home({ onStart }: { onStart: (file: File, o: CheckOptions) => void }) {
-  const { c } = useI18n();
+  const { c, f } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
   const [open, setOpen] = useState(false);
@@ -159,6 +159,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                       {on ? <CheckIcon sx={{ fontSize: 17 }} /> : <LevelIcon level={l} size={16} />}
                     </Box>
                     <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: col, lineHeight: 1.4 }}>{f(c.app.levelN, { n: l })}</Typography>
                       <Typography sx={{ fontWeight: 800, fontSize: 15, lineHeight: 1.4 }}>{c.level[l].name}</Typography>
                       <Typography sx={{ fontSize: 12.5, color: 'text.secondary', lineHeight: 1.5 }}>{c.level[l].desc}</Typography>
                       <Typography sx={{ fontSize: 11.5, color: needsNet ? 'primary.main' : '#0E8A7E', fontWeight: 700, lineHeight: 1.5 }}>

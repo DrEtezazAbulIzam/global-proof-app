@@ -71,7 +71,7 @@ export default function MyStats() {
           </Stack>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.byLevel}</Typography>
-            <Donut center={{ value: nf(t.errors) }} rows={(['1', '2', '3'] as const).map((l) => ({ l, n: (t.by_level[l] ?? 0) + (l === '3' ? t.by_level['4'] ?? 0 : 0) })).filter((x) => x.n).map(({ l, n }) => ({ label: c.level[Number(l) as Level].name, n, color: LEVEL_COLOR[l] }))} />
+            <Donut center={{ value: nf(t.errors) }} rows={(['1', '2', '3'] as const).map((l) => ({ l, n: (t.by_level[l] ?? 0) + (l === '3' ? t.by_level['4'] ?? 0 : 0) })).filter((x) => x.n).map(({ l, n }) => ({ label: `${f(c.app.levelN, { n: l })} · ${c.level[Number(l) as Level].name}`, n, color: LEVEL_COLOR[l] }))} />
           </CardContent></Card>
           <Card><CardContent>
             <Typography sx={{ fontWeight: 800, mb: 2 }}>{c.app.bySeverity}</Typography>
