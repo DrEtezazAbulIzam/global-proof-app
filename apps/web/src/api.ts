@@ -57,7 +57,7 @@ export interface StyleResult {
   problem: string; suggestion: string | null; note: string;
 }
 export interface StyleJob {
-  id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; total: number;
+  id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; total: number; verified?: boolean;
   levels: number[]; error: string; results: StyleResult[]; ahead?: number;
 }
 

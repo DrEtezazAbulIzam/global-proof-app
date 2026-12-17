@@ -13,6 +13,10 @@ export interface ServerState {
   ahead?: number;
   /** LanguageTool's findings, waiting for the model's verdict: shown only if it agrees they are errors */
   candidates?: Finding[];
+  /** the model has judged the device's findings (the findings shown are the judged ones) */
+  verified?: boolean;
+  /** steps of the job that are the judging (each step judges 8 findings) */
+  verifySteps?: number;
 }
 
 /** Paragraphs of the extracted text (separated by blank lines) with their offsets. */
@@ -62,7 +66,7 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
     const verify = candidates([...findings, ...ltFound]);
     if (!paras.length && !verify.length) return undefined;
     const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify });
-    return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total, candidates: ltFound };
+    return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total, candidates: ltFound, verifySteps: Math.ceil(verify.length / 8) };
   } catch {
     return { status: 'unavailable', progress: 0, total: 0 };
   }

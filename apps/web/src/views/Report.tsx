@@ -1,6 +1,6 @@
 import { categoryOf } from '@global-proof/core';
 import { printPage } from '../saveFile';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Collapse, Container, Dialog, DialogActions, DialogContent, DialogTitle,
   Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography, alpha,
@@ -67,7 +67,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
   const [manualDate, setManualDate] = useState<string | null>(null);
   const { scoring } = useScoring();
   const [advanced, setAdvanced] = useState(false);
-  const [editDate, setEditDate] = useState(false);
+  const dateInput = useRef<HTMLInputElement>(null);
   const [signOpen, setSignOpen] = useState(false);
   const [askSign, setAskSign] = useState(false);
   const [qr, setQr] = useState('');
@@ -249,28 +249,33 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>{signature ? c.app.signatureSection : c.app.noSignature}</Typography>
-                <Button size="small" onClick={() => setSignOpen(true)} sx={{ px: 0, minHeight: 0 }} data-testid="edit-signature">
+                <Button size="small" variant="outlined" startIcon={<DrawIcon />} onClick={() => setSignOpen(true)} data-testid="edit-signature"
+                  sx={{ mt: 0.8, borderRadius: 99, fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}>
                   {signature ? c.app.changeSignature : c.app.addSignature}
                 </Button>
               </Box>
             </Stack>
             )}
 
-            {/* date: today unless changed */}
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2 }}>
+            {/* date: today unless changed; tapping opens the calendar directly */}
+            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 2, p: 1.5, borderRadius: '14px', border: '1.5px solid #B8A3CF', position: 'relative' }}>
               <EventIcon color="primary" />
               <Box sx={{ flex: 1 }}>
                 <Typography variant="caption" color="text.secondary">{c.report.date}</Typography>
-                <Typography sx={{ fontWeight: 700 }}>{dateText}{!manualDate && ` · ${c.app.today}`}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{dateText}</Typography>
+                {!manualDate && <Typography variant="body2" sx={{ color: '#2E8B57', fontWeight: 700 }}>{c.app.today}</Typography>}
               </Box>
-              <Button size="small" onClick={() => setEditDate((v) => !v)}>{c.app.change}</Button>
-            </Stack>
-            <Collapse in={editDate}>
-              <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
-                <TextField type="date" size="small" fullWidth value={manualDate ?? ymd} onChange={(e) => setManualDate(e.target.value || null)} />
-                {manualDate && <Button onClick={() => { setManualDate(null); setEditDate(false); }}>{c.app.today}</Button>}
+              <Stack spacing={0.8} sx={{ alignItems: 'stretch' }}>
+                <Button size="small" variant="outlined" startIcon={<EventIcon />} data-testid="change-date"
+                  sx={{ borderRadius: 99, fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}
+                  onClick={() => { const el = dateInput.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } }}>
+                  {c.app.change}
+                </Button>
+                {manualDate && <Button size="small" onClick={() => setManualDate(null)}>{c.app.today}</Button>}
               </Stack>
-            </Collapse>
+              <input ref={dateInput} type="date" value={manualDate ?? ymd} onChange={(e) => setManualDate(e.target.value || null)} aria-hidden tabIndex={-1}
+                style={{ position: 'absolute', insetInlineEnd: 16, bottom: 8, width: 1, height: 1, opacity: 0, border: 0, padding: 0 }} />
+            </Stack>
 
             <Divider sx={{ my: 2.5 }} />
             {/* suggested quality score: shown to the reviewer here, never printed on the report */}

@@ -3,7 +3,7 @@ import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
-import Checking, { checkPercent, etaText } from './views/Checking';
+import Checking, { checkPercent, etaText, Verifying } from './views/Checking';
 import { etaBegin } from './eta';
 import { shownLevel } from './selection';
 import { detectDialect, properNames, touchesName } from '@global-proof/core';
@@ -29,7 +29,7 @@ import MyStats from './views/MyStats';
 import Write from './views/Write';
 import { go, useRoute } from './route';
 import { useUser } from './useUser';
-import { api, currentUser, isEmbedded, isImpersonated } from './api';
+import { api, currentUser, isEmbedded, isImpersonated, type StyleResult } from './api';
 import type { Selection } from './selection';
 import { startServerLevels, toFindings, type ServerState } from './serverLevels';
 
@@ -61,7 +61,7 @@ export interface Session {
   timing?: { check: number; platform: string; serverStartedAt?: number; server?: number };
 }
 
-type Stage = 'home' | 'checking' | 'review' | 'report';
+type Stage = 'home' | 'checking' | 'verifying' | 'review' | 'report';
 
 /** Pages whose text layer is (almost) empty: images or scanned pages. */
 function textless(doc: DocText): number[] {
@@ -86,6 +86,18 @@ function newReference() {
 }
 
 /** Every finished check counts in the statistics, even with no report: counts and times only, never the text. */
+/** The model's verdicts on the device's (and LanguageTool's) findings: not errors are set aside, confirmed rule findings join. */
+function judged(s: Session, results: StyleResult[]): Session {
+  const notErrors = new Set(results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
+  const confirmed = new Set(results.filter((r) => r.type === 'verdict' && r.real === true).map((r) => r.id!));
+  const fromRules = (s.server?.candidates ?? []).filter((x) => confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
+  const findings = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules].sort((a, b) => a.start - b.start);
+  const status = { ...s.status };
+  notErrors.forEach((id) => { delete status[id]; });
+  fromRules.forEach((x) => { status[x.id] = 'pending'; });
+  return { ...s, findings, status, setAside: (s.setAside ?? 0) + notErrors.size, confirmedByRules: (s.confirmedByRules ?? 0) + fromRules.length };
+}
+
 function recordCheck(uid: string, doc: { pages: number; words: number }, findings: { level: number; severity: string }[], t: { check?: number; server?: number }) {
   if (!currentUser() || isImpersonated()) return;
   const counts: Record<string, Record<string, number>> = {};
@@ -140,24 +152,27 @@ export default function App() {
       try {
         const j = await api.styleJob(jobId);
         if (stop) return;
-        if (j.status === 'done') {
+        // the verdicts come first: the findings are shown only once the model has judged them
+        if (j.status !== 'done' && j.verified) {
           setSession((s) => {
-            if (!s || s.server?.jobId !== jobId) return s;
-            // the model's second opinion: findings it judged not to be errors are set aside
-            const notErrors = new Set(j.results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
-            const confirmed = new Set(j.results.filter((r) => r.type === 'verdict' && r.real === true).map((r) => r.id!));
-            // LanguageTool's findings join only when the model confirms them
-            const fromRules = (s.server?.candidates ?? []).filter((x) => confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
-            const kept = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules].sort((a, b) => a.start - b.start);
+            if (!s || s.server?.jobId !== jobId || s.server.verified) return s;
+            const v = judged(s, j.results);
+            return { ...v, server: { ...v.server!, verified: true, status: 'running', progress: j.progress, total: j.total } };
+          });
+        }
+        if (j.status === 'done') {
+          setSession((s0) => {
+            if (!s0 || s0.server?.jobId !== jobId) return s0;
+            const s = s0.server?.verified ? s0 : judged(s0, j.results);
+            const kept = s.findings;
             // names are never corrected, by the server either
             const names = properNames(s.doc.text);
             const extra = toFindings(s.doc, j.results, kept).map(shownLevel).filter((x) => !touchesName(x, names));
             const status = { ...s.status };
-            notErrors.forEach((id) => { delete status[id]; });
-            [...extra, ...fromRules].forEach((x) => { status[x.id] = 'pending'; });
+            extra.forEach((x) => { status[x.id] = 'pending'; });
             const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
             recordCheck(s.reference, s.doc, [...kept, ...extra], { server: timing?.server });
-            return { ...s, findings: [...kept, ...extra], status, timing, setAside: (s.setAside ?? 0) + notErrors.size, confirmedByRules: fromRules.length, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
+            return { ...s, findings: [...kept, ...extra], status, timing, server: { ...s.server!, verified: true, status: 'done', progress: j.total, total: j.total } };
           });
           api.deleteStyleJob(jobId).catch(() => {});
           announce(f(c.app.bgDone, { name: fileNameRef.current }));
@@ -174,10 +189,17 @@ export default function App() {
     return () => { stop = true; };
   }, [jobId, jobActive]);
 
+  // the judgement is in (or the server cannot give it): show the results
+  const serverStatus = session?.server?.status, serverVerified = session?.server?.verified;
+  useEffect(() => {
+    if (stage === 'verifying' && (serverVerified || !(serverStatus === 'queued' || serverStatus === 'running'))) setStage('review');
+  }, [stage, serverStatus, serverVerified]);
+
   // Android: keep working in the background while a check (or levels 3-4 on the server) is running
   const busyPct = stage === 'checking' && progress ? Math.floor(checkPercent(progress) / 5) * 5 : null;
   useEffect(() => {
     if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, progress)}`);
+    else if (stage === 'verifying') keepAlive(c.app.verifyingTitle, fileName);
     else if (jobActive) keepAlive(c.app.bgServerOngoing, fileName);
     else releaseAlive();
   }, [stage, busyPct, jobActive, fileName, c, f]);
@@ -283,7 +305,8 @@ export default function App() {
       recordCheck(reference, doc, findings, { check: checkSeconds });
       setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } });
-      setStage('review');
+      // with the internet the results wait for the model's judgement of every finding (like a human editor would)
+      setStage(server && (server.status === 'queued' || server.status === 'running') ? 'verifying' : 'review');
       // one "finished" notification only, when everything is done: with levels 3-4 still running on the server,
       // the ongoing notification says so instead (levels 1-2 ready, 3-4 continuing)
       if (!server) announce(f(c.app.bgDone, { name: file.name }));
@@ -329,6 +352,7 @@ export default function App() {
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
       {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} />}
+      {stage === 'verifying' && session?.server && <Verifying server={session.server} fileName={fileName} onShowNow={() => setStage('review')} />}
       {stage === 'review' && session && (
         <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} />
       )}
