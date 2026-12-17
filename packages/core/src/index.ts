@@ -1,6 +1,6 @@
 export * from './types.js';
 export { extractPdf, type PdfDocLike, type MeasureFn, type ExtractOptions } from './pdf/extract.js';
-export { runHarper, type HarperLinterLike } from './engines/harper.js';
+export { runHarper, tuneHarper, type HarperLinterLike } from './engines/harper.js';
 export { Gector, sentences, type GectorDeps, type GectorLabels } from './engines/gector.js';
 export { classifyHarper, classifyGector } from './classify.js';
 export { consistencyRules, dialectRule, variantRule, capitalisationRule, detectDialect } from './rules/consistency.js';

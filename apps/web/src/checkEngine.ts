@@ -8,7 +8,7 @@ import { LocalLinter, Dialect } from 'harper.js';
 import { binary } from 'harper.js/binary';
 import { AutoTokenizer, env } from '@huggingface/transformers';
 import { makeLexicon, type Lexicon,
-  checkDocument, Gector,
+  checkDocument, Gector, tuneHarper,
   type CheckOptions, type DocText, type Finding, type Progress, type Dialect as D, type GectorLabels,
 } from '@global-proof/core';
 
