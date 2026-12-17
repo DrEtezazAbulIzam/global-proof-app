@@ -5,7 +5,7 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { extractPdf, type CheckOptions, type DocText, type Finding } from '@global-proof/core';
-import { runCheckHere, type RunProgress } from './checkEngine';
+import { runCheckHere, setLocalModels, type RunProgress } from './checkEngine';
 
 export { MODEL_ROOT, modelCached, prefetchModel, deleteModel, type RunProgress } from './checkEngine';
 
@@ -61,9 +61,19 @@ export function stopCheck() {
 }
 
 /** Check a document off the main thread (falls back to the page if workers are unavailable). */
-export function runCheck(doc: DocText, opt: CheckOptions, onProgress: (p: RunProgress) => void): Promise<Finding[]> {
+export async function runCheck(doc: DocText, opt: CheckOptions, onProgress: (p: RunProgress) => void): Promise<Finding[]> {
+  // phones: the model lives in the app's own files; downloaded there once (with progress), then read offline
+  let local: string | undefined;
+  const files = await import('./modelFiles');
+  if (files.nativeFiles() && opt.levels.includes(2)) {
+    local = await files.localModelRoot();
+    if (!local && navigator.onLine) {
+      await files.saveModelToDevice((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })).catch(() => {});
+      local = await files.localModelRoot();
+    }
+  }
   const w = getWorker();
-  if (!w) return runCheckHere(doc, opt, onProgress);
+  if (!w) { if (local) setLocalModels(local); return runCheckHere(doc, opt, onProgress); }
   const id = nextId++;
   return new Promise((resolve, reject) => {
     stopCurrent = () => {
@@ -81,6 +91,6 @@ export function runCheck(doc: DocText, opt: CheckOptions, onProgress: (p: RunPro
       if (m.error !== undefined) reject(new Error(m.error)); else resolve(m.findings ?? []);
     };
     w.addEventListener('message', onMsg);
-    w.postMessage({ id, doc, opt, base: new URL(import.meta.env.BASE_URL, document.baseURI).href });
+    w.postMessage({ id, doc, opt, local, base: new URL(import.meta.env.BASE_URL, document.baseURI).href });
   });
 }

@@ -1,11 +1,11 @@
 /// <reference lib="webworker" />
 /** Runs a check away from the page (see engine.ts). */
-import { configureEngine, runCheckHere } from './checkEngine';
+import { configureEngine, runCheckHere, setLocalModels } from './checkEngine';
 
 let configured = false;
 self.onmessage = async (e: MessageEvent) => {
-  const { id, doc, opt, base } = e.data;
-  if (!configured) { configureEngine(base); configured = true; }
+  const { id, doc, opt, base, local } = e.data;
+  if (!configured) { configureEngine(base, local); configured = true; } else setLocalModels(local);
   try {
     let last = 0;
     const findings = await runCheckHere(doc, opt, (progress) => {

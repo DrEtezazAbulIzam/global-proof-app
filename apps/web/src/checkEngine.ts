@@ -19,9 +19,22 @@ const CACHE = 'global-proof-models-v1';
 // resolved against the page, so it also works with the relative base of the native app
 /** Where the ONNX Runtime files are (the page tells the worker, which has no document). */
 let assetBase = '';
-export function configureEngine(base: string) {
+/** phones: the model's folder in the app's own files (see modelFiles.ts); read from there, never downloaded again */
+let localRoot: string | undefined;
+export function configureEngine(base: string, local?: string) {
   assetBase = base;
   ort.env.wasm.wasmPaths = new URL('ort/', base).href;
+  setLocalModels(local);
+}
+export function setLocalModels(local?: string) {
+  if (!local || local === localRoot) return;
+  localRoot = local;
+  env.allowLocalModels = false;
+  env.allowRemoteModels = true;
+  env.remoteHost = local;
+  env.remotePathTemplate = '{model}/';
+  env.useBrowserCache = false;
+  gectorPromise = undefined;
 }
 
 /** The general English dictionary (shipped with the app, so it works offline); a failure just means no dictionary. */
@@ -51,6 +64,10 @@ if (/^https?:\/\//.test(MODEL_ROOT)) {
 
 /** fetch with Cache Storage, so the model works offline after the first download. */
 async function fetchCached(url: string, onProgress?: (got: number, total: number) => void): Promise<Uint8Array> {
+  if (localRoot && url.startsWith(MODEL_ROOT)) {
+    const r = await fetch(localRoot + url.slice(MODEL_ROOT.length));
+    if (r.ok) return new Uint8Array(await r.arrayBuffer());
+  }
   let cache: Cache | undefined;
   try { cache = await caches.open(CACHE); } catch { /* no Cache Storage (e.g. insecure context) */ }
   const hit = await cache?.match(url);
@@ -77,12 +94,15 @@ async function fetchCached(url: string, onProgress?: (got: number, total: number
 
 /** Is the offline model already on this device? */
 export async function modelCached(): Promise<boolean> {
+  const files = await import('./modelFiles');
+  if (files.nativeFiles()) return !!(await files.localModelRoot());
   try { return !!(await (await caches.open(CACHE)).match(`${MODEL_ROOT}${MODEL}/model.int8.onnx`)); } catch { return false; }
 }
 
 /** Remove the offline model from this device (frees about 150 MB). */
 export async function deleteModel(): Promise<void> {
   prefetchPromise = undefined;
+  await (await import('./modelFiles')).removeModelFromDevice();
   try { await caches.delete(CACHE); } catch { /* none */ }
   try { await caches.delete('transformers-cache'); } catch { /* none */ }
 }
@@ -91,6 +111,8 @@ export async function deleteModel(): Promise<void> {
 let prefetchPromise: Promise<void> | undefined;
 export function prefetchModel(onProgress?: (got: number, total: number) => void): Promise<void> {
   prefetchPromise ??= (async () => {
+    const files = await import('./modelFiles');
+    if (files.nativeFiles()) { await files.saveModelToDevice(onProgress); return; }
     const base = `${MODEL_ROOT}${MODEL}/`;
     await Promise.all([
       fetchCached(`${base}model.int8.onnx`, onProgress),
