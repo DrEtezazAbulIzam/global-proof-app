@@ -6,7 +6,7 @@ import { checkDocument } from '../src/check.js';
 import { detectDialect } from '../src/rules/consistency.js';
 const [file, out] = process.argv.slice(2);
 const doc = await loadPdf(file);
-const f = await checkDocument(doc, { harper: (await harperFor('us')) as never, gector: await gectorNode(), lexicon: await lexiconNode() }, { levels: [1, 2], dialect: process.env.DIALECT ?? detectDialect(doc.text), domains: ['medical'] } as never);
+const f = await checkDocument(doc, { harper: (await harperFor('us')) as never, gector: await gectorNode(), lexicon: await lexiconNode() }, { levels: [1, 2], dialect: process.env.DIALECT ?? detectDialect(doc.text), dialectAuto: !process.env.DIALECT, domains: ['medical'] } as never);
 const rows = f.map((x) => {
   const s = Math.max(0, x.start - 40), e = Math.min(doc.text.length, x.end + 40);
   return { cat: x.mqm, code: x.code, lvl: x.level, sev: x.severity, src: x.source, msg: x.engineMessage, bad: doc.text.slice(x.start, x.end), fix: x.suggestions?.[0], ctx: doc.text.slice(s, e).replace(/\s+/g, ' '), page: x.location };

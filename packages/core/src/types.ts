@@ -89,6 +89,8 @@ export interface Finding {
 
 export interface CheckOptions {
   dialect: Dialect;
+  /** the variety was read from the document itself: with too little evidence, no variety findings */
+  dialectAuto?: boolean;
   /** Which levels to run on the device (1 and 2). 3 and 4 are server-side. */
   levels: Level[];
   /** Words to accept (personal dictionary). */

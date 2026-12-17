@@ -202,6 +202,38 @@ const rawRule = (start: number, end: number, problem: string, suggestion: string
   source: 'rule', mqm, level: 1, severity: 'minor',
 });
 
+/** The same word twice in a row: "to to", "and and", "of of" (not "had had", "that that"). */
+export function doubledWord(text: string): Raw[] {
+  const out: Raw[] = [];
+  for (const m of text.matchAll(/\b([A-Za-z]+)\s+\1\b/g)) {
+    const w = m[1];
+    if (/^(had|that|bye|very|so|no|yes|now|well|ha|tut|pooh)$/i.test(w)) continue;
+    // "what it is is": the second "is" is right
+    if (/^is$/i.test(w) && /\bwhat\b[^.;]{0,40}$/i.test(text.slice(Math.max(0, (m.index ?? 0) - 45), m.index))) continue;
+    // a Latin name: Pan troglodytes troglodytes, Gorilla gorilla
+    if (w.length >= 5 && /[A-Z][a-z]+\s*$/.test(text.slice(Math.max(0, (m.index ?? 0) - 20), m.index))) continue;
+    if (/^[A-Z]/.test(w) && w !== w.toLowerCase() && m[0].split(/\s+/)[1][0] === m[0][0] && /^[A-Z][a-z]+$/.test(w) && false) continue;
+    const s = m.index ?? 0;
+    out.push(rawRule(s, s + m[0].length, m[0], w, 'harper.repetition', 'linguistic/grammar'));
+  }
+  return out;
+}
+
+/** "it's" where "its" is meant: "it's current face", "it's own data" (it's + adjective + noun). */
+export function itsForItIs(text: string): Raw[] {
+  const out: Raw[] = [];
+  const NOT = /^(not|been|being|a|an|the|very|so|too|also|just|now|still|really|quite|always|never|only|all|time|going|possible|important|clear|likely|unlikely|easy|hard|difficult|necessary|true|false|said|thought|hoped|expected|known|believed|worth|about|because|what|how|why|when|where|that|this|there|here|in|on|at|to|of|for|by|with|as|like|up|out|over|no|one|my|our|your|his|her|their|good|bad|great|better|best|worse|enough|more|less|most|almost|nearly|probably|certainly)$/i;
+  for (const m of text.matchAll(/\b([Ii]t['’]s)\s+([a-z]+)\s+([a-z]+)\b/g)) {
+    const [, its, w1, w2] = m;
+    if (NOT.test(w1) || /(ly|ing|ed)$/.test(w1)) continue;
+    if (/^(to|of|in|on|at|for|by|with|and|or|but|that|than|as|is|are|was|were|be|if|so|because|when|from|about)$/.test(w2)) continue;
+    const s = m.index ?? 0;
+    const fix = its[0] === 'I' ? 'Its' : 'its';
+    out.push(rawRule(s, s + its.length, its, fix, 'harper.agreement', 'linguistic/grammar'));
+  }
+  return out;
+}
+
 /** The same word twice with only a comma between: "delivery, delivery". */
 export function repeatedAcrossComma(text: string): Raw[] {
   const out: Raw[] = [];
@@ -240,5 +272,5 @@ export function knownSlips(text: string): Raw[] {
 export function mechanicsRules(text: string): Raw[] {
   return [...lowercaseSentenceStart(text), ...thenThan(text), ...missingApostrophe(text), ...spaceBeforePunct(text),
     ...articleAnother(text), ...possessiveConfusion(text), ...whichForPerson(text), ...objectPronounSubject(text),
-    ...singularSubjectAgreement(text), ...titleCase(text), ...repeatedAcrossComma(text), ...knownSlips(text)];
+    ...singularSubjectAgreement(text), ...titleCase(text), ...repeatedAcrossComma(text), ...doubledWord(text), ...itsForItIs(text), ...knownSlips(text)];
 }

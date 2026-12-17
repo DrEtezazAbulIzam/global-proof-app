@@ -247,7 +247,7 @@ export default function App() {
       const dictionary = load<string[]>('dictionary', []);
       // "from the document": the variety of English the author writes in
       const dialect = (options.dialect as string) === 'auto' ? detectDialect(doc.text) : options.dialect;
-      const opts = { ...options, dialect, dictionary };
+      const opts = { ...options, dialect, dialectAuto: (options.dialect as string) === 'auto', dictionary };
       etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
       if (me !== run.current) return;
       const findings = (await runCheck(doc, opts, setProgress)).map(shownLevel);

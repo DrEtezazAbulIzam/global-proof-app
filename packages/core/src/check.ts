@@ -8,7 +8,7 @@
  */
 import { runHarper, type HarperLinterLike } from './engines/harper.js';
 import type { Gector } from './engines/gector.js';
-import { consistencyRules, isDialectVariant } from './rules/consistency.js';
+import { consistencyRules, dialectEvidence, isDialectVariant } from './rules/consistency.js';
 import { mechanicsRules } from './rules/mechanics.js';
 import { domainWords } from './rules/domains.js';
 import type { CheckOptions, DocText, Finding, Location, ProgressFn } from './types.js';
@@ -124,8 +124,71 @@ function tidyGector(text: string, x: Raw) {
     x.suggestions = [`${text.slice(x.start, x.end - next[0].length)}-${next[1]}`];
   } else if (add) {
     x.suggestions = [`${x.problem}${add}`];
+    // a comma after an opening phrase ("To date, …") is a matter of style: shown as a suggestion, not an error
+    if (add === ',') x.severity = 'neutral';
   }
   x.params = { ...x.params, problem: x.problem, suggestion: x.suggestions[0] ?? '' };
+}
+
+const LATIN_EPITHET = /(ensis|ia|ii|ae|us|um|is|i|a|es|oides)$/;
+const AUX = /^(was|were|is|are|be|been|has|have|had)$/i;
+const FUNCTION = /^(at|in|on|of|for|to|and|or|with|by|from|is|are|was|were|be|as|than|that|which|the|a|an)$/i;
+
+/** Small edit distance, to tell a slip (transmision) from a word the dictionary simply lacks (bushfires → backfires). */
+function editDistance(a: string, b: string): number {
+  a = a.toLowerCase(); b = b.toLowerCase();
+  const d = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]; d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const t = d[j];
+      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = t;
+    }
+  }
+  return d[b.length];
+}
+
+/**
+ * Findings that, on edited published text, are false alarms: each line below comes from a reviewed case.
+ */
+function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean): boolean {
+  const before = text.slice(Math.max(0, f.start - 60), f.start);
+  const after = text.slice(f.end, f.end + 30);
+  const sug = f.suggestions[0];
+  const prevWord = /([A-Za-z]+)\W*$/.exec(before)?.[1] ?? '';
+  // spelling: a suggestion far from the word means the dictionary lacks a real word (bushfires → backfires,
+  // icefloe → inflow); a possessive of another word is never the fix (dinos → din's, floresiensis → florescence's)
+  if (f.mqm === 'linguistic/spelling' && f.source === 'harper' && sug) {
+    if (/['’]s$/.test(sug) && !/['’]/.test(f.problem)) return true;
+    if (/^[A-Za-z]+$/.test(f.problem) && /^[A-Za-z]+$/.test(sug) && editDistance(f.problem, sug) >= 3) return true;
+  }
+  // the species part of a Latin name after its genus (Homo floresiensis, Pan troglodytes troglodytes)
+  const first = f.problem.split(/\s+/)[0];
+  if (/^[a-z]{5,}$/.test(first) && /^[A-Z][a-z]{2,}$/.test(prevWord) && LATIN_EPITHET.test(first)
+    && ((f.mqm === 'linguistic/spelling' && !engineKnows?.(first)) || f.code === 'harper.repetition')) return true;
+  // repetition on purpose ("really, really", "again and again" is not this): only words that repeat for emphasis
+  if (f.code === 'harper.repetition' && /^(really|very|so|much|far|again|more|many),?\s+\1$/i.test(f.problem)) return true;
+  // typography choices, not errors: ... for …, straight quotes
+  if (f.code === 'harper.formatting' && (f.problem === '...' || /^["“”]$/.test(f.problem))) return true;
+  // a lower-case word after an ellipsis continues the sentence
+  if ((f.code === 'rule.sentenceCapital' || f.code === 'harper.capitalization') && /(\.\.\.|…)\s*["“]?\s*$/.test(before)) return true;
+  // "It's long been" is "it has": not the possessive
+  if (f.code === 'harper.agreement' && /^it['’]s$/i.test(f.problem) && /^\s+(long\s+)?been\b|^\s+(already|just|always|never|not)\s+\w+(ed|en)\b/i.test(after)) return true;
+  // "a fungus that…": dropping the article is not a fix
+  if (f.code === 'harper.agreement' && /^an?\s+[a-z]+$/i.test(f.problem) && sug && !/^an?\s/i.test(sug)) return true;
+  // the subjunctive: "if he were younger"
+  if (f.source === 'gector' && /^were$/i.test(f.problem) && sug === 'was' && /\b(if|as if|as though|wish|whether)\s+(he|she|it|i|the \w+)\s*$/i.test(before)) return true;
+  // deleting a helping verb ("also, surprisingly, was found") almost always breaks the sentence
+  if (f.code === 'gector.delete' && AUX.test(f.problem)) return true;
+  // "from X to Y": to, not too
+  if (f.code === 'harper.wordChoice' && /^to$/i.test(f.problem) && /\bfrom\b[^.;]{0,40}$/i.test(before)) return true;
+  // a capitalised word turned into an acronym (Dea → DEA): a name, not a slip
+  if (f.code === 'harper.capitalization' && /^[A-Z][a-z]+$/.test(f.problem) && sug === f.problem.toUpperCase()) return true;
+  // a grammar note with nothing to change to
+  if (f.code === 'harper.grammar' && !sug) return true;
+  void FUNCTION;
+  return false;
 }
 
 /** Model edits that are usually wrong in academic prose. */
@@ -169,12 +232,17 @@ function frontMatterLineStart(doc: DocText, at: number): boolean {
   const a = doc.boxes[k];
   if (!a) return false;
   // after a word or a comma on the line before, this is not a sentence start at all: the break is a layout join
-  if ((a.page !== b.page || a.line !== b.line) && !/[.!?:]/.test(doc.text[k])) return true;
+  // (a stop may sit inside closing quotes or brackets: ...end." or ...end.)
+  if ((a.page !== b.page || a.line !== b.line) && !/[.!?:]["”’')\]]*$/.test(doc.text.slice(Math.max(0, k - 3), k + 1))) return true;
   // a wide gap on the same printed line: the two words are in different boxes or columns
   if (a.page === b.page && a.line === b.line && b.x0 - a.x1 > 3 * Math.max(1, b.y1 - b.y0)) return true;
   // the "sentence" before is a running title or journal name, printed more than once
   const prev = (doc.text.slice(Math.max(0, k - 120), k).split(/[.!?]\s/).pop() ?? '').trim();
-  return prev.split(/\s+/).length >= 3 && doc.text.split(prev).length > 2;
+  if (prev.split(/\s+/).length < 3) return false;
+  // a running title repeats on page after page (not just twice in the text)
+  const pages = new Set<number>();
+  for (let i = doc.text.indexOf(prev); i >= 0 && pages.size < 3; i = doc.text.indexOf(prev, i + 1)) pages.add(doc.lines[2 * i]);
+  return pages.size >= 3;
 }
 
 function startsLineAfterStop(doc: DocText, at: number): boolean {
@@ -257,7 +325,6 @@ export function touchesName(f: { problem: string; suggestions: string[] }, names
     if (!names.has(m[0])) continue;
     // the name kept exactly as written in the suggestion: the edit is about something else
     if (new RegExp(`(^|[^A-Za-z])${m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`).test(sug)) continue;
-    if (sug.toLowerCase().includes(m[0].toLowerCase())) continue; // case only
     return true;
   }
   return false;
@@ -289,6 +356,15 @@ export function locate(doc: DocText, start: number, end: number): Location {
     sentence: doc.text.slice(ss, se).replace(/\s+/g, ' '),
     sentenceStart: doc.text.slice(ss, start).replace(/\s+/g, ' ').length,
   };
+}
+
+/** GP_TRACE="words": shows, after each filter, whether a finding at those words is still there (development). */
+function trace(where: string, all: Raw[], text: string) {
+  const want = typeof process !== 'undefined' ? process.env?.GP_TRACE : undefined;
+  if (!want) return;
+  const at = text.indexOf(want);
+  const hit = all.filter((f) => at >= 0 && f.start < at + want.length + 2 && f.end > at - 2).map((f) => `${f.code}[${f.problem}]`);
+  console.error(where, hit);
 }
 
 export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOptions,
@@ -331,6 +407,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
     if (hit.length && hit.every((y) => y.level === 3)) all = all.filter((y) => !hit.includes(y));
     if (!all.some((y) => overlaps(x, y))) all.push(x);
   }
+  trace('after-mechanics', all, text);
   // the document's own vocabulary: a word the author uses three times or more is a term, not a slip
   const freq = new Map<string, number>();
   for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*[A-Za-z]/g)) { const w = m[0].toLowerCase(); freq.set(w, (freq.get(w) ?? 0) + 1); }
@@ -375,9 +452,18 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
     // a place or person name "corrected" into another name (Canton → Guangzhou)
     && !(f.source === 'harper' && f.code !== 'harper.spelling' && /^[A-Z][a-z]+$/.test(f.problem) && /^[A-Z][a-z]+$/.test(f.suggestions[0] ?? '')
       && f.suggestions[0]!.toLowerCase() !== f.problem.toLowerCase() && midSentence(doc.text, f.start)));
+  // what careful review of professionally edited text showed to be false alarms
+  all = all.filter((f) => !falseAlarm(text, f, engines.lexicon));
+  trace('L439', all, text);
+  // the variety read from the document on thin evidence (one "analysed"): no variety findings
+  if (opt.dialectAuto) {
+    const ev = dialectEvidence(text);
+    if (Math.max(ev.uk, ev.us) < 3) all = all.filter((f) => f.code !== 'consistency.dialect');
+  }
   // a person's or place's name is never "corrected" by any engine (Abdulkader, Alsaleh, Josiah)
   const names = properNames(doc.text, engines.lexicon);
   all = all.filter((f) => !touchesName(f, names));
+  trace('L447', all, text);
   all.sort((a, b) => a.start - b.start || a.end - b.end);
   const out = all.map((f, i) => ({ ...f, id: `f${i + 1}`, location: locate(doc, f.start, f.end) }));
   onProgress?.({ stage: 'done', done: 1, total: 1 });

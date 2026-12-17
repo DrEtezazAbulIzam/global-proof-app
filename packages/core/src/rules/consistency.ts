@@ -45,6 +45,11 @@ export function isDialectVariant(word: string): boolean {
  * the inconsistency, not the author's whole choice.
  */
 export function detectDialect(text: string): Dialect {
+  return dialectEvidence(text).dialect;
+}
+
+/** How many spellings of each variety the document uses. */
+export function dialectEvidence(text: string): { dialect: Dialect; uk: number; us: number } {
   let uk = 0, us = 0;
   for (const m of text.matchAll(/[A-Za-z]+/g)) {
     const w = m[0].toLowerCase();
@@ -57,7 +62,7 @@ export function detectDialect(text: string): Dialect {
     if (ISE_ONLY.has(asIse) || [...ISE_ONLY].some((b) => asIse.endsWith(b)) || stem.length < 3) continue;
     if (m[2] === 'is') uk++; else us++;
   }
-  return uk > us ? 'uk' : 'us';
+  return { dialect: uk > us ? 'uk' : 'us', uk, us };
 }
 
 const IZE = /\b([A-Za-z]{3,}?)(iz|is)(e|es|ed|ing|ation|ations)\b/g;
@@ -86,6 +91,9 @@ export function dialectRule(text: string, dialect: Dialect): Raw[] {
   const british = dialect === 'uk' || dialect === 'au';
   for (const m of text.matchAll(/[A-Za-z]+/g)) {
     const w = m[0], lw = base(w), s = m.index ?? 0;
+    // part of a name written in capitals (an agency, a journal, a centre): its spelling is the name's own
+    if (/^[A-Z]/.test(w) && (/^[^A-Za-z.!?]{1,3}[A-Z]/.test(text.slice(s + w.length, s + w.length + 4))
+      || /[A-Z][a-z]*[^A-Za-z.!?]{1,3}$/.test(text.slice(Math.max(0, s - 25), s)))) continue;
     if (british) {
       const uk = usToUk.get(lw);
       if (uk && !UK_KEEP_US.has(lw))
@@ -155,7 +163,8 @@ export function variantRule(text: string): Raw[] {
         // a closed word (comorbidities, multicenter, socioeconomic) is standard: never suggest splitting it
         if (form === 'closed') continue;
         // "real-time imaging" (a modifier before a noun) and "in real time" (a noun) are both correct
-        const nextIsWord = /^\s+[A-Za-z]/.test(text.slice(e, e + 3));
+        const nextWordM = /^\s+([A-Za-z]+)/.exec(text.slice(e, e + 25));
+        const nextIsWord = !!nextWordM && !/^(at|in|on|of|for|to|and|or|with|by|from|is|are|was|were|be|as|than|that|which)$/i.test(nextWordM[1]);
         if (form === 'hyphen' && preferredForm === 'open' && nextIsWord) continue;
         if (form === 'open' && preferredForm === 'hyphen' && !nextIsWord) continue;
         const sug = w[0] === w[0].toLowerCase() ? preferred.toLowerCase() : preferred;
@@ -200,6 +209,8 @@ export function capitalisationRule(text: string): Raw[] {
     const nextContent = /^(?:[^A-Za-z]{1,3}(?:and|of|for|in|the|a|an|to|with|on|or|vs))*[^A-Za-z]{1,3}([A-Za-z]+)/
       .exec(text.slice(s + w.length, s + w.length + 40))?.[1] ?? '';
     if (w[0] === w[0].toUpperCase() && capWord(nextContent)) continue;
+    const prevContent = /([A-Za-z]+)(?:[^A-Za-z]{1,3}(?:and|of|for|in|the|a|an|to|with|on|or|vs))+[^A-Za-z]{1,3}$/.exec(back)?.[1] ?? '';
+    if (w[0] === w[0].toUpperCase() && capWord(prevContent)) continue;
     // headings run into the text ("Model Development and Validation An optimal…"): several capitalised words around
     if (w[0] === w[0].toUpperCase()) {
       const around = (text.slice(Math.max(0, s - 45), s) + ' ' + text.slice(s + w.length, s + w.length + 45)).split(/\s+/)
@@ -216,6 +227,9 @@ export function capitalisationRule(text: string): Raw[] {
     const minority = cap.length < low.length ? cap : low;
     const majority = cap.length < low.length ? low : cap;
     if (minority.length * 3 > majority.length) continue;
+    // a lower-case word next to a name or title written with a capital (wood / Wood, science / the journal Science)
+    // is the ordinary word: only a stray capital is flagged, never a missing one
+    if (minority === low) continue;
     for (const [s, e, w] of minority)
       out.push(finding(text, s, e, majority[0][2], 'consistency.capitalisation', { problem: w, suggestion: majority[0][2] }));
   }

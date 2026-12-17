@@ -12,6 +12,10 @@ export function makeLexicon(dicts: { aff: string; dic: string }[], extra = ''): 
   const more = new Set(extra.split('\n'));
   return (word: string) => {
     const w = word.replace(/[’]/g, "'");
-    return more.has(w.toLowerCase()) || spells.some((s) => s.correct(w) || s.correct(w.toLowerCase()));
+    const known = (x: string) => more.has(x.toLowerCase()) || spells.some((s) => s.correct(x) || s.correct(x.toLowerCase()));
+    if (known(w)) return true;
+    // a plain plural of a known word (clades, dinosaurs): the dictionaries do not list every plural
+    const stem = /^(.{4,})(?:es|s)$/.exec(w)?.[1];
+    return !!stem && (known(stem) || known(w.slice(0, -1)));
   };
 }
