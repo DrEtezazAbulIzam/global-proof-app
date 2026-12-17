@@ -86,11 +86,16 @@ export class Gector {
   lastProbs: number[][] = [];
 
   /** One tag per token for every sentence. */
-  async tag(sents: string[][], keepConfidence = 0.6, batch = 16, onBatch?: (done: number) => void): Promise<string[][]> {
+  async tag(sents: string[][], keepConfidence = 0.6, batch = 16, onBatch?: (done: number, total: number) => void): Promise<string[][]> {
     const { ort, session, labels } = this.deps;
     const order = sents.map((_, i) => i).sort((a, b) => sents[a].length - sents[b].length);
     const out: string[][] = new Array(sents.length);
     this.lastProbs = new Array(sents.length);
+    // progress in work, not sentences: short sentences come first, so counting sentences ran ahead of the time
+    const cost = (b: number) => { const idx = order.slice(b, b + batch); return idx.length * Math.max(...idx.map((i) => sents[i].length)); };
+    let totalWork = 0;
+    for (let b = 0; b < order.length; b += batch) totalWork += cost(b);
+    let doneWork = 0;
     for (let b = 0; b < order.length; b += batch) {
       const idx = order.slice(b, b + batch);
       const enc = idx.map((i) => this.encodeWords(sents[i]));
@@ -129,7 +134,8 @@ export class Gector {
         out[idx[r]] = tags;
         this.lastProbs[idx[r]] = probs;
       });
-      onBatch?.(Math.min(b + batch, order.length));
+      doneWork += cost(b);
+      onBatch?.(doneWork, totalWork);
     }
     return out;
   }
@@ -152,7 +158,7 @@ export class Gector {
     Promise<Omit<Finding, 'id'>[]> {
     const sents = sentences(text);
     const tags = await this.tag(sents.map((s) => ['$START', ...s.map((x) => x.t)]), keepConfidence, 16,
-      (d) => onProgress?.(d, sents.length));
+      (d, t) => onProgress?.(d, t));
     const out: Omit<Finding, 'id'>[] = [];
     sents.forEach((toks, si) => {
       tags[si].forEach((tag, i) => {

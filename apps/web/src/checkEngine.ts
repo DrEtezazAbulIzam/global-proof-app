@@ -141,7 +141,8 @@ export async function runCheckHere(doc: DocText, opt: CheckOptions, onProgress: 
   const needGector = opt.levels.includes(2);
   const [harper, gector, lex] = await Promise.all([
     harperFor(opt.dialect),
-    needGector ? loadGector((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })) : undefined,
+    // without a connection and without the model on the device, the check goes on without it (never stops)
+    needGector ? loadGector((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })).catch(() => undefined) : undefined,
     lexicon(),
   ]);
   return checkDocument(doc, { harper: harper as never, gector, lexicon: lex }, opt, onProgress);

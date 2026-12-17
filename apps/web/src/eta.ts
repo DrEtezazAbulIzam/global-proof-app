@@ -1,3 +1,4 @@
+import { load } from './storage';
 import type { RunProgress } from './engine';
 
 /**
@@ -14,8 +15,23 @@ const KEY = 'globalproof:stageSpeed';
 function measured(): Partial<Record<Stage, number>> {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; }
 }
+/**
+ * Before any stage was measured on this device: the guesses scaled to how long whole checks took here before
+ * (seconds per page of the checks kept on this device), so even the first estimate fits this phone.
+ */
+function scaledDefaults(): Record<Stage, number> {
+  try {
+    const xs = (load<{ pages: number; check?: number }[]>('savedChecks', [])).filter((x) => x.check && x.pages);
+    if (!xs.length) return DEFAULT;
+    const spp = xs.reduce((a, x) => a + x.check!, 0) / xs.reduce((a, x) => a + x.pages, 0);
+    const guess = DEFAULT.extract + DEFAULT.harper + DEFAULT.gector + DEFAULT.rules;
+    const k = spp / guess;
+    return { extract: DEFAULT.extract * k, harper: DEFAULT.harper * k, gector: DEFAULT.gector * k, rules: DEFAULT.rules * k };
+  } catch { return DEFAULT; }
+}
+
 function learned(): Record<Stage, number> {
-  return { ...DEFAULT, ...measured() };
+  return { ...scaledDefaults(), ...measured() };
 }
 function remember(stage: Stage, secPerPage: number) {
   if (!isFinite(secPerPage) || secPerPage <= 0) return;

@@ -1,3 +1,4 @@
+import type { MyStats } from './api';
 /**
  * Checks saved on this device (IndexedDB): the PDF, the findings and every choice made in review.
  * A saved check is opened again from History to change the report and export it again,
@@ -10,7 +11,11 @@ import type { Session } from './App';
 import { load, save } from './storage';
 
 export type SavedCheck = Omit<Session, 'pdf' | 'doc'> & { savedAt: string; owner: string; pages: number };
-export interface SavedSummary { reference: string; fileName: string; savedAt: string; errors: number; pages: number; owner: string }
+export interface SavedSummary {
+  reference: string; fileName: string; savedAt: string; errors: number; pages: number; owner: string;
+  /** for the statistics without a connection */
+  words?: number; byLevel?: Record<string, number>; bySeverity?: Record<string, number>; check?: number; server?: number;
+}
 
 const DB = 'global-proof-checks', STORE = 'checks', KEEP = 30, INDEX = 'savedChecks';
 
@@ -47,8 +52,12 @@ export async function saveCheck(s: Session, owner: string): Promise<void> {
   const { pdf: _pdf, doc, ...rest } = s;
   const savedAt = new Date().toISOString();
   await tx('readwrite', (st) => st.put({ ...rest, owner, savedAt, pages: doc.pages } as SavedCheck));
+  const kept = s.findings.filter((f) => s.status[f.id] !== 'rejected');
+  const byLevel: Record<string, number> = {}, bySeverity: Record<string, number> = {};
+  for (const f of kept) { byLevel[f.level] = (byLevel[f.level] ?? 0) + 1; bySeverity[f.severity] = (bySeverity[f.severity] ?? 0) + 1; }
   const sum: SavedSummary = { reference: s.reference, fileName: s.fileName, savedAt, owner, pages: doc.pages,
-    errors: s.findings.filter((f) => s.status[f.id] !== 'rejected').length };
+    errors: kept.filter((f) => f.severity !== 'neutral').length, words: doc.words, byLevel, bySeverity,
+    check: s.timing?.check, server: s.timing?.server };
   const list = [sum, ...index().filter((x) => x.reference !== s.reference)];
   // keep the newest checks only (each holds its PDF)
   for (const old of list.slice(KEEP)) await tx('readwrite', (st) => st.delete(old.reference)).catch(() => {});
@@ -63,4 +72,29 @@ export const loadCheck = (reference: string) => tx<SavedCheck | undefined>('read
 export async function deleteCheck(reference: string): Promise<void> {
   await tx('readwrite', (st) => st.delete(reference)).catch(() => {});
   save(INDEX, index().filter((x) => x.reference !== reference));
+}
+
+/** Statistics from the checks kept on this device: shown when the server cannot be reached and has nothing kept. */
+export function localStats(owner: string): MyStats {
+  const xs = index().filter((x) => x.owner === owner);
+  const by_level: Record<string, number> = {}, by_severity: Record<string, number> = {};
+  for (const x of xs) {
+    for (const [k, n] of Object.entries(x.byLevel ?? {})) by_level[k] = (by_level[k] ?? 0) + n;
+    for (const [k, n] of Object.entries(x.bySeverity ?? {})) by_severity[k] = (by_severity[k] ?? 0) + n;
+  }
+  const errors = xs.reduce((a, x) => a + x.errors, 0), pages = xs.reduce((a, x) => a + x.pages, 0), words = xs.reduce((a, x) => a + (x.words ?? 0), 0);
+  const timed = xs.filter((x) => x.check !== undefined);
+  const served = xs.filter((x) => x.server !== undefined);
+  const tPages = timed.reduce((a, x) => a + x.pages, 0);
+  return {
+    checks: { count: xs.length, pages, words, errors, by_level, by_severity },
+    check: timed.length ? {
+      count: timed.length, avg_seconds: Math.round(timed.reduce((a, x) => a + x.check!, 0) / timed.length),
+      per_page_seconds: tPages ? Math.round((timed.reduce((a, x) => a + x.check!, 0) / tPages) * 10) / 10 : null,
+      fastest: Math.min(...timed.map((x) => x.check!)), slowest: Math.max(...timed.map((x) => x.check!)),
+      server_avg_seconds: served.length ? Math.round(served.reduce((a, x) => a + x.server!, 0) / served.length) : null,
+      by_platform: {},
+    } : undefined,
+    reports: 0, pages, words, errors, per_1000: 0, avg_score: 0, passed: 0, by_level, by_severity, months: [],
+  };
 }

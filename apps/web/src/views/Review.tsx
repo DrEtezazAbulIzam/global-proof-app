@@ -83,7 +83,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           </ButtonBase>
           <Button size="small" startIcon={<VisibilityIcon />} onClick={() => setViewFile(true)} sx={{ mb: 0.5, fontWeight: 800 }}>{c.app.openTheFile}</Button>
           <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'break-all', lineHeight: 1.6 }}>{session.fileName}</Typography>
-          <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => setViewFile(false)} />
+          <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => setViewFile(false)}
+            findings={session.findings.filter((x) => session.status[x.id] !== 'rejected')} />
           {/* one big number, then three small facts side by side */}
           <Typography data-testid="summary" aria-label={total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
             sx={{ fontSize: total ? 56 : 24, fontWeight: 800, lineHeight: 1.1 }}>
@@ -207,8 +208,8 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}><LevelIcon level={level} size={22} /></Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: col, lineHeight: 1.4 }}>{f(c.app.levelN, { n: level })}</Typography>
-            <Typography sx={{ fontWeight: 800, lineHeight: 1.5, fontSize: 16.5 }}>{c.level[level].name}</Typography>
+            <Typography sx={{ fontWeight: 800, fontSize: 19, color: col, lineHeight: 1.35 }}>{f(c.app.levelN, { n: level })}</Typography>
+            <Typography sx={{ fontWeight: 700, lineHeight: 1.5, fontSize: 14.5 }}>{c.level[level].name}</Typography>
           </Box>
           <LevelInfo level={level} />
           {pending && <CircularProgress size={24} />}
@@ -249,19 +250,19 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
           <Box sx={{ px: 2, py: 1.8, bgcolor: (t) => alpha(t.palette.primary.main, 0.03) }}>
             <Typography sx={{ fontWeight: 800, fontSize: 14.5 }}>{c.app.errorTypes}</Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.2 }}>{c.app.typesHint}</Typography>
-            <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1 }}>
+            <Stack spacing={1}>
               {kinds.map(({ kind, n: k }) => {
                 const off = (session.excluded?.[level] ?? []).includes(kind);
                 const col = kind === 'spacing' || kind === 'repetition' ? typeColor('linguistic/punctuation') : kind === 'consistency' ? typeColor('style/inconsistent') : typeColor(kind);
                 return (
                   <ButtonBase key={kind} data-testid={`kind-${level}-${kind}`} aria-pressed={!off}
                     onClick={() => onChange({ ...session, excluded: toggleKind(session, level, kind) })}
-                    sx={{ gap: 0.8, px: 1.4, py: 0.7, borderRadius: 99, fontFamily: 'inherit', fontWeight: 700, fontSize: 14,
+                    sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, px: 1.6, py: 1, borderRadius: '14px', fontFamily: 'inherit', fontWeight: 700, fontSize: 14.5,
                       border: 1.5, borderColor: off ? 'divider' : col, bgcolor: off ? 'transparent' : alpha(col, 0.1),
                       color: off ? 'text.disabled' : 'text.primary', textDecoration: off ? 'line-through' : 'none', transition: 'all .2s' }}>
                     {off ? <BlockIcon sx={{ fontSize: 16 }} /> : <CheckIcon sx={{ fontSize: 16, color: col }} />}
-                    {kindLabel(kind)}
-                    <Box component="span" sx={{ fontWeight: 800, opacity: 0.8 }}>{k}</Box>
+                    <Box component="span" sx={{ flex: 1, textAlign: 'start' }}>{kindLabel(kind)}</Box>
+                    <Box component="span" sx={{ fontWeight: 800, color: off ? 'text.disabled' : col, fontSize: 16 }}>{k}</Box>
                   </ButtonBase>
                 );
               })}

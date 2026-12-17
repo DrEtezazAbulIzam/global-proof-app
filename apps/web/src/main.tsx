@@ -18,6 +18,9 @@ try {
   }
 } catch { /* storage unavailable: carry on with one core */ }
 
+// keep the offline model and the saved checks: ask the system not to clear this app's storage under pressure
+try { navigator.storage?.persist?.(); } catch { /* not offered */ }
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>

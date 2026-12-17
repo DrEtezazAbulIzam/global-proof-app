@@ -12,7 +12,7 @@ import ReportSettingsEditor from '../components/ReportSettingsEditor';
 import ReportIcon from '@mui/icons-material/ArticleOutlined';
 import ScoreIcon from '@mui/icons-material/CalculateOutlined';
 import DevicesIcon from '@mui/icons-material/DevicesRounded';
-import { api, type Device } from '../api';
+import { remembered, api, type Device } from '../api';
 import PasswordField from '../components/PasswordField';
 import OfflineCard from '../components/OfflineCard';
 import { useI18n } from '../i18n';
@@ -34,7 +34,7 @@ export default function Account() {
   const [delPw, setDelPw] = useState('');
   const [delErr, setDelErr] = useState('');
 
-  const loadDevices = () => api.devices().then(setDevices).catch((e) => setMsg({ ok: false, text: errText(e) }));
+  const loadDevices = () => remembered<Device[]>('/devices').then((r) => setDevices(r.data)).catch((e) => setMsg({ ok: false, text: errText(e) }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { loadDevices(); }, []);
   const fmt = (d: string) => new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));

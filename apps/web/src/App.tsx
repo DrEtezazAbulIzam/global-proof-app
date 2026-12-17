@@ -329,7 +329,7 @@ export default function App() {
       )}
       {(page || p !== '/') && stage !== 'checking' && jobActive && (
         <BackgroundCheck aboveNav={showNav} pct={session?.server?.total ? Math.round(((session.server.progress ?? 0) / session.server.total) * 100) : null}
-          onOpen={() => go('/')} label={c.app.bgServer} />
+          onOpen={() => go('/')} label={navigator.onLine ? c.app.bgServerReview : c.app.reviewWaiting} />
       )}
       <Snackbar open={!!doneMsg} autoHideDuration={8000} onClose={() => setDoneMsg(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}

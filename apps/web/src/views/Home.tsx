@@ -159,8 +159,8 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                       {on ? <CheckIcon sx={{ fontSize: 17 }} /> : <LevelIcon level={l} size={16} />}
                     </Box>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: col, lineHeight: 1.4 }}>{f(c.app.levelN, { n: l })}</Typography>
-                      <Typography sx={{ fontWeight: 800, fontSize: 15, lineHeight: 1.4 }}>{c.level[l].name}</Typography>
+                      <Typography sx={{ fontWeight: 800, fontSize: 18, color: col, lineHeight: 1.35 }}>{f(c.app.levelN, { n: l })}</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.45 }}>{c.level[l].name}</Typography>
                       <Typography sx={{ fontSize: 12.5, color: 'text.secondary', lineHeight: 1.5 }}>{c.level[l].desc}</Typography>
                       <Typography sx={{ fontSize: 11.5, color: needsNet ? 'primary.main' : '#0E8A7E', fontWeight: 700, lineHeight: 1.5 }}>
                         {needsNet ? c.app.needsInternet : c.app.worksOffline}

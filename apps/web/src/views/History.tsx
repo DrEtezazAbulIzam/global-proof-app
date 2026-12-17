@@ -29,7 +29,9 @@ export default function History() {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      api.reports(q).then((r) => { setItems(r.items); setError(null); }).catch((e) => setError(errText(e)));
+      // without a connection: the last list received (q empty), with a note
+      api.reportsKept(q).then((r) => { setItems(r.data.items); setError(r.savedAt ? f(c.app.offlineSavedAt, { date: new Date(r.savedAt).toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang) }) : null); })
+        .catch((e) => setError(errText(e)));
     }, 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -85,7 +87,11 @@ export default function History() {
               </Box>
               <Chip label={`${c.report.qualityScore}: ${r.score}`} color={r.passed ? 'secondary' : 'default'} />
               {r.revoked && <Chip label={c.acct.withdrawn} color="error" variant="outlined" />}
-              <Button size="small" endIcon={<OpenInNewIcon />} href={r.verify_url} target="_blank" rel="noopener">{c.acct.open}</Button>
+              {/* the checked file itself, from this device (works offline); the verification page needs the internet */}
+              {files?.some((x) => x.reference === r.reference) && (
+                <Button size="small" variant="contained" onClick={() => go(`/open?ref=${encodeURIComponent(r.reference)}`)}>{c.app.openTheFile}</Button>
+              )}
+              <Button size="small" endIcon={<OpenInNewIcon />} href={r.verify_url} target="_blank" rel="noopener">{c.acct.verifyPage}</Button>
               {!r.revoked && (
                 <Button size="small" color="error" onClick={() => setConfirm(r)} data-testid="withdraw">{c.acct.withdraw}</Button>
               )}

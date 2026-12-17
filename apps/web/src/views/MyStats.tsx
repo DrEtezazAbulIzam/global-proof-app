@@ -1,8 +1,9 @@
+import { localStats } from '../savedChecks';
 import { useEffect, useState } from 'react';
 import { Alert, Box, Card, CardContent, CircularProgress, Container, Stack, Typography, alpha } from '@mui/material';
 import InsightsIcon from '@mui/icons-material/InsightsRounded';
 import type { Level, Severity } from '@global-proof/core';
-import { api, type MyStats as S } from '../api';
+import { ApiError, currentUser, api, type MyStats as S } from '../api';
 import PageHeader from '../components/PageHeader';
 import Donut from '../components/Donut';
 import PrecisionCard from '../components/PrecisionCard';
@@ -20,7 +21,18 @@ export default function MyStats() {
   const errText = useErrorText();
   const [s, setS] = useState<S | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { api.myStats().then(setS).catch((e) => setError(errText(e))); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // without a connection: the last statistics received, else the checks kept on this device
+  const [offlineNote, setOfflineNote] = useState<string | null>(null);
+  useEffect(() => {
+    api.myStatsKept().then((r) => {
+      setS(r.data);
+      setOfflineNote(r.savedAt ? f(c.app.offlineSavedAt, { date: new Date(r.savedAt).toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang) }) : null);
+    }).catch((e) => {
+      const me = currentUser();
+      if (e instanceof ApiError && e.status === 0 && me) { setS(localStats(me.email)); setOfflineNote(c.app.offlineLocalStats); }
+      else setError(errText(e));
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const nf = (n: number) => n.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB');
   const monthName = (m: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang, { month: 'short', year: '2-digit' }).format(new Date(m + '-15'));
 
@@ -56,6 +68,7 @@ export default function MyStats() {
     <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
       <PageHeader icon={<InsightsIcon />} title={c.app.myStats} />
       {error && <Alert severity="warning">{error}</Alert>}
+      {offlineNote && <Alert severity="info" icon={false} sx={{ border: '1.5px solid #B8A3CF' }} data-testid="offline-note">{offlineNote}</Alert>}
       {!s && !error && <Box sx={{ display: 'grid', placeItems: 'center', py: 8 }}><CircularProgress /></Box>}
       {s && s.reports === 0 && !s.checks?.count && <Card><CardContent sx={{ textAlign: 'center', py: 5 }}><InsightsIcon color="primary" sx={{ fontSize: 44, mb: 1 }} /><Typography color="text.secondary">{c.app.noStatsYet}</Typography></CardContent></Card>}
       {s && (s.reports > 0 || !!s.checks?.count) && (

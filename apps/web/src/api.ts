@@ -132,6 +132,25 @@ export async function call<T>(path: string, init: RequestInit = {}, auth = true)
   return r.status === 204 ? (undefined as T) : r.json();
 }
 
+/**
+ * A GET that also works offline: every answer is kept on the device, and without a connection the last one is
+ * returned (with the time it was received), so the screens that show the server's data still show it.
+ */
+export interface Remembered<T> { data: T; savedAt: string | null }
+export async function remembered<T>(path: string): Promise<Remembered<T>> {
+  const key = `globalproof:cache:${currentUser()?.email ?? ''}:${path}`;
+  try {
+    const data = await call<T>(path);
+    try { localStorage.setItem(key, JSON.stringify({ data, at: new Date().toISOString() })); } catch { /* full */ }
+    return { data, savedAt: null };
+  } catch (e) {
+    if (e instanceof ApiError && e.status !== 0 && e.status < 500) throw e;
+    const kept = localStorage.getItem(key);
+    if (kept) { const j = JSON.parse(kept) as { data: T; at: string }; return { data: j.data, savedAt: j.at }; }
+    throw e;
+  }
+}
+
 const post = <T>(path: string, body: unknown, auth = false) => call<T>(path, { method: 'POST', body: JSON.stringify(body) }, auth);
 
 export const api = {
@@ -180,11 +199,13 @@ export const api = {
   contactSettings: () => call<{ email: string; whatsapp: string }>('/settings/contact', {}, false),
   letterheadSettings: () => call<{ letterhead: Letterhead | null }>('/settings/letterhead', {}, false),
   myStats: () => call<MyStats>('/me/stats'),
+  myStatsKept: () => remembered<MyStats>('/me/stats'),
   recordCheck: (b: { uid: string; pages: number; words: number; counts: Record<string, Record<string, number>>; check_seconds: number | null; server_seconds: number | null; platform: string }) => post<{ ok: boolean }>('/checks', b, true),
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),
   reports: (q = '', offset = 0) => call<{ total: number; items: ReportRecord[] }>(`/reports?q=${encodeURIComponent(q)}&offset=${offset}`),
+  reportsKept: (q = '') => remembered<{ total: number; items: ReportRecord[] }>(`/reports?q=${encodeURIComponent(q)}&offset=0`),
   withdrawReport: (ref: string) => call(`/reports/${encodeURIComponent(ref)}`, { method: 'DELETE' }),
   support: (b: { name: string; email: string; subject: string; message: string }) => post<{ id: number }>('/support', b, !!tokens),
 };
