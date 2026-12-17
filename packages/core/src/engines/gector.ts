@@ -82,11 +82,15 @@ export class Gector {
     return { ids: ids.slice(0, n), wordIds: wordIds.slice(0, n) };
   }
 
+  /** The model's probability for each tag of the last run (before the keep bias). */
+  lastProbs: number[][] = [];
+
   /** One tag per token for every sentence. */
   async tag(sents: string[][], keepConfidence = 0.6, batch = 16, onBatch?: (done: number) => void): Promise<string[][]> {
     const { ort, session, labels } = this.deps;
     const order = sents.map((_, i) => i).sort((a, b) => sents[a].length - sents[b].length);
     const out: string[][] = new Array(sents.length);
+    this.lastProbs = new Array(sents.length);
     for (let b = 0; b < order.length; b += batch) {
       const idx = order.slice(b, b + batch);
       const enc = idx.map((i) => this.encodeWords(sents[i]));
@@ -102,6 +106,7 @@ export class Gector {
       const ll = res.logits_labels.data;
       enc.forEach((e, r) => {
         const tags: string[] = [];
+        const probs: number[] = [];
         e.wordIds.forEach((w, j) => {
           if (j > 0 && e.wordIds[j - 1] === w) return; // first sub-word of each word
           const o = (r * T + j) * L;
@@ -111,14 +116,18 @@ export class Gector {
           const p = new Float64Array(L);
           for (let k = 0; k < L; k++) { p[k] = Math.exp(ll[o + k] - mx); sum += p[k]; }
           let best = 0;
+          const raw = new Float64Array(L);
           for (let k = 0; k < L; k++) {
             p[k] /= sum;
+            raw[k] = p[k];
             if (k === this.keepId) p[k] += keepConfidence;
             if (p[k] > p[best]) best = k;
           }
           tags.push(labels.id2label[String(best)]);
+          probs.push(raw[best]);
         });
         out[idx[r]] = tags;
+        this.lastProbs[idx[r]] = probs;
       });
       onBatch?.(Math.min(b + batch, order.length));
     }
@@ -157,7 +166,7 @@ export class Gector {
         const c = classifyGector(tag, tk.t, sug);
         out.push({
           start: tk.s, end: tk.e, problem: text.slice(tk.s, tk.e), suggestions: [sug],
-          code: c.code, params: c.params, engineMessage: tag,
+          code: c.code, params: { ...c.params, p: (this.lastProbs[si]?.[i] ?? 1).toFixed(3) }, engineMessage: tag,
           source: 'gector', mqm: c.mqm, level: c.level, severity: c.severity,
         });
       });

@@ -55,6 +55,8 @@ export interface Session {
   /** how long the check took (seconds): levels 1-2 on this device, levels 3-4 on the server */
   /** findings the model judged not to be errors (removed from the list) */
   setAside?: number;
+  /** findings LanguageTool found and the model confirmed (added) */
+  confirmedByRules?: number;
   timing?: { check: number; platform: string; serverStartedAt?: number; server?: number };
 }
 
@@ -142,16 +144,19 @@ export default function App() {
             if (!s || s.server?.jobId !== jobId) return s;
             // the model's second opinion: findings it judged not to be errors are set aside
             const notErrors = new Set(j.results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
-            const kept = s.findings.filter((x) => !notErrors.has(x.id));
+            const confirmed = new Set(j.results.filter((r) => r.type === 'verdict' && r.real === true).map((r) => r.id!));
+            // LanguageTool's findings join only when the model confirms them
+            const fromRules = (s.server?.candidates ?? []).filter((x) => confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
+            const kept = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules].sort((a, b) => a.start - b.start);
             // names are never corrected, by the server either
             const names = properNames(s.doc.text);
             const extra = toFindings(s.doc, j.results, kept).map(shownLevel).filter((x) => !touchesName(x, names));
             const status = { ...s.status };
             notErrors.forEach((id) => { delete status[id]; });
-            extra.forEach((x) => { status[x.id] = 'pending'; });
+            [...extra, ...fromRules].forEach((x) => { status[x.id] = 'pending'; });
             const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
             recordCheck(s.reference, s.doc, [...kept, ...extra], { server: timing?.server });
-            return { ...s, findings: [...kept, ...extra], status, timing, setAside: (s.setAside ?? 0) + (s.findings.length - kept.length), server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
+            return { ...s, findings: [...kept, ...extra], status, timing, setAside: (s.setAside ?? 0) + notErrors.size, confirmedByRules: fromRules.length, server: { ...s.server, status: 'done', progress: j.total, total: j.total } };
           });
           api.deleteStyleJob(jobId).catch(() => {});
           announce(f(c.app.bgDone, { name: fileNameRef.current }));
@@ -213,7 +218,7 @@ export default function App() {
     if (!s || retrying.current || !(s.server?.status === 'unavailable' || s.server?.status === 'error')) return;
     retrying.current = true;
     try {
-      const server = await startServerLevels(s.doc, s.options.levels, lang, s.options.dialect, s.findings);
+      const server = await startServerLevels(s.doc, s.options.levels, lang, s.options.dialect, s.findings, s.options);
       if (server) setSession((x) => (x && x.reference === s.reference ? { ...x, server } : x));
     } finally { retrying.current = false; }
   }, [session, lang]);
@@ -255,7 +260,7 @@ export default function App() {
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
       const checkSeconds = Math.round((Date.now() - startedAt.current) / 1000);
-      const server = await startServerLevels(doc, opts.levels, lang, opts.dialect, findings);
+      const server = await startServerLevels(doc, opts.levels, lang, opts.dialect, findings, opts);
       if (me !== run.current) return;
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });

@@ -65,7 +65,7 @@ export interface Location {
   sentenceStart: number;
 }
 
-export type Source = 'harper' | 'gector' | 'consistency' | 'rule' | 'server';
+export type Source = 'harper' | 'gector' | 'consistency' | 'rule' | 'server' | 'languagetool';
 
 export interface Finding {
   id: string;

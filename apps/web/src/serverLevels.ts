@@ -2,8 +2,8 @@
  * Levels 3-4 run on the server: the app sends the paragraphs (text only), polls the job,
  * and turns the answers into ordinary findings with page/line locations.
  */
-import { locate, type DocText, type Finding, type Level } from '@global-proof/core';
-import { api, type StyleResult } from './api';
+import { locate, masked, ruleFindings, type CheckOptions, type Dialect, type DocText, type Finding, type Level } from '@global-proof/core';
+import { api, currentUser, type StyleResult } from './api';
 
 export interface ServerState {
   status: 'queued' | 'running' | 'done' | 'error' | 'unavailable';
@@ -11,6 +11,8 @@ export interface ServerState {
   progress: number;
   total: number;
   ahead?: number;
+  /** LanguageTool's findings, waiting for the model's verdict: shown only if it agrees they are errors */
+  candidates?: Finding[];
 }
 
 /** Paragraphs of the extracted text (separated by blank lines) with their offsets. */
@@ -35,20 +37,32 @@ function candidates(findings: Finding[]) {
     .map((f) => ({ id: f.id, sentence: f.location!.sentence.slice(0, 1200), problem: f.problem.slice(0, 200), suggestion: (f.suggestions[0] ?? '').slice(0, 200) }));
 }
 
-export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string, findings: Finding[] = []): Promise<ServerState | undefined> {
-  // with the advanced analysis the server also checks grammar that needs the meaning (shown with level 2)
+/**
+ * Online, every file goes to our server as well: LanguageTool's rules look for more errors, and the model gives
+ * a second opinion on every finding (the device's and LanguageTool's). Only what it confirms is added; what it
+ * rejects is set aside. With style and structure chosen, the same job also does those. Offline: device only.
+ */
+export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string, findings: Finding[] = [],
+                                        opt?: CheckOptions): Promise<ServerState | undefined> {
   const want = levels.filter((l) => l > 2);
-  if (!want.length) return undefined;
-  if (levels.includes(2)) want.unshift(2);
-  if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
+  if (want.length && levels.includes(2)) want.unshift(2);
+  if (!navigator.onLine || !currentUser()) return want.length ? { status: 'unavailable', progress: 0, total: 0 } : undefined;
   try {
     const h = await api.styleHealth();
-    if (!h.available) return { status: 'unavailable', progress: 0, total: 0 };
-    const paras = paragraphs(doc).map(({ id, text }) => ({ id, text }));
-    const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify: candidates(findings) });
-    return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total };
+    if (!h.available) return want.length ? { status: 'unavailable', progress: 0, total: 0 } : undefined;
+    // LanguageTool on the same text the device checked (references and links blanked out)
+    let ltFound: Finding[] = [];
+    try {
+      const r = await api.rulesCheck(masked(doc).text, dialect);
+      ltFound = ruleFindings(doc, r.matches, findings, opt ?? { levels, dialect: dialect as Dialect }).filter((x) => x.level <= 2);
+    } catch { /* rules server busy or down: the device findings still get their second opinion */ }
+    const paras = want.length ? paragraphs(doc).map(({ id, text }) => ({ id, text })) : [];
+    const verify = candidates([...findings, ...ltFound]);
+    if (!paras.length && !verify.length) return undefined;
+    const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify });
+    return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total, candidates: ltFound };
   } catch {
-    return { status: 'unavailable', progress: 0, total: 0 };
+    return want.length ? { status: 'unavailable', progress: 0, total: 0 } : undefined;
   }
 }
 

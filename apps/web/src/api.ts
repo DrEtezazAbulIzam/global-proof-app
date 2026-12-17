@@ -1,3 +1,4 @@
+import type { LtMatch } from '@global-proof/core';
 /**
  * Client for the Global-Proof API (global-proof-api), same origin under /api/.
  * Checking works without an account; the account adds report registration
@@ -169,6 +170,7 @@ export const api = {
   changePassword: (old_password: string, new_password: string) => post('/me/password', { old_password, new_password }, true),
   devices: () => call<Device[]>('/devices'),
   styleHealth: () => call<{ available: boolean }>('/style/health', {}, false),
+  rulesCheck: (text: string, dialect: string) => post<{ matches: LtMatch[] }>('/rules/check', { text, dialect }, true),
   createStyleJob: (body: { paragraphs: { id: number; text: string }[]; levels: number[]; lang: string; dialect: string; consent: boolean; verify?: { id: string; sentence: string; problem: string; suggestion: string }[] }) =>
     post<StyleJob>('/style/jobs', body, true),
   styleJob: (id: string) => call<StyleJob>(`/style/jobs/${id}`),

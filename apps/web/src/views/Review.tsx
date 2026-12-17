@@ -61,7 +61,9 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const phoneNav = useBottomNav();
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
-  const total = levels.reduce((n, l) => n + pool(session, l).length, 0);
+  // errors and suggestions apart: a suggestion (optional comma, another preposition) is not counted as an error
+  const total = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity !== 'neutral').length, 0);
+  const suggestions = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity === 'neutral').length, 0);
   const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
   const { scoring } = useScoring();
   const score = useMemo(() => qualityScore(session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), session.doc.words,
@@ -88,6 +90,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
             {total ? total : c.app.noErrorsFound}
           </Typography>
           {total > 0 && <Typography color="text.secondary" sx={{ fontWeight: 600 }}>{c.app.totalErrors}</Typography>}
+          {suggestions > 0 && <Typography sx={{ mt: 0.5, fontSize: 14 }} data-testid="suggestions-count">{c.app.suggestionsToReview}: <Box component="span" sx={{ fontWeight: 800, color: '#8E8C99' }}>{suggestions}</Box></Typography>}
+          {(session.confirmedByRules ?? 0) > 0 && <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{f(c.app.addedByRules, { n: session.confirmedByRules! })}</Typography>}
           {/* each fact on its own line, each in its own colour */}
           <Stack spacing={1} sx={{ mt: 2.5, textAlign: 'start' }}>
             {([
@@ -184,6 +188,8 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   const pending = level > 2 && (session.server?.status === 'queued' || session.server?.status === 'running');
   const col = LEVEL_COLOR[level];
   const n = usable.length;
+  const nErr = usable.filter((x) => x.severity !== 'neutral').length;
+  const nSug = n - nErr;
 
   const setStatus = (idList: string[], s: 'pending' | 'rejected') => {
     const next = { ...session.status };
@@ -206,7 +212,8 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
-            : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{n}</Box></> : c.app.noErrorsLevel}
+            : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
+              {nSug > 0 && <Box component="span" sx={{ display: 'block' }}>{c.app.suggestionsToReview}: <Box component="span" sx={{ color: '#8E8C99', fontWeight: 800 }}>{nSug}</Box></Box>}</> : c.app.noErrorsLevel}
         </Typography>
         {/* how many of this kind go into the report: right here, no extra window */}
         {!pending && n > 0 && (

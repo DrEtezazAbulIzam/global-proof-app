@@ -8,6 +8,7 @@
  */
 import { runHarper, type HarperLinterLike } from './engines/harper.js';
 import type { Gector } from './engines/gector.js';
+import { fromLanguageTool, type LtMatch } from './engines/languagetool.js';
 import { consistencyRules, dialectEvidence, isDialectVariant } from './rules/consistency.js';
 import { mechanicsRules } from './rules/mechanics.js';
 import { domainWords } from './rules/domains.js';
@@ -191,6 +192,9 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   return false;
 }
 
+const PRONOUN = /^(it|its|it's|they|them|their|theirs|he|him|his|she|her|hers|this|that|these|those|we|us|our|which|who|whom|whose)$/i;
+const PREPOSITION = /^(in|on|at|of|for|to|with|by|from|into|onto|about|over|under|between|among|through|during|within|without|towards?|upon)$/i;
+
 /** Model edits that are usually wrong in academic prose. */
 function gectorDoubtful(text: string, x: Raw): boolean {
   const before = text.slice(Math.max(0, x.start - 160), x.start);
@@ -209,6 +213,9 @@ function gectorDoubtful(text: string, x: Raw): boolean {
       if (/\w+,\s+\w+,?\s+and\s+\w+\s*$/.test(clause)) return true; // "motion, force, and vision allow"
     }
   }
+  // one pronoun for another (its → their, it → them): wrong in every reviewed case, the model cannot see
+  // what the pronoun refers to
+  if (x.code === 'gector.replace' && PRONOUN.test(x.problem) && PRONOUN.test(sug)) return true;
   // "from X to being", "beyond X to being": being is right after "to" there
   if (x.code === 'gector.replace' && /^being$/i.test(x.problem) && /\bto\s*$/.test(before)) return true;
   return false;
@@ -358,6 +365,12 @@ export function locate(doc: DocText, start: number, end: number): Location {
   };
 }
 
+/** GP_KEEP: try another model threshold in development runs. */
+function devKeep(): number | undefined {
+  const v = typeof process !== 'undefined' ? process.env?.GP_KEEP : undefined;
+  return v ? Number(v) : undefined;
+}
+
 /** GP_TRACE="words": shows, after each filter, whether a finding at those words is still there (development). */
 function trace(where: string, all: Raw[], text: string) {
   const want = typeof process !== 'undefined' ? process.env?.GP_TRACE : undefined;
@@ -367,12 +380,11 @@ function trace(where: string, all: Raw[], text: string) {
   console.error(where, hit);
 }
 
-export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOptions,
-                                    onProgress?: ProgressFn): Promise<Finding[]> {
-  const words = [...domainWords(opt.domains), ...(opt.dictionary ?? [])];
-  if (words.length && engines.harper.importWords) await engines.harper.importWords(words);
-
-  // references, links, DOIs… are blanked out (same length, so positions stay the same) before any check
+/**
+ * References, links, DOIs… blanked out (same length, so positions stay the same): the text every engine checks,
+ * on the device and on the server.
+ */
+export function masked(doc: DocText): { zones: [number, number][]; text: string } {
   const zones = skipZones(doc.text).map(([a, b]) => {
     while (a > 0 && /\w/.test(doc.text[a - 1])) a--;
     while (b < doc.text.length && /\w/.test(doc.text[b])) b++;
@@ -380,7 +392,79 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   });
   const chars = doc.text.split('');
   for (const [a, b] of zones) for (let k = a; k < b; k++) if (!/\s/.test(chars[k])) chars[k] = ' ';
-  const text = chars.join('');
+  return { zones, text: chars.join('') };
+}
+
+/** A spelling finding that is not a slip: a variety's spelling, a name, a hyphenated prefix, a known word… */
+function spellingDoubtful(doc: DocText, text: string, f: Raw, freq: Map<string, number>, lexicon?: (w: string) => boolean): boolean {
+  if (f.mqm !== 'linguistic/spelling') return false;
+  return isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0])
+    // a correct word with 's ("telehealth's"): the checker only suggests the bare word
+    || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/['’]s$/, '')
+    // both spellings are in use: pre-processing / preprocessing
+    || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/-/g, '')
+    // British spelling: a consistency matter, reported by the consistency rules
+    || britishOf(f.problem, f.suggestions[0])
+    // a prefix written with a hyphen (socio-economic, intra-individual) or a broken fragment (ng, al)
+    || text[f.end] === '-' || /^[a-z]{1,2}$/.test(f.problem)
+    // the document's own vocabulary (three times or more) and the dictionaries
+    || (freq.get(f.problem.toLowerCase()) ?? 0) >= 3 || !!lexicon?.(f.problem);
+}
+
+function vocabulary(text: string): Map<string, number> {
+  const freq = new Map<string, number>();
+  for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*[A-Za-z]/g)) { const w = m[0].toLowerCase(); freq.set(w, (freq.get(w) ?? 0) + 1); }
+  return freq;
+}
+
+/** The last filters every finding passes, from any engine (device or server). */
+function finalFilter(doc: DocText, text: string, zones: [number, number][], all: Raw[], opt: CheckOptions, lexicon?: (w: string) => boolean): Raw[] {
+  all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end)
+    // a lower-case word at the start of a printed line after a full stop at the end of the line above is usually
+    // a layout artefact (side boxes, columns), not a sentence that starts with a small letter
+    && !(isCapitalStart(f) && (startsLineAfterStop(doc, f.start) || frontMatterLineStart(doc, f.start)))
+    // a word joined across a line break that the checker wants to split again where the hyphen was
+    // ("anatomically-|accurate" read as "anatomicallyaccurate"): the hyphen was part of the word
+    && !(doc.joins?.some((j) => j > f.start && j < f.end) && /typo|boundary|spelling/.test(f.code))
+    // acronyms are not "corrected" in case (CDS → CDs)
+    && !(/capitali[sz]ation|casing/.test(f.code) && /^[A-Z]{2,}$/.test(f.problem))
+    // en dash suggested inside citation brackets [17-19]
+    && !(f.code === 'harper.formatting' && f.problem === '-' && /\[[\d,\s–-]*$/.test(doc.text.slice(Math.max(0, f.start - 12), f.start)))
+    // a place or person name "corrected" into another name (Canton → Guangzhou)
+    && !(f.source !== 'gector' && f.mqm !== 'linguistic/spelling' && /^[A-Z][a-z]+$/.test(f.problem) && /^[A-Z][a-z]+$/.test(f.suggestions[0] ?? '')
+      && f.suggestions[0]!.toLowerCase() !== f.problem.toLowerCase() && midSentence(doc.text, f.start)));
+  // what careful review of professionally edited text showed to be false alarms
+  all = all.filter((f) => !falseAlarm(text, f, lexicon));
+  // the variety read from the document on thin evidence (one "analysed"): no variety findings
+  if (opt.dialectAuto) {
+    const ev = dialectEvidence(text);
+    if (Math.max(ev.uk, ev.us) < 3) all = all.filter((f) => f.code !== 'consistency.dialect');
+  }
+  // a person's or place's name is never "corrected" by any engine (Abdulkader, Alsaleh, Josiah)
+  const names = properNames(doc.text, lexicon);
+  return all.filter((f) => !touchesName(f, names));
+}
+
+/**
+ * LanguageTool's findings from the server, made into findings of this document: the same filters as every other
+ * engine, and only where nothing already stands. `existing` are the device findings.
+ */
+export function ruleFindings(doc: DocText, matches: LtMatch[], existing: Finding[], opt: CheckOptions, lexicon?: (w: string) => boolean): Finding[] {
+  const { zones, text } = masked(doc);
+  const freq = vocabulary(text);
+  let all = fromLanguageTool(text, matches).filter((f) => !spellingDoubtful(doc, text, f, freq, lexicon));
+  all = all.filter((x) => !existing.some((y) => y.start < x.end && x.start < y.end));
+  all = finalFilter(doc, text, zones, all, opt, lexicon);
+  all.sort((a, b) => a.start - b.start || a.end - b.end);
+  return all.map((f, i) => ({ ...f, id: `r${i + 1}`, location: locate(doc, f.start, f.end) }));
+}
+
+export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOptions,
+                                    onProgress?: ProgressFn): Promise<Finding[]> {
+  const words = [...domainWords(opt.domains), ...(opt.dictionary ?? [])];
+  if (words.length && engines.harper.importWords) await engines.harper.importWords(words);
+
+  const { zones, text } = masked(doc);
 
   onProgress?.({ stage: 'harper', done: 0, total: 1 });
   const harper = await runHarper(engines.harper, text);
@@ -388,16 +472,8 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
 
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
   // suggestion, so the spelling checker must not call them misspellings (programme → "programmed")
-  let all: Raw[] = harper.filter((f) => !(f.mqm === 'linguistic/spelling'
-    && (isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0])
-      // a correct word with 's ("telehealth's"): the checker only suggests the bare word
-      || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/['’]s$/, '')
-      // both spellings are in use: pre-processing / preprocessing
-      || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/-/g, '')
-      // British spelling: a consistency matter, reported by the consistency rules
-      || britishOf(f.problem, f.suggestions[0])
-      // a prefix written with a hyphen (socio-economic, intra-individual) or a broken fragment (ng, al)
-      || text[f.end] === '-' || /^[a-z]{1,2}$/.test(f.problem)))
+  const freq = vocabulary(text);
+  let all: Raw[] = harper.filter((f) => !spellingDoubtful(doc, text, f, freq, engines.lexicon)
     // a letter label in brackets is not an article: "Figure (A) AI"
     && !(f.code === 'harper.miscellaneous' && /^a$/i.test(f.problem) && doc.text[f.start - 1] === '('));
   // deterministic level-1 rules fill gaps left by Harper
@@ -408,13 +484,8 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
     if (!all.some((y) => overlaps(x, y))) all.push(x);
   }
   trace('after-mechanics', all, text);
-  // the document's own vocabulary: a word the author uses three times or more is a term, not a slip
-  const freq = new Map<string, number>();
-  for (const m of text.matchAll(/[A-Za-z][A-Za-z'’-]*[A-Za-z]/g)) { const w = m[0].toLowerCase(); freq.set(w, (freq.get(w) ?? 0) + 1); }
-  all = all.filter((f) => !(f.mqm === 'linguistic/spelling' && f.source === 'harper'
-    && ((freq.get(f.problem.toLowerCase()) ?? 0) >= 3 || engines.lexicon?.(f.problem))));
   if (engines.gector && opt.levels.includes(2)) {
-    const g = await engines.gector.lint(text, opt.gectorKeepConfidence ?? 0.7,
+    const g = await engines.gector.lint(text, opt.gectorKeepConfidence ?? devKeep() ?? 0.7,
       (done, total) => onProgress?.({ stage: 'gector', done, total }));
     const accepted = new Set(words.map((w) => w.toLowerCase()));
     // the model splits "it's" into "it" + "'s": a fix "it" → "its" must replace the whole "it's"
@@ -425,7 +496,12 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
         x.code = 'harper.spelling'; x.mqm = 'linguistic/spelling';
       }
     }
-    for (const x of g) tidyGector(text, x);
+    for (const x of g) {
+      tidyGector(text, x);
+      // one preposition for another is right about half the time (interest for → in; in monitoring → with):
+      // shown as a suggestion to review, not counted as an error
+      if (x.code === 'gector.replace' && PREPOSITION.test(x.problem) && PREPOSITION.test(x.suggestions[0] ?? '')) x.severity = 'neutral';
+    }
     all.push(...g.filter((x) => !all.some((y) => overlaps(x, y)) && !gectorDoubtful(text, x))
       // never "correct" a word the user or a domain list has accepted
       .filter((x) => !(x.code === 'gector.replace' && accepted.has(x.problem.toLowerCase()))));
@@ -438,32 +514,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   }
   onProgress?.({ stage: 'rules', done: 1, total: 1 });
 
-  all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end)
-    // a lower-case word at the start of a printed line after a full stop at the end of the line above is usually
-    // a layout artefact (side boxes, columns), not a sentence that starts with a small letter
-    && !(isCapitalStart(f) && (startsLineAfterStop(doc, f.start) || frontMatterLineStart(doc, f.start)))
-    // a word joined across a line break that the checker wants to split again where the hyphen was
-    // ("anatomically-|accurate" read as "anatomicallyaccurate"): the hyphen was part of the word
-    && !(doc.joins?.some((j) => j > f.start && j < f.end) && /typo|boundary|spelling/.test(f.code))
-    // acronyms are not "corrected" in case (CDS → CDs)
-    && !(f.code === 'harper.capitalization' && /^[A-Z]{2,}$/.test(f.problem))
-    // en dash suggested inside citation brackets [17-19]
-    && !(f.code === 'harper.formatting' && f.problem === '-' && /\[[\d,\s–-]*$/.test(doc.text.slice(Math.max(0, f.start - 12), f.start)))
-    // a place or person name "corrected" into another name (Canton → Guangzhou)
-    && !(f.source === 'harper' && f.code !== 'harper.spelling' && /^[A-Z][a-z]+$/.test(f.problem) && /^[A-Z][a-z]+$/.test(f.suggestions[0] ?? '')
-      && f.suggestions[0]!.toLowerCase() !== f.problem.toLowerCase() && midSentence(doc.text, f.start)));
-  // what careful review of professionally edited text showed to be false alarms
-  all = all.filter((f) => !falseAlarm(text, f, engines.lexicon));
-  trace('L439', all, text);
-  // the variety read from the document on thin evidence (one "analysed"): no variety findings
-  if (opt.dialectAuto) {
-    const ev = dialectEvidence(text);
-    if (Math.max(ev.uk, ev.us) < 3) all = all.filter((f) => f.code !== 'consistency.dialect');
-  }
-  // a person's or place's name is never "corrected" by any engine (Abdulkader, Alsaleh, Josiah)
-  const names = properNames(doc.text, engines.lexicon);
-  all = all.filter((f) => !touchesName(f, names));
-  trace('L447', all, text);
+  all = finalFilter(doc, text, zones, all, opt, engines.lexicon);
   all.sort((a, b) => a.start - b.start || a.end - b.end);
   const out = all.map((f, i) => ({ ...f, id: `f${i + 1}`, location: locate(doc, f.start, f.end) }));
   onProgress?.({ stage: 'done', done: 1, total: 1 });
