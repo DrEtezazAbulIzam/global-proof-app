@@ -62,7 +62,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
   // errors and suggestions apart: a suggestion (optional comma, another preposition) is not counted as an error
-  const total = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity !== 'neutral').length, 0);
+  const total = levels.reduce((n, l) => n + pool(session, l).length, 0);
   const suggestions = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity === 'neutral').length, 0);
   const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
   const { scoring } = useScoring();
@@ -91,17 +91,14 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
             {total ? total : c.app.noErrorsFound}
           </Typography>
           {total > 0 && <Typography color="text.secondary" sx={{ fontWeight: 600 }}>{c.app.totalErrors}</Typography>}
-          {suggestions > 0 && <Typography sx={{ mt: 0.5, fontSize: 14 }} data-testid="suggestions-count">{c.app.suggestionsToReview}: <Box component="span" sx={{ fontWeight: 800, color: '#8E8C99' }}>{suggestions}</Box></Typography>}
-          {(session.confirmedByRules ?? 0) > 0 && <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{f(c.app.addedByRules, { n: session.confirmedByRules! })}</Typography>}
           {/* each fact on its own line, each in its own colour */}
           <Stack spacing={1} sx={{ mt: 2.5, textAlign: 'start' }}>
             {([
               [c.report.qualityScore, String(score.score), '#703E98', <ScoreIcon key="s" />],
               [c.report.pages, String(session.doc.pages), '#0E8A7E', <PagesIcon key="p" />],
               [c.report.words, session.doc.words.toLocaleString(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB'), '#D9730D', <WordsIcon key="w" />],
-              ...(session.timing ? [[c.app.checkTime, duration({ c, f }, session.timing.check), '#0091FF', <TimerIcon key="t" />] as const] : []),
-              ...(session.timing?.server !== undefined ? [[c.app.serverTime, duration({ c, f }, session.timing.server), '#B57BD8', <TimerIcon key="t2" />] as const] : []),
-              ...(session.setAside ? [[c.app.setAside, String(session.setAside), '#0E8A7E', <VerifiedIcon key="v" />] as const] : []),
+              // one time for the whole check (device and server together)
+              ...(session.timing ? [[c.app.checkTime, duration({ c, f }, session.timing.check + (session.timing.server ?? 0)), '#0091FF', <TimerIcon key="t" />] as const] : []),
             ] as const).map(([label, value, col, icon]) => (
               <Box key={label} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.1, borderRadius: '16px',
                 border: `1.5px solid ${alpha(col, 0.55)}`, bgcolor: alpha(col, 0.08) }}>
@@ -131,12 +128,6 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
         <Typography sx={{ fontWeight: 800, fontSize: 16.5 }} data-testid="total-in-report">{f(c.app.totalInReport, { k: inReport, n: total })}</Typography>
       </Stack>
 
-      {(session.server?.status === 'unavailable' || session.server?.status === 'error') && (
-        <Stack direction="row" spacing={1} sx={{ mt: 2, px: 0.5, alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
-          <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 220 }}>{session.options.levels.some((l) => l > 2) ? c.app.levels34Unavailable : c.app.reviewWaiting}</Typography>
-          {onRetryServer && <Button size="small" variant="outlined" onClick={onRetryServer} data-testid="retry-server">{c.app.retryAdvanced}</Button>}
-        </Stack>
-      )}
 
       <Card sx={{ mt: 3 }}>
         <CardContent sx={{ py: '10px !important' }}>
@@ -189,7 +180,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   const pending = level > 2 && (session.server?.status === 'queued' || session.server?.status === 'running');
   const col = LEVEL_COLOR[level];
   const n = usable.length;
-  const nErr = usable.filter((x) => x.severity !== 'neutral').length;
+  const nErr = usable.length;
   const nSug = n - nErr;
 
   const setStatus = (idList: string[], s: 'pending' | 'rejected') => {
@@ -217,7 +208,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
             : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
-              {nSug > 0 && <Box component="span" sx={{ display: 'block' }}>{c.app.suggestionsToReview}: <Box component="span" sx={{ color: '#8E8C99', fontWeight: 800 }}>{nSug}</Box></Box>}</> : c.app.noErrorsLevel}
+</> : c.app.noErrorsLevel}
         </Typography>
         {/* how many of this kind go into the report: right here, no extra window */}
         {!pending && n > 0 && (

@@ -97,3 +97,50 @@ export function etaSeconds(p: RunProgress | null): number | null {
   track(p);
   return secondsLeft(p);
 }
+
+/*
+ * The whole check, as one: the device's part, then the server's review (the model judging every finding,
+ * and with level 3 the style and structure). One progress and one time left for everything.
+ * The server's speed is learned on this device: seconds per page (before the job starts) and per step (while it runs).
+ */
+const STEP_KEY = 'globalproof:serverStepSeconds', PAGE_KEY = 'globalproof:serverPageSeconds';
+const num = (k: string, d: number) => { try { return Number(localStorage.getItem(k)) || d; } catch { return d; } };
+const setNum = (k: string, v: number) => { try { localStorage.setItem(k, String(Math.round(v * 10) / 10)); } catch { /* full */ } };
+const stepSeconds = () => num(STEP_KEY, 4);
+let plan = { pages: 0, style: false };
+const pageKey = () => `${PAGE_KEY}:${plan.style ? 'style' : 'review'}`;
+/** after a server review: its measured speed, for the next estimate */
+export function learnServerStep(seconds: number, steps: number) {
+  if (!steps || seconds <= 0) return;
+  setNum(STEP_KEY, (stepSeconds() + seconds / steps) / 2);
+  if (plan.pages) setNum(pageKey(), (num(pageKey(), plan.style ? 15 : 3) + seconds / plan.pages) / 2);
+}
+/** the server's part that will follow the device's (pages = 0: none, e.g. offline) */
+export function planServer(pages: number, style: boolean) { plan = { pages, style }; whole = 0; }
+const serverGuess = () => plan.pages * num(pageKey(), plan.style ? 15 : 3);
+let whole = 0;
+export interface ServerProgress { status: string; progress: number; total: number; ahead?: number }
+/** seconds left for the whole check: what is left on the device, then the server's part */
+export function wholeSecondsLeft(p: RunProgress | null, server: ServerProgress | null | undefined, serverStartedAt?: number): number | null {
+  if (server && (server.status === 'queued' || server.status === 'running')) {
+    const done = server.progress, total = Math.max(1, server.total);
+    const seen = serverStartedAt && done > 0 ? (Date.now() - serverStartedAt) / 1000 / done : 0;
+    // before the first steps: this file's expected time spread over its steps; then what is seen
+    const prior = plan.pages ? serverGuess() / total : stepSeconds();
+    const per = seen ? (seen * done + prior * 3) / (done + 3) : prior;
+    return Math.max(3, (total - done) * per + (server.ahead ?? 0) * total * per * 0.5);
+  }
+  // between the two parts (the device finished, the server's part is being sent)
+  if (p?.stage === 'done') return plan.pages ? serverGuess() : null;
+  const dev = etaSeconds(p);
+  if (dev === null) return null;
+  return dev + serverGuess();
+}
+/** one percentage for the whole check, never going back */
+export function wholePercent(p: RunProgress | null, server: ServerProgress | null | undefined, startedAt: number, serverStartedAt?: number): number {
+  const left = wholeSecondsLeft(p, server, serverStartedAt);
+  if (left === null) return whole;
+  const spent = (Date.now() - startedAt) / 1000;
+  whole = Math.max(whole, Math.min(99, Math.round((spent / Math.max(1, spent + left)) * 100)));
+  return whole;
+}

@@ -3,7 +3,8 @@ import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home from './views/Home';
-import Checking, { checkPercent, etaText, Verifying } from './views/Checking';
+import Checking, { etaText, wholePercent } from './views/Checking';
+import { learnServerStep, planServer } from './eta';
 import { etaBegin } from './eta';
 import { shownLevel } from './selection';
 import { detectDialect, properNames, touchesName } from '@global-proof/core';
@@ -61,7 +62,7 @@ export interface Session {
   timing?: { check: number; platform: string; serverStartedAt?: number; server?: number };
 }
 
-type Stage = 'home' | 'checking' | 'verifying' | 'review' | 'report';
+type Stage = 'home' | 'checking' | 'review' | 'report';
 
 /** Pages whose text layer is (almost) empty: images or scanned pages. */
 function textless(doc: DocText): number[] {
@@ -90,7 +91,7 @@ function newReference() {
 function judged(s: Session, results: StyleResult[]): Session {
   const notErrors = new Set(results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
   const confirmed = new Set(results.filter((r) => r.type === 'verdict' && r.real === true).map((r) => r.id!));
-  const fromRules = (s.server?.candidates ?? []).filter((x) => confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
+  const fromRules = (s.server?.candidates ?? []).filter((x) => x.severity !== 'neutral' && confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
   const findings = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules].sort((a, b) => a.start - b.start);
   const status = { ...s.status };
   notErrors.forEach((id) => { delete status[id]; });
@@ -171,6 +172,7 @@ export default function App() {
             const status = { ...s.status };
             extra.forEach((x) => { status[x.id] = 'pending'; });
             const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
+            if (timing?.server) learnServerStep(timing.server, j.total);
             recordCheck(s.reference, s.doc, [...kept, ...extra], { server: timing?.server });
             return { ...s, findings: [...kept, ...extra], status, timing, server: { ...s.server!, verified: true, status: 'done', progress: j.total, total: j.total } };
           });
@@ -190,17 +192,15 @@ export default function App() {
   }, [jobId, jobActive]);
 
   // the judgement is in (or the server cannot give it): show the results
-  const serverStatus = session?.server?.status, serverVerified = session?.server?.verified;
+  const serverStatus = session?.server?.status;
   useEffect(() => {
-    if (stage === 'verifying' && (serverVerified || !(serverStatus === 'queued' || serverStatus === 'running'))) setStage('review');
-  }, [stage, serverStatus, serverVerified]);
+    if (stage === 'checking' && session && !(serverStatus === 'queued' || serverStatus === 'running')) setStage('review');
+  }, [stage, session, serverStatus]);
 
   // Android: keep working in the background while a check (or levels 3-4 on the server) is running
-  const busyPct = stage === 'checking' && progress ? Math.floor(checkPercent(progress) / 5) * 5 : null;
+  const busyPct = stage === 'checking' && progress ? Math.floor(wholePercent(progress, session?.server, startedAt.current, session?.timing?.serverStartedAt) / 5) * 5 : null;
   useEffect(() => {
-    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, progress)}`);
-    else if (stage === 'verifying') keepAlive(c.app.verifyingTitle, fileName);
-    else if (jobActive) keepAlive(c.app.bgServerOngoing, fileName);
+    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, progress, session?.server, session?.timing?.serverStartedAt)}`);
     else releaseAlive();
   }, [stage, busyPct, jobActive, fileName, c, f]);
 
@@ -271,6 +271,10 @@ export default function App() {
   function stop() {
     run.current++;
     stopCheck();
+    // the server's part too: nothing is kept
+    const job = session?.server?.jobId;
+    if (job) api.deleteStyleJob(job).catch(() => {});
+    setSession(null);
     releaseAlive();
     setProgress(null);
     setStage('home');
@@ -279,6 +283,7 @@ export default function App() {
   async function start(file: File, options: CheckOptions) {
     const me = ++run.current;
     setError(null);
+    setSession(null);
     setStage('checking');
     startedAt.current = Date.now();
     setFileName(file.name);
@@ -294,7 +299,10 @@ export default function App() {
       const opts = { ...options, dialect, dialectAuto: (options.dialect as string) === 'auto', dictionary };
       etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
       if (me !== run.current) return;
-      const findings = (await runCheck(doc, opts, setProgress)).map(shownLevel);
+      // the whole check is one: the server's part is counted in the time and the progress from the start
+      planServer(navigator.onLine && currentUser() ? doc.pages : 0, opts.levels.some((l) => l > 2));
+      // only errors are shown: findings the engines are unsure of ("neutral") are left out
+      const findings = (await runCheck(doc, opts, setProgress)).map(shownLevel).filter((x) => x.severity !== 'neutral');
       if (me !== run.current) return;
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
@@ -305,8 +313,8 @@ export default function App() {
       recordCheck(reference, doc, findings, { check: checkSeconds });
       setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } });
-      // with the internet the results wait for the model's judgement of every finding (like a human editor would)
-      setStage(server && (server.status === 'queued' || server.status === 'running') ? 'verifying' : 'review');
+      // with the internet the results come only when everything is finished (the model judged every finding)
+      if (!(server && (server.status === 'queued' || server.status === 'running'))) setStage('review');
       // one "finished" notification only, when everything is done: with levels 3-4 still running on the server,
       // the ongoing notification says so instead (levels 1-2 ready, 3-4 continuing)
       if (!server) announce(f(c.app.bgDone, { name: file.name }));
@@ -351,8 +359,7 @@ export default function App() {
       {page}
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
-      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} />}
-      {stage === 'verifying' && session?.server && <Verifying server={session.server} fileName={fileName} onShowNow={() => setStage('review')} />}
+      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} server={session?.server} serverStartedAt={session?.timing?.serverStartedAt} />}
       {stage === 'review' && session && (
         <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} />
       )}
@@ -363,12 +370,8 @@ export default function App() {
       </Box>
       {showNav && <BottomNav path={p} />}
       {(page || p !== '/') && stage === 'checking' && progress && (
-        <BackgroundCheck aboveNav={showNav} pct={checkPercent(progress)} onOpen={() => go('/')}
-          label={`${f(c.app.bgChecking, { name: fileName })}`} sub={etaText(c, f, progress)} />
-      )}
-      {(page || p !== '/') && stage !== 'checking' && jobActive && (
-        <BackgroundCheck aboveNav={showNav} pct={session?.server?.total ? Math.round(((session.server.progress ?? 0) / session.server.total) * 100) : null}
-          onOpen={() => go('/')} label={navigator.onLine ? c.app.bgServerReview : c.app.reviewWaiting} />
+        <BackgroundCheck aboveNav={showNav} pct={wholePercent(progress, session?.server, startedAt.current, session?.timing?.serverStartedAt)} onOpen={() => go('/')}
+          label={`${f(c.app.bgChecking, { name: fileName })}`} sub={etaText(c, f, progress, session?.server, session?.timing?.serverStartedAt)} />
       )}
       <Snackbar open={!!doneMsg} autoHideDuration={8000} onClose={() => setDoneMsg(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
