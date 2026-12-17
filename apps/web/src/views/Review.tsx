@@ -82,7 +82,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
             {total ? <DescriptionIcon sx={{ fontSize: 38 }} /> : <TaskAltIcon sx={{ fontSize: 38 }} />}
           </ButtonBase>
           <Button size="small" startIcon={<VisibilityIcon />} onClick={() => setViewFile(true)} sx={{ mb: 0.5, fontWeight: 800 }}>{c.app.openTheFile}</Button>
-          <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'break-all', lineHeight: 1.6 }}>{session.fileName}</Typography>
+          <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6 }}>{session.fileName}</Typography>
           <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => setViewFile(false)}
             findings={session.findings.filter((x) => session.status[x.id] !== 'rejected')} />
           {/* one big number, then three small facts side by side */}

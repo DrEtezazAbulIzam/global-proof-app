@@ -90,7 +90,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                     <PdfIcon />
                   </Box>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography dir="ltr" data-testid="picked-name" sx={{ fontWeight: 700, wordBreak: 'break-all', lineHeight: 1.6, textAlign: 'start' }}>{picked.file.name}</Typography>
+                    <Typography dir="ltr" data-testid="picked-name" sx={{ fontWeight: 700, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6, textAlign: 'start' }}>{picked.file.name}</Typography>
                     {picked.pdf && <Typography sx={{ fontSize: 14 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{picked.pdf.numPages}</Box></Typography>}
                     <Typography sx={{ fontSize: 14 }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(picked.file.size / 1048576).toFixed(1)} MB</Box></Typography>
                     {!picked.pdf && !picked.error && <CircularProgress size={18} sx={{ mt: 1 }} />}

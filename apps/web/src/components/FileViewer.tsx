@@ -27,7 +27,7 @@ export default function FileViewer({ pdf, fileName, open, onClose, findings = []
           <IconButton color="inherit" onClick={onClose} aria-label={c.app.close} data-testid="file-viewer-close"><CloseIcon /></IconButton>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontWeight: 800 }}>{c.app.theFile}</Typography>
-            <Typography variant="caption" dir="ltr" sx={{ opacity: 0.85, display: 'block', wordBreak: 'break-all', lineHeight: 1.5 }}>{fileName}</Typography>
+            <Typography variant="caption" dir="ltr" sx={{ opacity: 0.85, display: 'block', wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.5 }}>{fileName}</Typography>
           </Box>
         </Toolbar>
       </AppBar>
