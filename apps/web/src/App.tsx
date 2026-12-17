@@ -20,7 +20,8 @@ import Impersonate from './views/Impersonate';
 import UpdateChecker from './components/UpdateChecker';
 import BackgroundCheck from './components/BackgroundCheck';
 import { notify, lightStatusBar, keepAlive, releaseAlive } from './notify';
-import { saveCheck, loadCheck, checkSignature } from './savedChecks';
+import { saveCheck, loadCheck, checkSignature, index as savedIndex } from './savedChecks';
+import { fetchCheck, syncLibrary } from './library';
 import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
@@ -187,7 +188,7 @@ export default function App() {
     if (!session || !user) return;
     const sig = checkSignature(session);
     if (sig === savedSig.current) return; // nothing that matters changed (e.g. a progress tick)
-    const t = setTimeout(() => { savedSig.current = sig; saveCheck(session, user.email).catch(() => {}); }, 1500);
+    const t = setTimeout(() => { savedSig.current = sig; saveCheck(session, user.email).then(() => syncLibrary()).catch(() => {}); }, 1500);
     return () => clearTimeout(t);
   }, [session, user]);
   // History → open a saved check
@@ -196,8 +197,12 @@ export default function App() {
     if (!openRef) return;
     (async () => {
       try {
-        const saved = await loadCheck(openRef);
-        if (!saved) { go('/history'); return; }
+        let saved = await loadCheck(openRef);
+        // saved on another device, or changed there: from the library (needs the internet once)
+        if (!saved || savedIndex().find((x) => x.reference === openRef)?.newer) {
+          saved = await fetchCheck(openRef).catch(() => saved);
+        }
+        if (!saved) { go('/history?offline=1'); return; }
         const pdf = await openPdf(saved.bytes);
         const doc = await readPdf(pdf); // the text is read again from the PDF (not stored)
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -210,6 +215,16 @@ export default function App() {
       } catch { go('/history'); }
     })();
   }, [openRef]);
+
+  // the library: on start, when the connection comes back, and every two minutes
+  useEffect(() => {
+    if (!user) return;
+    syncLibrary();
+    const on = () => { syncLibrary(); };
+    window.addEventListener('online', on);
+    const t = setInterval(on, 120000);
+    return () => { window.removeEventListener('online', on); clearInterval(t); };
+  }, [user]);
 
   // levels 3-4 could not start (offline, or the AI server was down): try again, by hand or when back online
   const retrying = useRef(false);

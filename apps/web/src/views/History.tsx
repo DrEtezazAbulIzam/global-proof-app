@@ -8,6 +8,10 @@ import { api, type ReportRecord } from '../api';
 import { useI18n } from '../i18n';
 import { useErrorText } from './Auth';
 import { deleteCheck, listChecks, type SavedSummary } from '../savedChecks';
+import { syncLibrary } from '../library';
+import CloudDoneIcon from '@mui/icons-material/CloudDoneRounded';
+import CloudUploadIcon from '@mui/icons-material/CloudUploadRounded';
+import CloudIcon from '@mui/icons-material/CloudQueueRounded';
 import { useUser } from '../useUser';
 import { go } from '../route';
 import FileIcon from '@mui/icons-material/PictureAsPdfRounded';
@@ -23,7 +27,14 @@ export default function History() {
   const user = useUser();
   const [files, setFiles] = useState<SavedSummary[] | null>(null);
   const [delFile, setDelFile] = useState<SavedSummary | null>(null);
-  useEffect(() => { if (user) listChecks(user.email).then(setFiles); }, [user]);
+  useEffect(() => {
+    if (!user) return;
+    const refresh = () => { listChecks(user.email).then(setFiles); };
+    refresh(); syncLibrary();
+    window.addEventListener('gp-library', refresh);
+    return () => window.removeEventListener('gp-library', refresh);
+  }, [user]);
+  const needNet = new URLSearchParams(location.hash.split('?')[1] ?? '').has('offline');
   const shownFiles = files?.filter((x) => !q || x.fileName.toLowerCase().includes(q.toLowerCase())) ?? [];
   const when = (iso: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
@@ -46,6 +57,7 @@ export default function History() {
       {/* checked files kept on this device: open again, change the report, export again */}
       <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5 }}>{c.app.myFiles}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{c.app.myFilesHint}</Typography>
+      {needNet && <Alert severity="info" sx={{ mb: 1.5 }}>{c.app.libraryNeedsNet}</Alert>}
       {files && shownFiles.length === 0 && <Typography color="text.secondary" sx={{ mb: 3 }}>{c.app.noFiles}</Typography>}
       <Stack spacing={1.5} sx={{ mb: 4 }}>
         {shownFiles.map((x) => (
@@ -58,6 +70,12 @@ export default function History() {
                   <Typography variant="body2" color="text.secondary"><bdi>{when(x.savedAt)}</bdi></Typography>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{x.errors}</Box>
+                  </Typography>
+                  {/* where it is: in the library (every device of the account), waiting for the internet, or only in the library */}
+                  <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, fontWeight: 700, mt: 0.3,
+                    color: x.here === false ? '#1F6FEB' : x.synced === x.savedAt ? '#2E8B57' : '#B26A00' }} data-testid="library-state">
+                    {x.here === false ? <CloudIcon sx={{ fontSize: 18 }} /> : x.synced === x.savedAt ? <CloudDoneIcon sx={{ fontSize: 18 }} /> : <CloudUploadIcon sx={{ fontSize: 18 }} />}
+                    {x.here === false ? c.app.libraryOnly : x.synced === x.savedAt ? c.app.librarySaved : c.app.libraryWaiting}
                   </Typography>
                 </Box>
               </Box>

@@ -15,9 +15,15 @@ export interface SavedSummary {
   reference: string; fileName: string; savedAt: string; errors: number; pages: number; owner: string;
   /** for the statistics without a connection */
   words?: number; byLevel?: Record<string, number>; bySeverity?: Record<string, number>; check?: number; server?: number;
+  /** the library (server): the savedAt last uploaded; equal to savedAt = in the library */
+  synced?: string;
+  /** false = only in the library (saved on another device, or removed from this one to free space) */
+  here?: boolean;
+  /** the library has a newer copy (changed on another device): fetched when opened */
+  newer?: boolean;
 }
 
-const DB = 'global-proof-checks', STORE = 'checks', KEEP = 30, INDEX = 'savedChecks';
+const DB = 'global-proof-checks', STORE = 'checks', KEEP = 30, LIST = 2000, INDEX = 'savedChecks';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, fail) => {
@@ -39,7 +45,8 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
   }));
 }
 
-const index = () => load<SavedSummary[]>(INDEX, []);
+export const index = () => load<SavedSummary[]>(INDEX, []);
+export const saveIndex = (xs: SavedSummary[]) => { save(INDEX, xs.slice(0, LIST)); window.dispatchEvent(new Event('gp-library')); };
 
 /** What changes the saved check (server progress ticks do not): used to skip needless saves. */
 export function checkSignature(s: Session): string {
@@ -55,13 +62,27 @@ export async function saveCheck(s: Session, owner: string): Promise<void> {
   const kept = s.findings.filter((f) => s.status[f.id] !== 'rejected');
   const byLevel: Record<string, number> = {}, bySeverity: Record<string, number> = {};
   for (const f of kept) { byLevel[f.level] = (byLevel[f.level] ?? 0) + 1; bySeverity[f.severity] = (bySeverity[f.severity] ?? 0) + 1; }
+  const before = index().find((x) => x.reference === s.reference);
   const sum: SavedSummary = { reference: s.reference, fileName: s.fileName, savedAt, owner, pages: doc.pages,
     errors: kept.filter((f) => f.severity !== 'neutral').length, words: doc.words, byLevel, bySeverity,
-    check: s.timing?.check, server: s.timing?.server };
+    check: s.timing?.check, server: s.timing?.server, synced: before?.synced, here: true };
   const list = [sum, ...index().filter((x) => x.reference !== s.reference)];
-  // keep the newest checks only (each holds its PDF)
-  for (const old of list.slice(KEEP)) await tx('readwrite', (st) => st.delete(old.reference)).catch(() => {});
-  save(INDEX, list.slice(0, KEEP));
+  // this device keeps the PDFs of the newest checks only; older ones stay in the library (once uploaded)
+  let local = 0;
+  for (const x of list) {
+    if (x.here === false) continue;
+    if (++local > KEEP && x.synced === x.savedAt) {
+      await tx('readwrite', (st) => st.delete(x.reference)).catch(() => {});
+      x.here = false;
+    }
+  }
+  saveIndex(list);
+}
+
+/** Store a check fetched from the library on this device. */
+export async function keepCheck(c: SavedCheck): Promise<void> {
+  await tx('readwrite', (st) => st.put(c));
+  saveIndex(index().map((x) => (x.reference === c.reference ? { ...x, here: true, newer: false, savedAt: c.savedAt, synced: c.savedAt } : x)));
 }
 
 export async function listChecks(owner: string): Promise<SavedSummary[]> {
@@ -71,8 +92,12 @@ export async function listChecks(owner: string): Promise<SavedSummary[]> {
 export const loadCheck = (reference: string) => tx<SavedCheck | undefined>('readonly', (st) => st.get(reference));
 export async function deleteCheck(reference: string): Promise<void> {
   await tx('readwrite', (st) => st.delete(reference)).catch(() => {});
-  save(INDEX, index().filter((x) => x.reference !== reference));
+  const was = index().find((x) => x.reference === reference);
+  // removed from the library too: now, or when the connection is back
+  if (was?.synced) save(DELETES, [...new Set([...load<string[]>(DELETES, []), reference])]);
+  saveIndex(index().filter((x) => x.reference !== reference));
 }
+export const DELETES = 'libraryDeletes';
 
 /** Statistics from the checks kept on this device: shown when the server cannot be reached and has nothing kept. */
 export function localStats(owner: string): MyStats {

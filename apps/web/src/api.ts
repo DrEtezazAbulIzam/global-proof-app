@@ -151,6 +151,14 @@ export async function remembered<T>(path: string): Promise<Remembered<T>> {
   }
 }
 
+/** Signed-in request with a binary body or answer (the library's PDFs). */
+export async function callBytes(path: string, init: RequestInit = {}): Promise<Response> {
+  let r = await raw(path, init, true);
+  if (r.status === 401 && tokens && (await refresh())) r = await raw(path, init, true);
+  if (!r.ok) throw new ApiError(`http_${r.status}`, r.status);
+  return r;
+}
+
 const post = <T>(path: string, body: unknown, auth = false) => call<T>(path, { method: 'POST', body: JSON.stringify(body) }, auth);
 
 export const api = {
