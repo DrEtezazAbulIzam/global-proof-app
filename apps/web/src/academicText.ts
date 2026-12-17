@@ -17,7 +17,7 @@ export interface AcademicText {
   sevLevel: string; definition: string; count: string; total: string;
   severity: Record<Severity, [string, string]>;
   sampleNote: string;
-  col: { page: string; line: string; sentence: string; fix: string; level: string };
+  col: { page: string; line: string; sentence: string; fix: string; level: string; left: string; right: string };
   noRows: string;
   rec: Record<Recommendation, string>;
   name: string; signature: string; verify: string;
@@ -39,7 +39,7 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
       neutral: ['Neutral', 'Preference or note; not counted as an error'],
     },
     sampleNote: 'Errors listed below are a representative sample selected across the entire document.',
-    col: { page: 'Page', line: 'Line', sentence: 'Sentence (error highlighted)', fix: 'Suggested correction', level: 'Level' },
+    col: { page: 'Page', line: 'Line', sentence: 'Sentence (error highlighted)', fix: 'Suggested correction', level: 'Level', left: 'left col.', right: 'right col.' },
     noRows: 'No errors selected for the report.',
     rec: { accepted: 'Accepted as submitted', minor: 'Minor language revision required', major: 'Major language revision required' },
     name: 'Name', signature: 'Signature', verify: 'Verify this report',
@@ -59,7 +59,7 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
       neutral: ['محايد', 'تفضيل أو ملاحظة، ولا يُحتسب خطأً'],
     },
     sampleNote: 'الأخطاء المدرجة أدناه عيّنة تمثيلية مختارة من الوثيقة كاملةً.',
-    col: { page: 'الصفحة', line: 'السطر', sentence: 'الجملة (مع تظليل الخطأ)', fix: 'التصحيح المقترح', level: 'الشدة' },
+    col: { page: 'الصفحة', line: 'السطر', sentence: 'الجملة (مع تظليل الخطأ)', fix: 'التصحيح المقترح', level: 'الشدة', left: 'العمود الأيسر', right: 'العمود الأيمن' },
     noRows: 'لم يُختر أي خطأ لهذا التقرير.',
     rec: { accepted: 'مقبول كما قُدِّم', minor: 'يتطلب مراجعة لغوية طفيفة', major: 'يتطلب مراجعة لغوية جوهرية' },
     name: 'الاسم', signature: 'التوقيع', verify: 'تحقّق من هذا التقرير',
@@ -79,7 +79,7 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
       neutral: ['Nötr', 'Tercih veya not; hata sayılmaz'],
     },
     sampleNote: 'Aşağıdaki hatalar, belgenin tamamından seçilmiş temsili bir örnektir.',
-    col: { page: 'Sayfa', line: 'Satır', sentence: 'Cümle (hata vurgulanmış)', fix: 'Önerilen düzeltme', level: 'Önem' },
+    col: { page: 'Sayfa', line: 'Satır', sentence: 'Cümle (hata vurgulanmış)', fix: 'Önerilen düzeltme', level: 'Önem', left: 'sol sütun', right: 'sağ sütun' },
     noRows: 'Rapor için hata seçilmedi.',
     rec: { accepted: 'Sunulduğu haliyle kabul', minor: 'Küçük dil düzeltmesi gerekli', major: 'Kapsamlı dil düzeltmesi gerekli' },
     name: 'Ad Soyad', signature: 'İmza', verify: 'Bu raporu doğrulayın',

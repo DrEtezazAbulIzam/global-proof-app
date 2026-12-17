@@ -1,3 +1,6 @@
+import LevelIcon from '../components/LevelIcon';
+import FileViewer from '../components/FileViewer';
+import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Box, Button, ButtonBase, Card, CardContent, CircularProgress, Collapse, Container, Divider, IconButton, Stack, Typography, alpha,
@@ -54,6 +57,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [viewFile, setViewFile] = useState(false);
   const phoneNav = useBottomNav();
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
@@ -69,16 +73,21 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
       {/* the result, in one sentence */}
       <Card className="tq-accent" sx={{ mb: 3 }}>
         <CardContent sx={{ textAlign: 'center', p: { xs: 3, md: 4 } }}>
-          <Box sx={{ width: 72, height: 72, borderRadius: '22px', mx: 'auto', mb: 2, display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink }}>
+          {/* the file itself: tap to read it */}
+          <ButtonBase onClick={() => setViewFile(true)} data-testid="open-checked-file" aria-label={c.app.openTheFile}
+            sx={{ width: 72, height: 72, borderRadius: '22px', mx: 'auto', mb: 1, display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink,
+              boxShadow: '0 6px 16px -8px rgba(49,27,66,.6)' }}>
             {total ? <DescriptionIcon sx={{ fontSize: 38 }} /> : <TaskAltIcon sx={{ fontSize: 38 }} />}
-          </Box>
-          <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{session.fileName}</Typography>
+          </ButtonBase>
+          <Button size="small" startIcon={<VisibilityIcon />} onClick={() => setViewFile(true)} sx={{ mb: 0.5, fontWeight: 800 }}>{c.app.openTheFile}</Button>
+          <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'break-all', lineHeight: 1.6 }}>{session.fileName}</Typography>
+          <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => setViewFile(false)} />
           {/* one big number, then three small facts side by side */}
           <Typography data-testid="summary" aria-label={total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
             sx={{ fontSize: total ? 56 : 24, fontWeight: 800, lineHeight: 1.1 }}>
             {total ? total : c.app.noErrorsFound}
           </Typography>
-          {total > 0 && <Typography color="text.secondary" sx={{ fontWeight: 600 }}>{c.app.errorsFoundLabel}</Typography>}
+          {total > 0 && <Typography color="text.secondary" sx={{ fontWeight: 600 }}>{c.app.totalErrors}</Typography>}
           {/* each fact on its own line, each in its own colour */}
           <Stack spacing={1} sx={{ mt: 2.5, textAlign: 'start' }}>
             {([
@@ -187,31 +196,30 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
 
   return (
     <Card className={open ? 'tq-accent' : undefined} data-testid={`level-block-${level}`}>
-      <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 2 }}>
-        <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}>{level}</Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Stack direction="row" sx={{ alignItems: 'center' }}>
-            <Typography sx={{ fontWeight: 800, lineHeight: 1.5 }}>{c.level[level].name}</Typography>
-            <LevelInfo level={level} />
-          </Stack>
-          <Typography variant="body2" color="text.secondary">
-            {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
-              : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{n}</Box></> : c.app.noErrorsLevel}
-          </Typography>
-        </Box>
-        {pending && <CircularProgress size={24} />}
-        {/* how many of this level go into the report: right here, no extra window */}
+      {/* name on its own line, the count on the next, then how many go into the report: nothing squeezed */}
+      <Box sx={{ p: 2 }}>
+        <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
+          <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}><LevelIcon level={level} size={22} /></Box>
+          <Typography sx={{ fontWeight: 800, lineHeight: 1.5, flex: 1, fontSize: 16.5 }}>{c.level[level].name}</Typography>
+          <LevelInfo level={level} />
+          {pending && <CircularProgress size={24} />}
+        </Stack>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+          {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
+            : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{n}</Box></> : c.app.noErrorsLevel}
+        </Typography>
+        {/* how many of this kind go into the report: right here, no extra window */}
         {!pending && n > 0 && (
-          <Stack sx={{ alignItems: 'center' }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mt: 1.2 }}>
+            <Typography variant="body2" sx={{ fontWeight: 700, flex: 1 }}>{c.app.inReport}</Typography>
             <Stack direction="row" sx={{ alignItems: 'center', border: 1, borderColor: 'divider', borderRadius: 99, bgcolor: 'background.paper' }}>
               <IconButton size="small" aria-label="-" data-testid={`minus-${level}`} disabled={count <= 0} onClick={() => step(-1)}><RemoveIcon fontSize="small" /></IconButton>
-              <Typography data-testid={`count-${level}`} sx={{ minWidth: 30, textAlign: 'center', fontWeight: 800, fontSize: 17 }}>{count}</Typography>
+              <Typography data-testid={`count-${level}`} sx={{ minWidth: 30, textAlign: 'center', fontWeight: 800, fontSize: 17, color: col }}>{count}</Typography>
               <IconButton size="small" aria-label="+" data-testid={`plus-${level}`} disabled={count >= n} onClick={() => step(1)}><AddIcon fontSize="small" /></IconButton>
             </Stack>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.3 }}>{c.app.inReport}</Typography>
           </Stack>
         )}
-      </Stack>
+      </Box>
 
       {n > 0 && !pending && (
         <>

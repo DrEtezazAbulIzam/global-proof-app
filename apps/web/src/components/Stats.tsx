@@ -37,7 +37,7 @@ export function computeStats(session: Session, only?: Finding[]): DocStats {
   return {
     total: fs.length,
     per1000: session.doc.words ? Math.round((fs.length / session.doc.words) * 10000) / 10 : 0,
-    byLevel: ([1, 2, 3, 4] as Level[]).map((level) => ({ level, n: lv.get(level) ?? 0 })).filter((x) => x.n > 0),
+    byLevel: ([1, 2, 3] as Level[]).map((level) => ({ level, n: (lv.get(level) ?? 0) + (level === 3 ? lv.get(4 as Level) ?? 0 : 0) })).filter((x) => x.n > 0),
     bySeverity: SEV_ORDER.map((sev) => ({ sev, n: sv.get(sev) ?? 0 })),
     byType: [...ty.entries()].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n),
     byPage,
@@ -111,7 +111,7 @@ export default function Stats({ session, stats, progress, score }: {
 
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1.5 }}>
         <Section title={c.app.byLevel}>
-          <Donut center={{ value: nf(stats.total) }} rows={stats.byLevel.map((x) => ({ label: `${x.level}. ${c.level[x.level].name}`, n: x.n, color: LEVEL_COLOR[x.level] }))} />
+          <Donut center={{ value: nf(stats.total) }} rows={stats.byLevel.map((x) => ({ label: c.level[x.level].name, n: x.n, color: LEVEL_COLOR[x.level] }))} />
         </Section>
         <Section title={c.app.bySeverity}>
           <Donut center={{ value: nf(stats.total) }} rows={stats.bySeverity.map((x) => ({ label: c.severity[x.sev].name, n: x.n, color: SEV_COLOR[x.sev] }))} />

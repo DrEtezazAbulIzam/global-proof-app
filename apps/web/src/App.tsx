@@ -5,10 +5,11 @@ import TopBar from './components/TopBar';
 import Home from './views/Home';
 import Checking, { checkPercent, etaText } from './views/Checking';
 import { etaBegin } from './eta';
-import { detectDialect } from '@global-proof/core';
+import { shownLevel } from './selection';
+import { detectDialect, properNames, touchesName } from '@global-proof/core';
 import Review from './views/Review';
 import Report from './views/Report';
-import { openPdf, readPdf, runCheck, type PdfDocument, type RunProgress } from './engine';
+import { CheckStopped, openPdf, readPdf, runCheck, stopCheck, type PdfDocument, type RunProgress } from './engine';
 import { useI18n } from './i18n';
 import { load } from './storage';
 import Auth from './views/Auth';
@@ -142,7 +143,9 @@ export default function App() {
             // the model's second opinion: findings it judged not to be errors are set aside
             const notErrors = new Set(j.results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
             const kept = s.findings.filter((x) => !notErrors.has(x.id));
-            const extra = toFindings(s.doc, j.results, kept);
+            // names are never corrected, by the server either
+            const names = properNames(s.doc.text);
+            const extra = toFindings(s.doc, j.results, kept).map(shownLevel).filter((x) => !touchesName(x, names));
             const status = { ...s.status };
             notErrors.forEach((id) => { delete status[id]; });
             extra.forEach((x) => { status[x.id] = 'pending'; });
@@ -196,7 +199,7 @@ export default function App() {
         const { savedAt: _a, owner: _o, pages: _p, ...rest } = saved;
         setFileName(saved.fileName);
         savedSig.current = checkSignature({ ...rest, pdf, doc });
-        setSession({ ...rest, pdf, doc });
+        setSession({ ...rest, findings: rest.findings.map(shownLevel), pdf, doc });
         setStage('review');
         go('/');
       } catch { go('/history'); }
@@ -219,7 +222,18 @@ export default function App() {
     return () => window.removeEventListener('online', retryServer);
   }, [retryServer]);
 
+  const run = useRef(0);
+  /** Stop the check now and go back to choosing a file; nothing is saved or sent. */
+  function stop() {
+    run.current++;
+    stopCheck();
+    releaseAlive();
+    setProgress(null);
+    setStage('home');
+  }
+
   async function start(file: File, options: CheckOptions) {
+    const me = ++run.current;
     setError(null);
     setStage('checking');
     startedAt.current = Date.now();
@@ -235,11 +249,14 @@ export default function App() {
       const dialect = (options.dialect as string) === 'auto' ? detectDialect(doc.text) : options.dialect;
       const opts = { ...options, dialect, dictionary };
       etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
-      const findings = await runCheck(doc, opts, setProgress);
+      if (me !== run.current) return;
+      const findings = (await runCheck(doc, opts, setProgress)).map(shownLevel);
+      if (me !== run.current) return;
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
       const checkSeconds = Math.round((Date.now() - startedAt.current) / 1000);
       const server = await startServerLevels(doc, opts.levels, lang, opts.dialect, findings);
+      if (me !== run.current) return;
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });
       setSession({ fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
@@ -249,6 +266,7 @@ export default function App() {
       // the ongoing notification says so instead (levels 1-2 ready, 3-4 continuing)
       if (!server) announce(f(c.app.bgDone, { name: file.name }));
     } catch (e) {
+      if (e instanceof CheckStopped || me !== run.current) return;
       setError(e instanceof Error ? e.message : String(e));
       setStage('home');
     }
@@ -288,7 +306,7 @@ export default function App() {
       {page}
       {!page && <>
       {stage === 'home' && <Home onStart={start} />}
-      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} />}
+      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} />}
       {stage === 'review' && session && (
         <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} />
       )}

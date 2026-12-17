@@ -1,4 +1,6 @@
-import { Box, Card, CardContent, CircularProgress, Container, Typography } from '@mui/material';
+import { useState } from 'react';
+import StopIcon from '@mui/icons-material/StopCircleRounded';
+import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Box, Card, CardContent, CircularProgress, Container, Typography } from '@mui/material';
 import FactCheckIcon from '@mui/icons-material/FactCheckRounded';
 import { useI18n } from '../i18n';
 import type { RunProgress } from '../engine';
@@ -15,7 +17,8 @@ export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof
   return f(c.app.etaMinutes, { n: Math.ceil((left + 15) / 60) });
 }
 
-export default function Checking({ progress, fileName, startedAt }: { progress: RunProgress; fileName?: string; startedAt: number }) {
+export default function Checking({ progress, fileName, startedAt, onStop }: { progress: RunProgress; fileName?: string; startedAt: number; onStop: () => void }) {
+  const [asking, setAsking] = useState(false);
   const { c, f } = useI18n();
   const pct = checkPercent(progress);
   const dl = progress.download && progress.download.got < progress.download.total ? progress.download : null;
@@ -40,6 +43,17 @@ export default function Checking({ progress, fileName, startedAt }: { progress: 
           <Typography variant="body2" color="text.secondary">
             {dl ? f(c.app.firstTimeDownload, { p: Math.round((dl.got / Math.max(1, dl.total)) * 100) }) : c.app.checkingHint}
           </Typography>
+          {/* a wrong file or wrong choices: stop, nothing is kept */}
+          <Button color="error" variant="outlined" startIcon={<StopIcon />} onClick={() => setAsking(true)} data-testid="stop-check"
+            sx={{ mt: 3, borderRadius: 99, px: 3, fontWeight: 800 }}>{c.app.stopCheck}</Button>
+          <Dialog open={asking} onClose={() => setAsking(false)}>
+            <DialogTitle sx={{ fontWeight: 800 }}>{c.app.stopCheckTitle}</DialogTitle>
+            <DialogContent><Typography>{c.app.stopCheckText}</Typography></DialogContent>
+            <DialogActions>
+              <Button onClick={() => setAsking(false)}>{c.app.continueCheck}</Button>
+              <Button color="error" variant="contained" onClick={() => { setAsking(false); onStop(); }} data-testid="stop-confirm">{c.app.stopCheck}</Button>
+            </DialogActions>
+          </Dialog>
         </CardContent>
       </Card>
     </Container>

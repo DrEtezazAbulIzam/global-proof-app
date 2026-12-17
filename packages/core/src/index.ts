@@ -6,7 +6,7 @@ export { classifyHarper, classifyGector } from './classify.js';
 export { consistencyRules, dialectRule, variantRule, capitalisationRule, detectDialect } from './rules/consistency.js';
 export { mechanicsRules, lowercaseSentenceStart } from './rules/mechanics.js';
 export { domainWords, AVAILABLE_DOMAINS } from './rules/domains.js';
-export { checkDocument, locate, sentenceBounds, type Engines } from './check.js';
+export { properNames, touchesName, checkDocument, locate, sentenceBounds, type Engines } from './check.js';
 export { sampleFindings, qualityScore, DEFAULT_WEIGHTS, DEFAULT_SCORING, normalizeScoring, type Scoring, type SampleRequest, type LevelSample,
   type QualityScore } from './report.js';
 export { categoryOf, CATEGORIES, type Category } from './category.js';

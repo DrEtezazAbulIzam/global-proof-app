@@ -51,17 +51,33 @@ function getWorker(): Worker | null {
   } catch { return null; }
 }
 
+/** Thrown by a check that the person stopped. */
+export class CheckStopped extends Error { constructor() { super('stopped'); } }
+let stopCurrent: (() => void) | null = null;
+
+/** Stop the check now: the worker is ended (its models load again on the next check). */
+export function stopCheck() {
+  stopCurrent?.();
+}
+
 /** Check a document off the main thread (falls back to the page if workers are unavailable). */
 export function runCheck(doc: DocText, opt: CheckOptions, onProgress: (p: RunProgress) => void): Promise<Finding[]> {
   const w = getWorker();
   if (!w) return runCheckHere(doc, opt, onProgress);
   const id = nextId++;
   return new Promise((resolve, reject) => {
+    stopCurrent = () => {
+      stopCurrent = null;
+      w.terminate();
+      if (worker === w) worker = null;
+      reject(new CheckStopped());
+    };
     const onMsg = (e: MessageEvent) => {
       const m = e.data as { id: number; progress?: RunProgress; findings?: Finding[]; error?: string };
       if (m.id !== id) return;
       if (m.progress) { onProgress(m.progress); return; }
       w.removeEventListener('message', onMsg);
+      stopCurrent = null;
       if (m.error !== undefined) reject(new Error(m.error)); else resolve(m.findings ?? []);
     };
     w.addEventListener('message', onMsg);

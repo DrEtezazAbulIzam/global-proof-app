@@ -188,6 +188,81 @@ function startsLineAfterStop(doc: DocText, at: number): boolean {
   return a.y0 > b.y0 + 1 || b.y0 - a.y1 > 2.5 * h || a.x1 < b.x0 + h;
 }
 
+interface PrintedLine { line: number; x0: number; x1: number; y0: number }
+const pageLines = new WeakMap<DocText, Map<number, PrintedLine[]>>();
+/** Every printed line of every page, with where it sits (built once per document). */
+function linesOf(doc: DocText): Map<number, PrintedLine[]> {
+  let m = pageLines.get(doc);
+  if (m) return m;
+  m = new Map();
+  const seen = new Map<string, PrintedLine>();
+  for (const b of doc.boxes) {
+    if (!b) continue;
+    const key = `${b.page}:${b.line}`;
+    const l = seen.get(key);
+    if (!l) {
+      const nl = { line: b.line, x0: b.x0, x1: b.x1, y0: b.y0 };
+      seen.set(key, nl);
+      if (!m.has(b.page)) m.set(b.page, []);
+      m.get(b.page)!.push(nl);
+    } else { l.x0 = Math.min(l.x0, b.x0); l.x1 = Math.max(l.x1, b.x1); l.y0 = Math.min(l.y0, b.y0); }
+  }
+  pageLines.set(doc, m);
+  return m;
+}
+
+/** The line number a reader would count: from the top of the column the line is in; and which column. */
+function printedLine(doc: DocText, page: number, line: number): { line: number; column?: number } {
+  const all = linesOf(doc).get(page) ?? [];
+  const me = all.find((l) => l.line === line);
+  if (!me) return { line };
+  const overlap = (a: PrintedLine, b: PrintedLine) => Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > 2;
+  const sameColumn = all.filter((l) => overlap(l, me));
+  // two columns: some line on the page sits wholly beside this one
+  const beside = all.filter((l) => !overlap(l, me) && Math.abs(l.y0 - me.y0) < 400);
+  let column: number | undefined;
+  if (beside.length >= 3) column = beside.some((l) => l.x1 <= me.x0) ? 2 : 1;
+  const rows = new Set(sameColumn.filter((l) => l.y0 < me.y0 - 1).map((l) => Math.round(l.y0)));
+  return { line: rows.size + 1, column };
+}
+
+/**
+ * Proper names in this document: words always written with a capital (never in lower case anywhere in it) that
+ * no dictionary knows as an ordinary word, or that stand capitalised mid-sentence more than once.
+ */
+export function properNames(text: string, lexicon?: (w: string) => boolean): Set<string> {
+  const lower = new Set<string>(), capMid = new Map<string, number>(), caps = new Set<string>();
+  for (const m of text.matchAll(/[A-Za-z][A-Za-z'’]*[A-Za-z]/g)) {
+    const w = m[0];
+    if (w[0] === w[0].toLowerCase()) { lower.add(w.toLowerCase()); continue; }
+    if (w === w.toUpperCase()) continue; // acronyms have their own handling
+    caps.add(w);
+    if (midSentence(text, m.index!)) capMid.set(w, (capMid.get(w) ?? 0) + 1);
+  }
+  const names = new Set<string>();
+  for (const w of caps) {
+    if (lower.has(w.toLowerCase())) continue;
+    // an ordinary word in a title ("Across Centres") is not a name: a dictionary word needs to stand
+    // capitalised mid-sentence more than once; a word no dictionary knows needs no more
+    const known = lexicon ? lexicon(w.toLowerCase()) : true;
+    if (!known || (capMid.get(w) ?? 0) >= 2) names.add(w);
+  }
+  return names;
+}
+
+/** True when a finding would change the letters of a name (a change of case only is still checked). */
+export function touchesName(f: { problem: string; suggestions: string[] }, names: Set<string>): boolean {
+  const sug = f.suggestions[0] ?? '';
+  for (const m of f.problem.matchAll(/[A-Za-z][A-Za-z'’]*[A-Za-z]/g)) {
+    if (!names.has(m[0])) continue;
+    // the name kept exactly as written in the suggestion: the edit is about something else
+    if (new RegExp(`(^|[^A-Za-z])${m[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^A-Za-z]|$)`).test(sug)) continue;
+    if (sug.toLowerCase().includes(m[0].toLowerCase())) continue; // case only
+    return true;
+  }
+  return false;
+}
+
 export function locate(doc: DocText, start: number, end: number): Location {
   const i = Math.min(Math.max(0, start), doc.text.length - 1);
   const page = doc.lines[2 * i], line = doc.lines[2 * i + 1];
@@ -208,8 +283,9 @@ export function locate(doc: DocText, start: number, end: number): Location {
     }
   }
   const [ss, se] = sentenceBounds(doc.text, start);
+  const printed = printedLine(doc, page, line);
   return {
-    page, line, rects: [...byLine.values()],
+    page, line: printed.line, column: printed.column, rects: [...byLine.values()],
     sentence: doc.text.slice(ss, se).replace(/\s+/g, ' '),
     sentenceStart: doc.text.slice(ss, start).replace(/\s+/g, ' ').length,
   };
@@ -299,6 +375,9 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
     // a place or person name "corrected" into another name (Canton → Guangzhou)
     && !(f.source === 'harper' && f.code !== 'harper.spelling' && /^[A-Z][a-z]+$/.test(f.problem) && /^[A-Z][a-z]+$/.test(f.suggestions[0] ?? '')
       && f.suggestions[0]!.toLowerCase() !== f.problem.toLowerCase() && midSentence(doc.text, f.start)));
+  // a person's or place's name is never "corrected" by any engine (Abdulkader, Alsaleh, Josiah)
+  const names = properNames(doc.text, engines.lexicon);
+  all = all.filter((f) => !touchesName(f, names));
   all.sort((a, b) => a.start - b.start || a.end - b.end);
   const out = all.map((f, i) => ({ ...f, id: `f${i + 1}`, location: locate(doc, f.start, f.end) }));
   onProgress?.({ stage: 'done', done: 1, total: 1 });

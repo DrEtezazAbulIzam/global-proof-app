@@ -35,10 +35,10 @@ export default function Standards() {
     <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
       <PageHeader icon={<GavelIcon />} title={c.std.title} />
       <Stack spacing={2}>
-        {([1, 2, 3, 4] as Level[]).map((l) => (
+        {([1, 2, 3] as Level[]).map((l) => (
           <Card key={l} data-testid={`std-level-${l}`}>
             <CardContent>
-              <Typography variant="h6" sx={{ mb: 2 }}>{l}. {c.level[l].name}</Typography>
+              <Typography variant="h6" sx={{ mb: 2 }}>{c.level[l].name}</Typography>
               <LevelExplain level={l} />
             </CardContent>
           </Card>

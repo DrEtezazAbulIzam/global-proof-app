@@ -53,7 +53,10 @@ export interface DocText {
 /** Where a finding sits, resolved for display and for the report. */
 export interface Location {
   page: number;
+  /** printed line, counted from the top of its column (as a reader counts it on the page) */
   line: number;
+  /** on a page set in two columns: 1 = left, 2 = right */
+  column?: number;
   /** Line(s) the finding spans; one rectangle per line, page coordinates. */
   rects: { page: number; x0: number; y0: number; x1: number; y1: number }[];
   /** The full sentence containing the finding. */

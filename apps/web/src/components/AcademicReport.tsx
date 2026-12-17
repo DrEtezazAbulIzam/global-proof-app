@@ -129,7 +129,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
                 <tr key={f.id} className="avoid-break">
                   <td style={{ ...cell, textAlign: 'center' }}>{i + 1}</td>
                   <td style={{ ...cell, textAlign: 'center' }}>{f.location?.page ?? ''}</td>
-                  <td style={{ ...cell, textAlign: 'center' }}>{f.location?.line ?? ''}</td>
+                  <td style={{ ...cell, textAlign: 'center' }}>{f.location?.line ?? ''}{f.location?.column ? <div style={{ fontSize: 9, color: '#555' }}>{f.location.column === 1 ? T.col.left : T.col.right}</div> : null}</td>
                   <td style={{ ...cell, textAlign: 'left' }} dir="ltr">{r.before}<mark style={{ background: '#FFFF00', fontWeight: 700, color: '#000', padding: '0 1px', ...exact }}>{r.error}</mark>{r.after}</td>
                   <td style={cell} dir="auto">{r.fix}</td>
                   <td style={{ ...cell, textAlign: 'center' }}>{T.severity[f.severity][0]}</td>

@@ -26,12 +26,16 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
       <Checkbox checked={inReport && !dismissed} disabled={dismissed} onChange={onToggle} data-testid="in-report"
         slotProps={{ input: { 'aria-label': c.app.inReport } }} sx={{ p: 1.2 }} />
       <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'start', display: 'block', py: 1.4, pr: 0.5, borderRadius: 2 }}>
-        <Typography variant="caption" sx={{ color: col, fontWeight: 700, display: 'block', lineHeight: 1.5 }} noWrap>
+        <Typography variant="caption" sx={{ color: col, fontWeight: 800, display: 'block', lineHeight: 1.5 }}>
           {c.cat[categoryOf(fi)]}
-          <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
-            {fi.level >= 4 || !fi.location ? '' : ` · ${c.report.page} ${fi.location.page}`}
-          </Box>
         </Typography>
+        {/* where it is, on its own line: page, line, column */}
+        {fi.location && !fi.code.startsWith('llm.structure') && (
+          <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', lineHeight: 1.5 }} data-testid="row-where">
+            {c.report.page} <b style={{ color: '#0E8A7E' }}>{fi.location.page}</b> · {c.report.line} <b style={{ color: '#0091FF' }}>{fi.location.line}</b>
+            {fi.location.column ? ` · ${fi.location.column === 1 ? c.report.colLeft : c.report.colRight}` : ''}
+          </Typography>
+        )}
         {fi.level >= 4 ? (
           <Typography sx={{ fontSize: 14.5, lineHeight: 1.7 }}>{msg(fi.code, fi.params)}</Typography>
         ) : (
