@@ -11,7 +11,6 @@ import {
   FormControl, FormControlLabel, InputLabel, MenuItem, Select, Stack, Switch, Typography, alpha,
 } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFileRounded';
-import LockIcon from '@mui/icons-material/LockOutlined';
 import TuneIcon from '@mui/icons-material/TuneRounded';
 import CheckIcon from '@mui/icons-material/CheckRounded';
 import OfflineIcon from '@mui/icons-material/BoltRounded';
@@ -172,11 +171,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
             </Box>
             {!online && levels.some((l) => l > 2) && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
 
-            <Stack direction="row" spacing={1} sx={{ mt: 2.5, alignItems: 'center' }}>
-              <Stack direction="row" spacing={0.8} sx={{ flex: 1, alignItems: 'center', color: 'text.secondary', minWidth: 0 }}>
-                <LockIcon sx={{ fontSize: 18 }} />
-                <Typography variant="caption" sx={{ lineHeight: 1.5 }}>{c.app.privacy}</Typography>
-              </Stack>
+            <Stack direction="row" spacing={1} sx={{ mt: 2.5, alignItems: 'center', justifyContent: 'flex-end' }}>
               <Button size="small" startIcon={<TuneIcon />} onClick={() => setOpen(true)} data-testid="settings">{c.app.settings}</Button>
             </Stack>
           </CardContent>
