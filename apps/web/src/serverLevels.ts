@@ -48,8 +48,9 @@ function candidates(findings: Finding[]) {
  */
 export async function startServerLevels(doc: DocText, levels: Level[], lang: string, dialect: string, findings: Finding[] = [],
                                         opt?: CheckOptions): Promise<ServerState | undefined> {
+  // grammar is already done on the device (and by the rules, judged by the model): the model is asked only for
+  // style and structure, the slow part, so the whole check takes minutes, not an hour
   const want = levels.filter((l) => l > 2);
-  if (want.length && levels.includes(2)) want.unshift(2);
   // offline (or the server busy): marked unavailable, so the review starts by itself once the connection is back
   if (!currentUser()) return undefined;
   if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
@@ -62,7 +63,13 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
       const r = await api.rulesCheck(masked(doc).text, dialect);
       ltFound = ruleFindings(doc, r.matches, findings, opt ?? { levels, dialect: dialect as Dialect }).filter((x) => x.level <= 2);
     } catch { /* rules server busy or down: the device findings still get their second opinion */ }
-    const paras = want.length ? paragraphs(doc).map(({ id, text }) => ({ id, text })) : [];
+    // references, author lists, affiliations and addresses are not written prose: they are not sent for style
+    const blank = want.length ? masked(doc).text : '';
+    const prose = (p: { text: string; start: number }) => {
+      const part = blank.slice(p.start, p.start + p.text.length);
+      return (part.match(/[A-Za-z]/g)?.length ?? 0) > 0.6 * (p.text.match(/[A-Za-z]/g)?.length ?? 0);
+    };
+    const paras = want.length ? paragraphs(doc).filter(prose).map(({ id, text }) => ({ id, text })) : [];
     const verify = candidates([...findings, ...ltFound]);
     if (!paras.length && !verify.length) return undefined;
     const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify });
