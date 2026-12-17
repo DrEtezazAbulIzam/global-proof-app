@@ -213,6 +213,7 @@ export const ar: Catalogue = {
     levelsForFile: 'ماذا يُدقَّق في هذا الملف؟',
     worksOffline: "يعمل دون إنترنت، ويُراجَع على الخادم عند الاتصال",
     needsInternet: 'يحتاج إلى الإنترنت',
+    reviewWaiting: "المراجعة على الخادم تبدأ تلقائياً عند الاتصال بالإنترنت.",
     suggestionsToReview: 'اقتراحات للمراجعة (ليست أخطاء)',
     addedByRules: 'منها {n} أكّدها المساعد الذكي من قواعد LanguageTool',
     totalErrors: 'الأخطاء الكلية',

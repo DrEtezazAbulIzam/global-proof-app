@@ -222,9 +222,11 @@ export default function App() {
       if (server) setSession((x) => (x && x.reference === s.reference ? { ...x, server } : x));
     } finally { retrying.current = false; }
   }, [session, lang]);
+  // online means the server review, always: when the connection comes back, and every minute while it is unavailable
   useEffect(() => {
     window.addEventListener('online', retryServer);
-    return () => window.removeEventListener('online', retryServer);
+    const t = setInterval(() => { if (navigator.onLine) retryServer(); }, 60000);
+    return () => { window.removeEventListener('online', retryServer); clearInterval(t); };
   }, [retryServer]);
 
   const run = useRef(0);

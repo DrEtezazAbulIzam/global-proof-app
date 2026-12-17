@@ -132,7 +132,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
 
       {(session.server?.status === 'unavailable' || session.server?.status === 'error') && (
         <Stack direction="row" spacing={1} sx={{ mt: 2, px: 0.5, alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
-          <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 220 }}>{c.app.levels34Unavailable}</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ flex: 1, minWidth: 220 }}>{session.options.levels.some((l) => l > 2) ? c.app.levels34Unavailable : c.app.reviewWaiting}</Typography>
           {onRetryServer && <Button size="small" variant="outlined" onClick={onRetryServer} data-testid="retry-server">{c.app.retryAdvanced}</Button>}
         </Stack>
       )}

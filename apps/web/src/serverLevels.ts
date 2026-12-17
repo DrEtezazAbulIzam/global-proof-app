@@ -46,10 +46,12 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
                                         opt?: CheckOptions): Promise<ServerState | undefined> {
   const want = levels.filter((l) => l > 2);
   if (want.length && levels.includes(2)) want.unshift(2);
-  if (!navigator.onLine || !currentUser()) return want.length ? { status: 'unavailable', progress: 0, total: 0 } : undefined;
+  // offline (or the server busy): marked unavailable, so the review starts by itself once the connection is back
+  if (!currentUser()) return undefined;
+  if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
   try {
     const h = await api.styleHealth();
-    if (!h.available) return want.length ? { status: 'unavailable', progress: 0, total: 0 } : undefined;
+    if (!h.available) return { status: 'unavailable', progress: 0, total: 0 };
     // LanguageTool on the same text the device checked (references and links blanked out)
     let ltFound: Finding[] = [];
     try {
@@ -62,7 +64,7 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
     const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify });
     return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total, candidates: ltFound };
   } catch {
-    return want.length ? { status: 'unavailable', progress: 0, total: 0 } : undefined;
+    return { status: 'unavailable', progress: 0, total: 0 };
   }
 }
 

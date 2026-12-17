@@ -241,6 +241,14 @@ function patternRules(text: string, lexicon?: (w: string) => boolean): Raw[] {
   return out;
 }
 
+/** "A ALT" → "AN": the suggestion keeps the word's own case (An), not all capitals. */
+function fixCase(f: Raw) {
+  const sug = f.suggestions[0];
+  if (sug && /^an?$/i.test(f.problem) && /^an?$/i.test(sug) && f.problem[0] === 'A' && sug === sug.toUpperCase() && sug.length > 1) {
+    f.suggestions = ['An']; f.params = { ...f.params, suggestion: 'An' };
+  }
+}
+
 /** Model edits that are usually wrong in academic prose. */
 function gectorDoubtful(text: string, x: Raw): boolean {
   const before = text.slice(Math.max(0, x.start - 160), x.start);
@@ -361,6 +369,10 @@ export function properNames(text: string, lexicon?: (w: string) => boolean): Set
     if (midSentence(text, m.index!)) capMid.set(w, (capMid.get(w) ?? 0) + 1);
   }
   const names = new Set<string>();
+  // a name after its label or title: "Patient Name: Abdulkader Hamwi", "Dr. Rawan Kurdi", "Mr Smith"
+  for (const m of text.matchAll(/\b(?:(?:patient|full|first|last|family|doctor|physician|referring|consultant|author|student|employee)?\s*name|patient|doctor|physician|surgeon|consultant|referred by|requested by|reported by|reviewed by|dr|mr|mrs|ms|miss|prof|professor|sheikh|eng)\b\.?\s*:?\s*((?:[A-Z][A-Za-z'’-]+\s*){1,4})/gi)) {
+    for (const w of m[1].split(/\s+/)) if (/^[A-Z][A-Za-z'’-]+$/.test(w) && !/^(Age|Sex|Date|Gender|Test|Result|Unit|Dr|Mr|Mrs|Ms|Prof|The|And|Of|Name|Patient|ID|No)$/.test(w)) names.add(w);
+  }
   for (const w of caps) {
     if (lower.has(w.toLowerCase())) continue;
     // an ordinary word in a title ("Across Centres") is not a name: a dictionary word needs to stand
@@ -519,6 +531,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
   // suggestion, so the spelling checker must not call them misspellings (programme → "programmed")
   const freq = vocabulary(text);
+  harper.forEach(fixCase);
   let all: Raw[] = harper.filter((f) => !spellingDoubtful(doc, text, f, freq, engines.lexicon)
     // a letter label in brackets is not an article: "Figure (A) AI"
     && !(f.code === 'harper.miscellaneous' && /^a$/i.test(f.problem) && doc.text[f.start - 1] === '('));

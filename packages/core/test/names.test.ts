@@ -16,3 +16,11 @@ describe('proper names are never corrected', () => {
     expect(touchesName({ problem: 'Centres', suggestions: ['Centers'] }, names)).toBe(false);
   });
 });
+
+describe('names after a label or title', () => {
+  it('takes the words after Patient Name:, Dr., Mr as names, even ordinary words', () => {
+    const n = properNames('Patient Name: Grace Hope Hamwi\nAge: 45\nDr. Rose Will reviewed it.', () => true);
+    for (const w of ['Grace', 'Hope', 'Hamwi', 'Rose', 'Will']) expect(n.has(w)).toBe(true);
+    expect(n.has('Age')).toBe(false);
+  });
+});

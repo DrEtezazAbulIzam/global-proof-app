@@ -211,6 +211,7 @@ export const en = {
     levelsForFile: 'What to check in this file?',
     worksOffline: "Works offline; reviewed on the server when online",
     needsInternet: 'Needs internet',
+    reviewWaiting: "The server review starts by itself when the internet is back.",
     suggestionsToReview: 'Suggestions to review (not errors)',
     addedByRules: "{n} of them from LanguageTool's rules, confirmed by the AI review",
     totalErrors: 'Total errors',
