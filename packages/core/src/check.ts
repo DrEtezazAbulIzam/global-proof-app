@@ -192,8 +192,54 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   return false;
 }
 
+const COMMON_VERB = /^(come|comes|use|go|make|take|give|show|help|need|provide|allow|have|do|see|get|work|play|appear|seem|remain|become|live|die|grow|know|think|say|find|tell|ask|feel|try|leave|call|keep|let|begin|run|move|hold|bring|happen|write|sit|stand|lose|pay|meet|include|continue|set|learn|change|lead|understand|watch|follow|stop|create|speak|read|spend|open|walk|win|offer|remember|love|consider|buy|wait|serve|send|expect|build|stay|fall|cut|reach|kill|raise|pass|sell|decide|return|explain|hope|develop|carry|break|receive|agree|support|hit|produce|eat|cover|catch|draw|choose|cause|point|treat|report|describe|face|prefer|perform|apply|rely|depend|tend|are|were|can|could|will|would|should|may|might|must)$/;
 const PRONOUN = /^(it|its|it's|they|them|their|theirs|he|him|his|she|her|hers|this|that|these|those|we|us|our|which|who|whom|whose)$/i;
 const PREPOSITION = /^(in|on|at|of|for|to|with|by|from|into|onto|about|over|under|between|among|through|during|within|without|towards?|upon)$/i;
+
+/**
+ * Grammar patterns LanguageTool's rules catch that the device missed on real papers, written here so they work
+ * offline: a modal verb with the wrong form ("can analyzed" → analyze, "can analyzes" → analyze) and a plural
+ * noun with "that/which/who" and a singular verb ("systems that augments" → augment). The dictionary decides
+ * the base form, so only real verbs are changed.
+ */
+function patternRules(text: string, lexicon?: (w: string) => boolean): Raw[] {
+  if (!lexicon) return [];
+  const out: Raw[] = [];
+  const known = (w: string) => w.length >= 3 && lexicon(w);
+  const raw = (s: number, problem: string, fix: string): Raw => ({
+    start: s, end: s + problem.length, problem, suggestions: [fix], code: 'gector.verbForm',
+    params: { problem, suggestion: fix }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'major',
+  });
+  const base = (w: string): string | null => {
+    const tries = /ied$/.test(w) ? [w.slice(0, -3) + 'y'] : /ies$/.test(w) ? [w.slice(0, -3) + 'y']
+      : /ed$/.test(w) ? [w.slice(0, -1), w.slice(0, -2), w.slice(0, -3)] : /(sh|ch|ss|x|z|o)es$/.test(w) ? [w.slice(0, -2)] : /s$/.test(w) ? [w.slice(0, -1)] : [];
+    return tries.find((t) => t.length >= 4 && known(t) && !/(ed|s)$/.test(t) && !FUNCTION.test(t)) ?? null;
+  };
+  // can analyzed / will improves
+  for (const m of text.matchAll(/\b(can|could|will|would|shall|should|may|might|must|cannot|to)\s+(not\s+)?([a-z]{4,})\b/g)) {
+    const w = m[3];
+    if (m[1] === 'to') continue;
+    if (!/(ed|s)$/.test(w) || /(ss|us|is|ous)$/.test(w) || /^(always|perhaps|sometimes|also|thus|nevertheless|seems?|less|unless|nonetheless|has|was|does|is)$/.test(w)) continue;
+    // "can be used", "will have increased": the next word belongs to a different verb
+    const b = base(w);
+    if (!b) continue;
+    const s = (m.index ?? 0) + m[0].length - w.length;
+    out.push(raw(s, w, b));
+  }
+  // systems that augments / models which performs
+  for (const m of text.matchAll(/\b([a-z]{3,}[^s\W'])s\s+(that|which|who)\s+([a-z]{3,}[^s\W]s)\s+([a-z]+)/g)) {
+    const noun = m[1] + 's', verb = m[3];
+    // "cells come from", "charts that cardiologists use": the s-word is the subject of the next verb
+    if (COMMON_VERB.test(m[4])) continue;
+    if (!known(m[1]) || /^(is|has|was|does|means|news|series|species|this|thus|its|plus|focus|always|perhaps|sometimes|also)$/.test(verb)) continue;
+    const b = base(verb);
+    if (!b || !known(b)) continue;
+    // the verb's place: after the noun and "that/which/who" (the match also holds the word after it)
+    const s = (m.index ?? 0) + m[0].indexOf(verb, noun.length + m[2].length + 1);
+    out.push(raw(s, verb, b));
+  }
+  return out;
+}
 
 /** Model edits that are usually wrong in academic prose. */
 function gectorDoubtful(text: string, x: Raw): boolean {
@@ -508,6 +554,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   }
 
   onProgress?.({ stage: 'rules', done: 0, total: 1 });
+  if (opt.levels.includes(2)) all.push(...patternRules(text, engines.lexicon).filter((x) => !all.some((y) => overlaps(x, y))));
   if (opt.levels.includes(2)) {
     const rules = consistencyRules(text, opt.dialect);
     all.push(...rules.filter((x) => !all.some((y) => overlaps(x, y))));
