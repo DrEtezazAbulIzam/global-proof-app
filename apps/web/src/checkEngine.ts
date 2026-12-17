@@ -148,6 +148,7 @@ function harperFor(dialect: D) {
     harpers.set(dialect, (async () => {
       const l = new LocalLinter({ binary, dialect: d });
       await l.setup();
+      await tuneHarper(l as never);
       return l;
     })());
   }

@@ -220,6 +220,20 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
     if (/['’]s$/.test(sug) && !/['’]/.test(f.problem)) return true;
     if (/^[A-Za-z]+$/.test(f.problem) && /^[A-Za-z]+$/.test(sug) && editDistance(f.problem, sug) >= 3) return true;
   }
+  // "an" before an acronym read letter by letter is right: an MIS, an HIV, an RCT, an FDA (and "a" before a USB, a UK…)
+  if (f.code === 'harper.miscellaneous' && /^an?$/i.test(f.problem) && /^\s*[A-Z]{2,}\b/.test(after)) {
+    const letter = after.trim()[0];
+    const vowelSound = 'AEFHILMNORSX'.includes(letter);
+    if (vowelSound === /^an$/i.test(f.problem)) return true;
+  }
+  // a panel letter in a figure caption is not an article: "(Right groin) A Exposed muscle", "B Iliopubic tract"
+  if (f.code === 'harper.miscellaneous' && /^[AB]$/.test(f.problem) && /^\s+[A-Z][a-z]/.test(after) && /[).:]\s*$/.test(before)) return true;
+  // a correct word is never split in two: surgeon → "surge on", roadmap → "road map"
+  if (sug && /\s/.test(sug) && !/\s/.test(f.problem) && sug.replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()) return true;
+  // a numbered list item may start in lower case: "1. above the pubic bone; 2. medial to …"
+  if (f.code === 'harper.capitalization' && /(?:^|\s)\d{1,2}[.)]\s*$/.test(before)) return true;
+  // the end of a bracket before a new sentence is a layout join (captions, labels), not a missing full stop
+  if (f.code === 'gector.appendPunct' && /\)$/.test(f.problem)) return true;
   // the species part of a Latin name after its genus (Homo floresiensis, Pan troglodytes troglodytes)
   const first = f.problem.split(/\s+/)[0];
   if (/^[a-z]{5,}$/.test(first) && /^[A-Z][a-z]{2,}$/.test(prevWord) && LATIN_EPITHET.test(first)
@@ -587,6 +601,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
   // suggestion, so the spelling checker must not call them misspellings (programme → "programmed")
   const freq = vocabulary(text);
+  trace('harper-raw', harper, text);
   harper.forEach(fixCase);
   let all: Raw[] = harper.filter((f) => !spellingDoubtful(doc, text, f, freq, engines.lexicon)
     // a letter label in brackets is not an article: "Figure (A) AI"

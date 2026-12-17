@@ -1,3 +1,4 @@
+import { tuneHarper } from '../src/engines/harper.js';
 /** Node versions of the engines, for tests and benchmarks. */
 import { readFileSync } from 'node:fs';
 import { LocalLinter, Dialect } from 'harper.js';
@@ -14,6 +15,7 @@ export async function harperFor(dialect: D) {
   const l = new LocalLinter({ binary, dialect: dialect === 'uk' ? Dialect.British : dialect === 'au'
     ? Dialect.Australian : dialect === 'ca' ? Dialect.Canadian : Dialect.American });
   await l.setup();
+  await tuneHarper(l as never);
   return l;
 }
 

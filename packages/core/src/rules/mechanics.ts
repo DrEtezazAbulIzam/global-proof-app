@@ -257,6 +257,10 @@ export function knownSlips(text: string): Raw[] {
     [/\bwill (only |also |soon )?because\b/gi, (m) => m[0].replace(/because$/i, 'become')],
     [/\b([A-Z])- ray\b/g, (m) => `${m[1]}-ray`],
     [/\b(gross domestic) products\b/gi, (m) => `${m[1]} product`],
+    // irregular verbs given a regular ending
+    [/\b(splitted|teached|catched|buyed|thinked|bringed|choosed|spreaded|setted|putted|cutted|hitted)\b/gi,
+      (m) => ({ splitted: 'split', teached: 'taught', catched: 'caught', buyed: 'bought', thinked: 'thought', bringed: 'brought',
+        choosed: 'chose', spreaded: 'spread', setted: 'set', putted: 'put', cutted: 'cut', hitted: 'hit' } as Record<string, string>)[m[0].toLowerCase()]],
   ];
   for (const [re, fix] of pairs)
     for (const m of text.matchAll(re)) {

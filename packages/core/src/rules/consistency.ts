@@ -204,6 +204,10 @@ export function capitalisationRule(text: string): Raw[] {
     const prevWord = pm && !/(^|[.!?:"“]\s*|\n)$/.test(back.slice(0, pm.index)) ? pm[1] : '';
     const nextWord = /^[^A-Za-z]{1,3}([A-Za-z]+)/.exec(text.slice(s + w.length, s + w.length + 30))?.[1] ?? '';
     const capWord = (x: string) => /^[A-Z]/.test(x);
+    // a numbered label: Zone 1, Zones 1 and 3, Rule 7, Figure 2, Table 3
+    if (/^\s*\d/.test(text.slice(s + w.length, s + w.length + 4))) continue;
+    // a capital after a closing bracket starts a caption or a label's text: "Fig. 6 (Right groin) Inferior dissection"
+    if (w[0] === w[0].toUpperCase() && /\)\s*$/.test(back)) continue;
     if (w[0] === w[0].toUpperCase() && (capWord(prevWord) || capWord(nextWord))) continue;
     // a heading run into the text: the next word after "and/of/for…" is capitalised too ("Development and Validation")
     const nextContent = /^(?:[^A-Za-z]{1,3}(?:and|of|for|in|the|a|an|to|with|on|or|vs))*[^A-Za-z]{1,3}([A-Za-z]+)/

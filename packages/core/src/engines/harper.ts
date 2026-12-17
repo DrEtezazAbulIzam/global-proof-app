@@ -18,6 +18,18 @@ export interface HarperLinterLike {
   importWords?(words: string[]): Promise<void>;
 }
 
+/**
+ * Harper's settings for proofreading: its "long sentence" note covers the whole sentence and hides every other
+ * finding inside it (a misspelling in a long academic sentence was never reported), so it is turned off;
+ * sentence length is a style matter for level 3.
+ */
+export async function tuneHarper(linter: { getLintConfig(): Promise<Record<string, unknown>>; setLintConfig(c: Record<string, unknown>): Promise<void> }) {
+  try {
+    const cfg = await linter.getLintConfig();
+    await linter.setLintConfig({ ...cfg, LongSentences: false });
+  } catch { /* an older Harper: keep its defaults */ }
+}
+
 export async function runHarper(linter: HarperLinterLike, text: string): Promise<Omit<Finding, 'id'>[]> {
   const lints = await linter.lint(text);
   return lints.map((l) => {
@@ -43,6 +55,9 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
   })
     // a lower-case title ("dr. Hansen") is a capitalisation matter, handled by the rules, not a misspelling
     .filter((f) => !(f.code === 'harper.spelling' && /^(dr|mr|mrs|ms|prof)$/i.test(f.problem)))
+    // a word is never split in two by the fix ("surgeon" → "surge on", "splitted" → "split ted"): the rules handle real slips
+    .filter((f) => !(f.suggestions[0] && /\s/.test(f.suggestions[0]) && !/\s/.test(f.problem)
+      && f.suggestions[0].replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()))
     // a vague "possible error" with nothing to suggest helps nobody: leave it out
     .filter((f) => !(f.code === 'harper.miscellaneous' && f.suggestions.length === 0))
     // joining two correct words into one ("key points" → "keypoints") is a preference, not an error
