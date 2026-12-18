@@ -66,7 +66,10 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   // errors are levels 1-2; style and structure (level 3) are suggestions, counted apart
   const total = levels.filter((l) => l === 1).reduce((n, l) => n + pool(session, l).length, 0);
   const suggestions = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity === 'neutral').length, 0);
-  const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
+  // errors (light) and suggestions (medium, heavy) are counted apart: one number mixing both is confusing
+  const inReport = levels.filter((l) => l === 1).reduce((n, l) => n + chosenIds(session, l).size, 0);
+  const sugInReport = levels.filter((l) => l > 1).reduce((n, l) => n + chosenIds(session, l).size, 0);
+  const sugTotal = levels.filter((l) => l > 1).reduce((n, l) => n + pool(session, l).length, 0);
   const { scoring } = useScoring();
   const score = useMemo(() => qualityScore(session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), session.doc.words,
     scoring), [session, scoring]);
@@ -128,7 +131,16 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
       <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center', mt: 2, p: 2, borderRadius: '18px',
         bgcolor: alpha(BRAND.lime, 0.45), border: `1px solid ${alpha('#9AA800', 0.35)}` }}>
         <TaskAltIcon sx={{ color: BRAND.violet }} />
-        <Typography sx={{ fontWeight: 800, fontSize: 16.5 }} data-testid="total-in-report">{f(c.app.totalInReport, { k: inReport, n: total })}</Typography>
+        <Box>
+          <Typography sx={{ fontWeight: 800, fontSize: 16.5, display: 'block' }} data-testid="total-in-report">
+            {c.app.errorsInReport} <b style={{ color: '#D32F2F' }}>{inReport}</b> {c.app.ofCount} <b style={{ color: BRAND.violet }}>{total}</b>
+          </Typography>
+          {sugTotal > 0 && (
+            <Typography sx={{ fontWeight: 800, fontSize: 16.5, display: 'block', mt: 0.5 }} data-testid="suggestions-in-report">
+              {c.app.suggestionsInReport} <b style={{ color: '#0E8A7E' }}>{sugInReport}</b> {c.app.ofCount} <b style={{ color: '#0091FF' }}>{sugTotal}</b>
+            </Typography>
+          )}
+        </Box>
       </Stack>
 
 

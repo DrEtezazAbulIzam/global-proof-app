@@ -4,6 +4,7 @@ import { categoryOf, type Finding } from '@global-proof/core';
 import { useI18n } from '../i18n';
 import { BRAND, typeColor } from '../theme';
 import ErrorMark, { suggestionText } from './ErrorMark';
+import { sideBySide } from '../wordDiff';
 
 /** One error in one line: tick for the report, the word in its context, the correction. Tap for details. */
 export default function FindingRow({ finding: fi, inReport, dismissed, edit, open, onToggle, onOpen }: {
@@ -20,6 +21,9 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
   const before = (from > 0 ? '…' : '') + s.slice(from, a);
   const after = s.slice(a + len, to) + (to < s.length ? '…' : '');
   const sug = edit ?? fi.suggestions[0];
+  // a whole sentence reworded (medium, heavy): show the changes only
+  const rewording = sug && fi.level < 4 && fi.problem.split(/\s+/).length >= 4 && sug.split(/\s+/).length >= 4
+    ? sideBySide(s.slice(a, a + len), sug) : undefined;
 
   return (
     <Stack direction="row" sx={{ alignItems: 'center', opacity: dismissed ? 0.5 : 1, transition: 'opacity .2s' }} data-testid="finding">
@@ -36,7 +40,21 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
             {fi.location.column ? ` · ${fi.location.column === 1 ? c.report.colLeft : c.report.colRight}` : ''}
           </Typography>
         )}
-        {fi.level >= 4 ? (
+                {sug && rewording ? (
+          // a reworded sentence: only what changes is marked, in the sentence and in the suggestion
+          <Typography component="div" dir="ltr" sx={{ fontSize: 15, lineHeight: 1.7, textAlign: 'start', wordBreak: 'break-word' }} data-testid="diff">
+            <span style={{ opacity: 0.75 }}>{before}</span>
+            {rewording.before.map((p, k) => p.changed
+              ? <Box key={k} component="span" sx={{ color: '#C62828', textDecoration: 'line-through', bgcolor: alpha('#E53935', 0.1), borderRadius: 0.5 }}>{p.s}</Box>
+              : <span key={k}>{p.s}</span>)}
+            <span style={{ opacity: 0.75 }}>{after}</span>
+            <Box component="span" sx={{ display: 'block', mt: 0.6 }}>
+              → {rewording.after.map((p, k) => p.changed
+                ? <Box key={k} component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.75), px: 0.3, borderRadius: 1, fontWeight: 800, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{p.s}</Box>
+                : <span key={k}>{p.s}</span>)}
+            </Box>
+          </Typography>
+        ) : fi.level >= 4 ? (
           <Typography sx={{ fontSize: 14.5, lineHeight: 1.7 }}>{msg(fi.code, fi.params)}</Typography>
         ) : (
           <Typography dir="ltr" sx={{ fontSize: 15, lineHeight: 1.7, textAlign: 'start', wordBreak: 'break-word' }}>

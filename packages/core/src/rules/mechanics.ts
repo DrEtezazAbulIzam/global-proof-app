@@ -267,6 +267,18 @@ export function knownSlips(text: string): Raw[] {
       const s = m.index ?? 0;
       out.push(rawRule(s, s + m[0].length, m[0], fix(m), 'gector.replace', 'linguistic/grammar'));
     }
+  // "in order avoid injury" → "in order to avoid injury"
+  for (const m of text.matchAll(/\bin order (avoid|prevent|achieve|obtain|reduce|minimi[sz]e|ensure|allow|facilitate|improve|identify|assess|evaluate|determine|maintain|provide|create|establish|perform|confirm|decrease|increase|limit|protect|preserve|expose|reach|keep|make|get|find|avoiding)\b/gi)) {
+    const s = m.index ?? 0;
+    out.push(rawRule(s, s + m[0].length, m[0], m[0].replace(/ order /i, (o) => `${o}to `), 'gector.replace', 'linguistic/grammar'));
+  }
+  // medical terms commonly slipped: the anatomical term and the eponym
+  for (const [re, fix, mqm] of [[/\bvas deferent\b/gi, 'vas deferens', 'linguistic/spelling'], [/\bfoley(?= (catheter|balloon))/g, 'Foley', 'linguistic/capitalization']] as [RegExp, string, 'linguistic/spelling' | 'linguistic/capitalization'][]) {
+    for (const m of text.matchAll(re)) {
+      const s = m.index ?? 0;
+      out.push(rawRule(s, s + m[0].length, m[0], m[0][0] === 'V' ? 'Vas deferens' : fix, 'gector.replace', mqm));
+    }
+  }
   // a numbered heading glued to its title: "III.WHAT IS AI"
   for (const m of text.matchAll(/\b([IVX]{1,4}|\d{1,2})\.([A-Z]{2,})/g)) {
     const s = m.index ?? 0;

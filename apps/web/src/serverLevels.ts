@@ -2,6 +2,7 @@
  * Levels 3-4 run on the server: the app sends the paragraphs (text only), polls the job,
  * and turns the answers into ordinary findings with page/line locations.
  */
+import { objectiveFixes } from './objectiveFixes';
 import { locate, masked, ruleFindings, type CheckOptions, type Dialect, type DocText, type Finding, type Level } from '@global-proof/core';
 import { api, currentUser, type StyleResult } from './api';
 
@@ -76,6 +77,8 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
     // references, author lists, affiliations and addresses are not written prose: they are not sent for style
     const blank = want.length ? masked(doc).text : '';
     const prose = (p: { text: string; start: number }) => {
+      // figure and table captions are not prose
+      if (/\(colou?r figure online\)|^\s*(fig\.?|figure|table)\s*\d/i.test(p.text)) return false;
       const part = blank.slice(p.start, p.start + p.text.length);
       return (part.match(/[A-Za-z]/g)?.length ?? 0) > 0.6 * (p.text.match(/[A-Za-z]/g)?.length ?? 0);
     };
@@ -106,6 +109,20 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
     const start = p.start + r.start, end = p.start + r.end;
     // the medium edit: an ambiguous or awkward sentence, with an alternative (a suggestion, not an error)
     if (r.kind === 'clarity') {
+      // small objective fixes inside the rewording are errors: they go with the light level
+      const orig = doc.text.slice(start, end);
+      const { fixes, rest } = r.suggestion ? objectiveFixes(orig, r.suggestion) : { fixes: [], rest: true };
+      fixes.forEach((x, k) => {
+        const s0 = start + x.start, e0 = start + x.end;
+        if ([...existing, ...out].some((y) => y.level <= 2 && !y.code.startsWith('llm.clarity') && y.start < e0 && s0 < y.end)) return;
+        const g: Finding = {
+          id: `s2f-${i}-${k}`, start: s0, end: e0, problem: x.problem, suggestions: [x.suggestion], code: 'llm.fix',
+          params: { problem: x.problem, suggestion: x.suggestion }, source: 'server', level: 2, mqm: x.mqm, severity: x.severity,
+        };
+        g.location = locate(doc, s0, e0);
+        out.push(g);
+      });
+      if (!rest) return;
       const f: Finding = {
         id: `s2c-${i}`, start, end, problem: doc.text.slice(start, end) || r.problem,
         suggestions: r.suggestion ? [r.suggestion] : [], code: 'llm.clarity',
