@@ -9,13 +9,12 @@ import { useI18n } from '../i18n';
 import { useErrorText } from './Auth';
 import { deleteCheck, listChecks, type SavedSummary } from '../savedChecks';
 import { syncLibrary } from '../library';
-import CloudDoneIcon from '@mui/icons-material/CloudDoneRounded';
-import CloudUploadIcon from '@mui/icons-material/CloudUploadRounded';
-import CloudIcon from '@mui/icons-material/CloudQueueRounded';
 import { useUser } from '../useUser';
 import { go } from '../route';
 import FileIcon from '@mui/icons-material/PictureAsPdfRounded';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
+import MarkedIcon from '@mui/icons-material/RateReviewRounded';
+import ReportIcon from '@mui/icons-material/AssignmentRounded';
 
 export default function History() {
   const { c, f, lang } = useI18n();
@@ -35,6 +34,7 @@ export default function History() {
     return () => window.removeEventListener('gp-library', refresh);
   }, [user]);
   const needNet = new URLSearchParams(location.hash.split('?')[1] ?? '').has('offline');
+  const openFailed = new URLSearchParams(location.hash.split('?')[1] ?? '').has('openFailed');
   const shownFiles = files?.filter((x) => !q || x.fileName.toLowerCase().includes(q.toLowerCase())) ?? [];
   const when = (iso: string) => new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY-u-nu-latn' : lang === 'tr' ? 'tr-TR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 
@@ -56,8 +56,8 @@ export default function History() {
 
       {/* checked files kept on this device: open again, change the report, export again */}
       <Typography variant="h6" sx={{ fontWeight: 800, mb: 0.5 }}>{c.app.myFiles}</Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>{c.app.myFilesHint}</Typography>
       {needNet && <Alert severity="info" sx={{ mb: 1.5 }}>{c.app.libraryNeedsNet}</Alert>}
+      {openFailed && <Alert severity="error" sx={{ mb: 1.5 }}>{c.app.openFailed}</Alert>}
       {files && shownFiles.length === 0 && <Typography color="text.secondary" sx={{ mb: 3 }}>{c.app.noFiles}</Typography>}
       <Stack spacing={1.5} sx={{ mb: 4 }}>
         {shownFiles.map((x) => (
@@ -73,18 +73,35 @@ export default function History() {
                     : <Typography variant="body2" sx={{ fontWeight: 600 }}>
                       {c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800 }}>{x.errors}</Box>
                     </Typography>}
-                  {/* where it is: in the library (every device of the account), waiting for the internet, or only in the library */}
-                  <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 0.6, fontWeight: 700, mt: 0.3,
-                    color: x.here === false ? '#1F6FEB' : x.synced === x.savedAt ? '#2E8B57' : '#B26A00' }} data-testid="library-state">
-                    {x.here === false ? <CloudIcon sx={{ fontSize: 18 }} /> : x.synced === x.savedAt ? <CloudDoneIcon sx={{ fontSize: 18 }} /> : <CloudUploadIcon sx={{ fontSize: 18 }} />}
-                    {x.here === false ? c.app.libraryOnly : x.synced === x.savedAt ? c.app.librarySaved : c.app.libraryWaiting}
-                  </Typography>
+                  {/* the report versions: each export on its own line */}
+                  {!!x.exports?.length && (
+                    <Box sx={{ mt: 0.75 }} data-testid="report-versions">
+                      <Typography variant="body2" sx={{ fontWeight: 800 }}>
+                        {c.app.reportVersions}: <Box component="span" sx={{ color: '#703E98' }}>{x.exports.length}</Box>
+                      </Typography>
+                      {x.exports.map((e, k) => (
+                        <Typography key={k} variant="body2" color="text.secondary" sx={{ display: 'flex', gap: 1 }}>
+                          <Box component="span" sx={{ fontWeight: 800, color: e.kind === 'pdf' ? '#D32F2F' : '#1F6FEB', minWidth: 46 }}>
+                            {e.kind === 'pdf' ? 'PDF' : 'Word'}
+                          </Box>
+                          <bdi>{when(e.at)}</bdi>
+                        </Typography>
+                      ))}
+                    </Box>
+                  )}
                 </Box>
               </Box>
-              <Box sx={{ display: 'flex', gap: 1, mt: 1.25, justifyContent: 'flex-end' }}>
-                <Button size="small" color="error" startIcon={<DeleteIcon />} onClick={() => setDelFile(x)}>{c.app.deleteFile}</Button>
-                <Button variant="contained" size="small" sx={{ borderRadius: 99, px: 2.5 }} data-testid="open-check"
+              <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1.25 }}>
+                <Button variant="contained" size="small" sx={{ borderRadius: 99 }} data-testid="open-check"
                   onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}`)}>{c.app.openFile}</Button>
+                <Button variant="outlined" size="small" sx={{ borderRadius: 99 }} startIcon={<FileIcon />} data-testid="open-plain"
+                  onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}&view=file`)}>{c.app.openOriginal}</Button>
+                <Button variant="outlined" size="small" sx={{ borderRadius: 99 }} startIcon={<MarkedIcon />} data-testid="open-marked-file"
+                  onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}&view=marked`)}>{c.app.openCorrected}</Button>
+                <Button variant="outlined" size="small" sx={{ borderRadius: 99 }} startIcon={<ReportIcon />} data-testid="open-report"
+                  onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}&view=report`)}>{c.app.openReport}</Button>
+                <Button size="small" color="error" startIcon={<DeleteIcon />} sx={{ gridColumn: '1 / -1', justifySelf: 'end' }}
+                  onClick={() => setDelFile(x)}>{c.app.deleteFile}</Button>
               </Box>
             </CardContent>
           </Card>

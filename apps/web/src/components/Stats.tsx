@@ -124,25 +124,15 @@ export default function Stats({ session, stats, progress, score }: {
             rows={stats.byType.map((x) => ({ label: (c.cat as Record<string, string>)[x.kind] ?? x.kind, n: x.n, color: typeColor(x.kind) }))} /></Box>
           <Bars rows={stats.byType.map((x) => ({ label: (c.cat as Record<string, string>)[x.kind] ?? x.kind, n: x.n, color: typeColor(x.kind) }))} />
         </Section>
-        {stats.byPage.length > 1 && <Section title={c.app.byPage}>
-          <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: '3px', height: 120, direction: 'ltr' }}>
-            {stats.byPage.map((n, i) => (
-              <Tooltip key={i} title={`${f(c.app.pageN, { n: i + 1 })}: ${n}`}>
-                <Box sx={{ flex: 1, minWidth: 2, maxWidth: 36, height: `${Math.max(3, (n / maxPage) * 100)}%`, borderRadius: '4px 4px 0 0',
-                  bgcolor: n ? BRAND.violetMid : alpha(BRAND.violet, 0.1), printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
-              </Tooltip>
-            ))}
-          </Box>
-          <Stack direction="row" sx={{ justifyContent: 'space-between', mt: 0.8, direction: 'ltr' }}>
-            <Typography sx={{ fontSize: 12, opacity: 0.7 }}>1</Typography>
-            <Typography sx={{ fontSize: 12, opacity: 0.7 }}>{stats.byPage.length}</Typography>
-          </Stack>
+        {/* only the pages that have errors, each on its own row with its number */}
+        {stats.byPage.some((n) => n) && <Section title={c.app.byPage}>
+          <Bars rows={stats.byPage.map((n, i) => ({ label: f(c.app.pageN, { n: i + 1 }), n, color: BRAND.violetMid })).filter((x) => x.n)} />
         </Section>}
       </Stack>
 
       {progress && (
         <Section title={c.app.reviewProgress}>
-          <Donut center={{ value: `${Math.round(((stats.accepted + stats.rejected) / all) * 100)}%` }} rows={[
+          <Donut center={{ value: nf(all) }} rows={[
             { label: c.app.inReport, n: stats.accepted, color: BRAND.violet },
             { label: c.app.notError, n: stats.rejected, color: '#0E8A7E' },
             { label: c.app.notInReport, n: stats.pending, color: '#D9730D' },

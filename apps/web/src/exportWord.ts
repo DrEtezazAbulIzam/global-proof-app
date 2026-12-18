@@ -84,21 +84,23 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
       c([
         ...(lh.name ? [C([L(lh.name, { bold: true, color: V, size: 32, rightToLeft: isAr(lh.name) })])] : []),
         ...(lh.name2 ? [C([L(lh.name2, { bold: true, color: V, size: 28, rightToLeft: isAr(lh.name2) })])] : []),
-        C([L(`${T.unit}: ${lh.unit || d.info.department || '........................'}`, { size: 18, color: '555555' })]),
+        ...((lh.unit || d.info.department) ? [C([L(`${T.unit}: ${lh.unit || d.info.department}`, { size: 18, color: '555555' })])] : []),
       ], pct(62)),
       c([P([L(`${T.reportNo}:`, { size: 16, color: '555555' })]), P([t(d.reference, { size: 16, bold: true })]),
         P([L(`${T.date}:`, { size: 16, color: '555555' })]), P([t(fmtDate(d.date), { size: 16, bold: true })])], pct(22)),
     ] })],
   });
-  const info = new Table({
+  // only what was filled in: an empty field is left out of the report
+  const infoRows = ([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
+    [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).filter(([, v]) => v.trim());
+  const info = infoRows.length ? new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
-    rows: ([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
-      [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).map(([k, v]) => new TableRow({ children: [
+    rows: infoRows.map(([k, v]) => new TableRow({ children: [
       c([P([L(k, { bold: true, size: 18 })])], { ...pct(30), shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
       c([v ? p([t(v, { size: 18, rightToLeft: isAr(v) })], { bidirectional: isAr(v), alignment: isAr(v) ? AlignmentType.RIGHT : START })
         : P([t('........................................', { size: 18, color: '999999' })])]),
     ] })),
-  });
+  }) : null;
   const total = d.counts.critical + d.counts.major + d.counts.minor + d.counts.neutral;
   const summary = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
@@ -154,7 +156,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
         C([L(T.title, { bold: true, color: V, size: 30 })], { spacing: { before: 200, after: 40 } }),
         C([L(T.subtitle, { italics: true, color: '555555', size: 18 })]),
         C([L(T.standards, { italics: true, color: '666666', size: 16 })]),
-        sec(1, T.sec.info), info,
+        ...(info ? [sec(1, T.sec.info), info] : []),
         sec(2, T.sec.summary), summary,
         sec(3, T.sec.details), P([L(T.sampleNote, { italics: true, color: '555555', size: 17 })]), details,
         sec(4, T.sec.recommendation),

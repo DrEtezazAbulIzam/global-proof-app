@@ -1,4 +1,6 @@
 import LevelIcon from '../components/LevelIcon';
+import ReportIcon from '@mui/icons-material/AssignmentRounded';
+import DownloadIcon from '@mui/icons-material/FileDownloadRounded';
 import { exportMarkedPdf } from '../exportPdf';
 import FileViewer from '../components/FileViewer';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
@@ -26,7 +28,6 @@ import PdfPage from '../components/PdfPage';
 import Stats, { computeStats } from '../components/Stats';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
-import MarkedPreview from '../components/MarkedPreview';
 import ScoreIcon from '@mui/icons-material/WorkspacePremiumRounded';
 import PagesIcon from '@mui/icons-material/AutoStoriesRounded';
 import WordsIcon from '@mui/icons-material/NotesRounded';
@@ -34,7 +35,6 @@ import VerifiedIcon from '@mui/icons-material/VerifiedRounded';
 import TimerIcon from '@mui/icons-material/TimerOutlined';
 import { duration } from '../duration';
 import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
-import PreviewIcon from '@mui/icons-material/FindInPageRounded';
 import { BRAND } from '../theme';
 import { checkedLevels, chosenIds, isExcluded, kindsOf, levelSel, pool, setAuto, toggleFinding, toggleKind } from '../selection';
 import { typeColor } from '../theme';
@@ -43,6 +43,8 @@ interface Props {
   session: Session;
   onChange: (s: Session) => void;
   onReport: () => void;
+  firstView?: 'file' | 'plain' | null;
+  onFirstViewShown?: () => void;
   onNew: () => void;
   /** start levels 3-4 again after they could not run */
   onRetryServer?: () => void;
@@ -54,11 +56,14 @@ const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMi
  * Results on one screen: the total, then each level with its own counter (how many errors go into the
  * report), the errors under it when opened, and the details of an error right under that error.
  */
-export default function Review({ session, onChange, onReport, onNew, onRetryServer }: Props) {
+export default function Review({ session, onChange, onReport, onNew, onRetryServer, firstView, onFirstViewShown }: Props) {
   const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
-  const [preview, setPreview] = useState(false);
-  const [viewFile, setViewFile] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  // opened from the library on the file itself ('plain') or on the file with its corrections ('file')
+  const [viewFile, setViewFile] = useState(!!firstView);
+  const [plain, setPlain] = useState(firstView === 'plain');
+  useEffect(() => { if (firstView) onFirstViewShown?.(); }, [firstView, onFirstViewShown]);
   const phoneNav = useBottomNav();
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
@@ -88,8 +93,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           </ButtonBase>
           <Button size="small" startIcon={<VisibilityIcon />} onClick={() => setViewFile(true)} sx={{ mb: 0.5, fontWeight: 800 }}>{c.app.openTheFile}</Button>
           <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6 }}>{session.fileName}</Typography>
-          <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => setViewFile(false)}
-            findings={session.findings.filter((x) => session.status[x.id] !== 'rejected')} edits={session.edits}
+          <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => { setViewFile(false); setPlain(false); }}
+            findings={plain ? [] : session.findings.filter((x) => session.status[x.id] !== 'rejected')} edits={plain ? {} : session.edits}
             onDownload={(levels) => exportMarkedPdf(session, levels)} />
           {/* one big number, then three small facts side by side */}
           <Typography data-testid="summary" aria-label={total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
@@ -159,9 +164,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
 
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'center', mt: 2 }}>
         <Button startIcon={<AddIcon />} onClick={onNew}>{c.app.newFile}</Button>
-        <Button startIcon={<PreviewIcon />} onClick={() => setPreview(true)} data-testid="open-marked">{c.app.exportMarked}</Button>
       </Stack>
-      <MarkedPreview session={session} open={preview} onClose={() => setPreview(false)} />
 
       {/* the one next step */}
       <Box className="no-print" sx={{
@@ -173,9 +176,18 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
         borderTop: 1, borderColor: 'divider', boxShadow: '0 -10px 30px -18px rgba(49,27,66,.45)',
       }}>
         <Container maxWidth="sm" disableGutters>
-          <Button fullWidth variant="contained" color="secondary" size="large" endIcon={<Next />} onClick={onReport} data-testid="to-report">
-            {c.app.createReport} ({inReport})
-          </Button>
+          {/* the two things to take away: the report, and the article with its errors marked */}
+          <Stack direction="row" spacing={1}>
+            <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<ReportIcon />} onClick={onReport} data-testid="to-report"
+              sx={{ fontSize: 14.5, lineHeight: 1.25 }}>
+              {c.app.exportReport} ({inReport})
+            </Button>
+            <Button fullWidth variant="contained" size="large" startIcon={<DownloadIcon />} data-testid="export-article"
+              sx={{ fontSize: 14.5, lineHeight: 1.25 }} disabled={exporting}
+              onClick={async () => { setExporting(true); try { await exportMarkedPdf(session); } finally { setExporting(false); } }}>
+              {c.app.exportArticleMarked}
+            </Button>
+          </Stack>
         </Container>
       </Box>
     </Container>

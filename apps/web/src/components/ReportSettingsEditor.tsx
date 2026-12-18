@@ -3,6 +3,8 @@ import { Alert, Box, Button, Chip, FormControlLabel, MenuItem, Radio, RadioGroup
 import UploadIcon from '@mui/icons-material/UploadRounded';
 import type { Letterhead } from '../api';
 import { useI18n } from '../i18n';
+import FitA4 from './FitA4';
+import { LetterheadBlock } from './AcademicReport';
 import { logoSrc, shrinkImage, useReportPrefs } from '../reportPrefs';
 import { useErrorText } from '../views/Auth';
 
@@ -67,6 +69,14 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
           <Typography sx={{ fontWeight: 700 }}>{c.app.letterhead}</Typography>
           <Chip size="small" label={isDefault ? c.app.defaultLetterhead : c.app.customLetterhead} color={isDefault ? 'default' : 'secondary'} />
         </Stack>
+        {/* the letterhead as it appears at the top of the report, changing with every field */}
+        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1, mb: 2, bgcolor: '#fff' }} data-testid="letterhead-preview">
+          <FitA4>
+            <Box sx={{ p: 3 }}>
+              <LetterheadBlock lh={{ ...lh, logoSrc: logoSrc(lh) }} lang={language} reference="GP-0000-0000" date={new Date().toLocaleDateString('en-GB')} unit={lh.unit} />
+            </Box>
+          </FitA4>
+        </Box>
         <Stack direction="row" spacing={2} sx={{ alignItems: 'center', mb: 2 }}>
           <Box component="img" src={logoSrc(lh) || undefined} alt="" sx={{ width: 72, height: 72, objectFit: 'contain', bgcolor: '#fff', borderRadius: 2, border: 1, borderColor: 'divider', p: 0.5 }} />
           <Button variant="outlined" size="small" startIcon={<UploadIcon />} onClick={() => file.current?.click()}>{c.app.changeLogo}</Button>

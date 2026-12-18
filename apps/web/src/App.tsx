@@ -63,6 +63,8 @@ export interface Session {
   /** findings LanguageTool found and the model confirmed (added) */
   confirmedByRules?: number;
   timing?: { check: number; platform: string; serverStartedAt?: number; server?: number };
+  /** every time the report was exported (PDF or Word): its versions */
+  exports?: { at: string; kind: 'pdf' | 'word' }[];
 }
 
 type Stage = 'home' | 'checking' | 'review' | 'report';
@@ -223,6 +225,8 @@ export default function App() {
   }, [session, user]);
   // History → open a saved check
   const openRef = route.path === '/open' ? route.query.get('ref') : null;
+  const openView = route.path === '/open' ? route.query.get('view') : null;
+  const [firstView, setFirstView] = useState<'file' | 'plain' | null>(null);
   useEffect(() => {
     if (!openRef) return;
     (async () => {
@@ -244,11 +248,14 @@ export default function App() {
           setFileName(rest.fileName); startedAt.current = Date.now();
           planServer(0, 1); setProgress({ stage: 'done', done: 1, total: 1 } as RunProgress); setStage('checking'); go('/'); return;
         }
-        setStage('review');
+        // from the library: straight to the file, the file with its corrections, or the report
+        if (openView === 'report') setStage('report');
+        else { setFirstView(openView === 'file' ? 'plain' : openView === 'marked' ? 'file' : null); setStage('review'); }
         go('/');
-      } catch { go('/history'); }
+      } catch (e) { console.error('open', e); go('/history?openFailed=1'); }
     })();
-  }, [openRef]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openRef, openView]);
 
   // the library: on start, when the connection comes back, and every two minutes
   useEffect(() => {
@@ -382,10 +389,12 @@ export default function App() {
       {stage === 'home' && <Home onStart={start} />}
       {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} server={session?.server} serverStartedAt={session?.timing?.serverStartedAt} />}
       {stage === 'review' && session && (
-        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} />
+        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer}
+          firstView={firstView} onFirstViewShown={() => setFirstView(null)} />
       )}
       {stage === 'report' && session && (
-        <Report session={session} onBack={() => setStage('review')} />
+        <Report session={session} onBack={() => setStage('review')}
+          onExported={(kind) => setSession((s) => (s ? { ...s, exports: [...(s.exports ?? []), { at: new Date().toISOString(), kind }] } : s))} />
       )}
       </>}
       </Box>

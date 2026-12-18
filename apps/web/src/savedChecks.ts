@@ -17,6 +17,8 @@ export interface SavedSummary {
   words?: number; byLevel?: Record<string, number>; bySeverity?: Record<string, number>; check?: number; server?: number;
   /** the server is still reviewing it (the results come when it finishes, on any device) */
   reviewing?: boolean;
+  /** the report versions exported (PDF, Word) */
+  exports?: { at: string; kind: 'pdf' | 'word' }[];
   /** the library (server): the savedAt last uploaded; equal to savedAt = in the library */
   synced?: string;
   /** false = only in the library (saved on another device, or removed from this one to free space) */
@@ -53,7 +55,7 @@ export const saveIndex = (xs: SavedSummary[]) => { save(INDEX, xs.slice(0, LIST)
 /** What changes the saved check (server progress ticks do not): used to skip needless saves. */
 export function checkSignature(s: Session): string {
   return [s.reference, s.findings.length, Object.values(s.status).join(''), JSON.stringify(s.edits), JSON.stringify(s.selection),
-    JSON.stringify(s.excluded ?? {}), s.server?.status ?? ''].join('|');
+    JSON.stringify(s.excluded ?? {}), s.server?.status ?? '', s.exports?.length ?? 0].join('|');
 }
 
 export async function saveCheck(s: Session, owner: string): Promise<void> {
@@ -68,7 +70,7 @@ export async function saveCheck(s: Session, owner: string): Promise<void> {
   const sum: SavedSummary = { reference: s.reference, fileName: s.fileName, savedAt, owner, pages: doc.pages,
     errors: kept.filter((f) => f.severity !== 'neutral').length, words: doc.words, byLevel, bySeverity,
     check: s.timing?.check, server: s.timing?.server, synced: before?.synced, here: true,
-    reviewing: s.server?.status === 'queued' || s.server?.status === 'running' };
+    reviewing: s.server?.status === 'queued' || s.server?.status === 'running', exports: s.exports };
   const list = [sum, ...index().filter((x) => x.reference !== s.reference)];
   // this device keeps the PDFs of the newest checks only; older ones stay in the library (once uploaded)
   let local = 0;

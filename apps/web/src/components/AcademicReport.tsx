@@ -53,11 +53,32 @@ function Section({ n, title }: { n: number; title: string }) {
   );
 }
 
+/** The letterhead at the top of the academic report (also shown, live, while it is being edited). */
+export function LetterheadBlock({ lh, lang, reference, date, unit }:
+  { lh: Letterhead & { logoSrc: string }; lang: ReportLang; reference: string; date: string; unit?: string }) {
+  const T = ACADEMIC[lang];
+  return (
+    <Box dir={lang === 'ar' ? 'rtl' : 'ltr'} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr 165px', alignItems: 'center', gap: 2, pb: 1.5,
+      borderBottom: `1.5px solid ${V}`, bgcolor: '#fff', color: '#000', fontFamily: 'Tajawal, Arial, Tahoma, sans-serif', ...exact }}>
+      {lh.logoSrc ? <Box component="img" src={lh.logoSrc} alt="" sx={{ width: 86, height: 86, objectFit: 'contain' }} /> : <Box />}
+      <Box sx={{ textAlign: 'center' }}>
+        {lh.name && <Box sx={{ fontSize: 20, fontWeight: 700, color: V }}>{lh.name}</Box>}
+        {lh.name2 && <Box dir="auto" sx={{ fontSize: 17, fontWeight: 700, color: V, fontFamily: 'Tajawal, Arial, sans-serif' }}>{lh.name2}</Box>}
+        {unit && <Box sx={{ fontSize: 12, color: '#555' }}>{T.unit}: {unit}</Box>}
+      </Box>
+      <Box sx={{ fontSize: 11, color: '#555', lineHeight: 1.5, whiteSpace: 'nowrap' }}>
+        {T.reportNo}:<br /><b style={{ color: '#000' }} dir="ltr">{reference}</b><br />{T.date}:<br /><b style={{ color: '#000' }}>{date}</b>
+      </Box>
+    </Box>
+  );
+}
+
 export default function AcademicReport({ d }: { d: AcademicData }) {
   const total = d.counts.critical + d.counts.major + d.counts.minor + d.counts.neutral;
   const lh = d.letterhead;
   const T = ACADEMIC[d.lang];
   const rtl = d.lang === 'ar';
+  const hasInfo = Object.values(d.info).some((v) => v.trim());
   const footer = `@media print { @page { size: A4; margin: 14mm 16mm 16mm; @bottom-center { content: "${T.footer}  |  ${T.page} " counter(page) " ${T.of} " counter(pages); font: 8pt Tajawal, Arial, Tahoma, sans-serif; color: #999; } } }`;
   return (
     <>
@@ -69,18 +90,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
         p: { xs: 2, sm: 5 }, borderRadius: 3, border: '1px solid #e5e0ea', boxShadow: '0 24px 60px -30px rgba(49,27,66,.4)',
         '& table': { width: '100%', borderCollapse: 'collapse', fontSize: 12 },
       }}>
-      {/* letterhead */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: '90px 1fr 165px', alignItems: 'center', gap: 2, pb: 1.5, borderBottom: `1.5px solid ${V}`, ...exact }}>
-        {lh.logoSrc ? <Box component="img" src={lh.logoSrc} alt="" sx={{ width: 86, height: 86, objectFit: 'contain' }} /> : <Box />}
-        <Box sx={{ textAlign: 'center' }}>
-          {lh.name && <Box sx={{ fontSize: 20, fontWeight: 700, color: V }}>{lh.name}</Box>}
-          {lh.name2 && <Box dir="auto" sx={{ fontSize: 17, fontWeight: 700, color: V, fontFamily: 'Tajawal, Arial, sans-serif' }}>{lh.name2}</Box>}
-          <Box sx={{ fontSize: 12, color: '#555' }}>{T.unit}: {lh.unit || d.info.department || '........................'}</Box>
-        </Box>
-        <Box sx={{ fontSize: 11, color: '#555', lineHeight: 1.5, whiteSpace: 'nowrap' }}>
-          {T.reportNo}:<br /><b style={{ color: '#000' }} dir="ltr">{d.reference}</b><br />{T.date}:<br /><b style={{ color: '#000' }}>{fmtDate(d.date)}</b>
-        </Box>
-      </Box>
+      <LetterheadBlock lh={lh} lang={d.lang} reference={d.reference} date={fmtDate(d.date)} unit={lh.unit || d.info.department} />
 
       <Box sx={{ textAlign: 'center', mt: 2 }}>
         <Box sx={{ fontSize: 18, fontWeight: 700, color: V }}>{T.title}</Box>
@@ -88,18 +98,18 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
         <Box sx={{ fontStyle: 'italic', color: '#666', fontSize: 11 }}>{T.standards}</Box>
       </Box>
 
-      <Section n={1} title={T.sec.info} />
-      <table>
+      {hasInfo && <Section n={1} title={T.sec.info} />}
+      {hasInfo && <table>
         <tbody>
           {([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
-            [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).map(([k, v]) => (
+            [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).filter(([, v]) => v.trim()).map(([k, v]) => (
             <tr key={k}>
               <td style={{ ...cell, width: '30%', fontWeight: 700, background: SOFT, ...exact }}>{k}</td>
-              <td style={cell} dir="auto">{v || <span style={{ color: '#999' }}>........................................</span>}</td>
+              <td style={cell} dir="auto">{v}</td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table>}
 
       <Section n={2} title={T.sec.summary} />
       <table data-testid="summary-table">

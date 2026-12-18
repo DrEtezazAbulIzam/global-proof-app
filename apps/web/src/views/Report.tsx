@@ -1,9 +1,11 @@
+import CloseIcon from '@mui/icons-material/CloseRounded';
+import CheckCircleIcon from '@mui/icons-material/CheckCircleRounded';
 import { categoryOf } from '@global-proof/core';
 import { printPage } from '../saveFile';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Avatar, Box, Button, Card, CardContent, Collapse, Container, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography, alpha,
+  Divider, FormControlLabel, IconButton, MenuItem, Stack, Switch, TextField, ButtonBase, Typography, alpha,
   useMediaQuery, useTheme,
 } from '@mui/material';
 import PrintIcon from '@mui/icons-material/TaskAltRounded';
@@ -41,7 +43,7 @@ export const VERIFY_BASE = 'https://global-proof.elcdt.com/verify/';
 const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 
 /** Preview of the report; "Approve and export" registers it (QR) and opens print / save as PDF. */
-export default function Report({ session, onBack }: { session: Session; onBack: () => void }) {
+export default function Report({ session, onBack, onExported }: { session: Session; onBack: () => void; onExported?: (kind: 'pdf' | 'word') => void }) {
   const { c, dir, lang, msg } = useI18n();
   const phoneNav = useBottomNav();
   const theme = useTheme();
@@ -141,6 +143,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
         queueReport(payload); queued = true;
       }
       setReg({ state: 'done', queued });
+      onExported?.(kind);
       const base = `${session.reference} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
       if (kind === 'pdf') { setTimeout(() => { printPage(`Global-Proof ${session.reference}`).catch(() => {}); }, 400); return; } // let the QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
@@ -173,17 +176,38 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
       <Stack sx={{ alignItems: 'flex-start' }} direction={{ xs: 'column', lg: 'row' }} spacing={{ xs: 3, lg: 4 }}>
         <Card className="no-print tq-accent" sx={{ width: { xs: '100%', lg: 380 }, flexShrink: 0, position: { lg: 'sticky' }, top: { lg: 88 } }}>
           <CardContent>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2.5 }}>
-              <IconButton onClick={onBack} aria-label={c.app.backToResults} sx={{ border: 1, borderColor: 'divider' }}><Back /></IconButton>
-              <Typography variant="h6">{c.app.reportPreview}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
+              <Typography variant="h6" sx={{ flex: 1 }}>{c.app.reportPreview}</Typography>
+              <Button variant="outlined" color="inherit" startIcon={<CloseIcon />} onClick={onBack} data-testid="close-report" sx={{ borderRadius: 99 }}>
+                {c.app.closeReport}
+              </Button>
             </Stack>
+            {/* export first, without scrolling */}
+            <Box sx={{ mb: 2.5 }}>{approveButton}</Box>
 
             {/* which report: the academic template (default) or the Global-Proof report */}
-            <ToggleButtonGroup exclusive fullWidth size="small" value={template} sx={{ mb: 2.5 }}
-              onChange={(_, v) => { if (v) { setTemplate(v); savePrefs({ template: v }).catch(() => {}); } }}>
-              <ToggleButton value="academic" data-testid="template-academic" sx={{ fontWeight: 700 }}>{c.app.templateAcademic}</ToggleButton>
-              <ToggleButton value="standard" data-testid="template-standard" sx={{ fontWeight: 700 }}>{c.app.templateStandard}</ToggleButton>
-            </ToggleButtonGroup>
+            {/* the two report layouts, each shown as it will look (top of the first page) */}
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.25, mb: 2.5 }} className="no-print">
+              {(['academic', 'standard'] as const).map((t) => (
+                <ButtonBase key={t} data-testid={`template-${t}`} aria-pressed={template === t}
+                  onClick={() => { setTemplate(t); savePrefs({ template: t }).catch(() => {}); }}
+                  sx={{ display: 'block', textAlign: 'start', borderRadius: 3, overflow: 'hidden', bgcolor: '#F4F0F8',
+                    border: 2, borderColor: template === t ? 'primary.main' : 'divider' }}>
+                  <Box sx={{ height: 150, overflow: 'hidden', pointerEvents: 'none', bgcolor: '#fff', borderBottom: 1, borderColor: 'divider' }} aria-hidden>
+                    <FitA4>
+                      {t === 'academic'
+                        ? <AcademicReport d={academic} />
+                        : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'} signature={signature} date={date} qr="" verifyUrl={VERIFY_BASE + session.reference} />}
+                    </FitA4>
+                  </Box>
+                  <Typography sx={{ fontWeight: 800, fontSize: 14, px: 1.25, py: 0.9, display: 'flex', alignItems: 'center', gap: 0.75,
+                    color: template === t ? 'primary.main' : 'text.primary' }}>
+                    {template === t && <CheckCircleIcon sx={{ fontSize: 18 }} />}
+                    {t === 'academic' ? c.app.templateAcademic : c.app.templateStandard}
+                  </Typography>
+                </ButtonBase>
+              ))}
+            </Box>
 
             {template === 'academic' && (
               <Box sx={{ mb: 2.5 }}>
@@ -298,8 +322,7 @@ export default function Report({ session, onBack }: { session: Session; onBack: 
             {reg.state === 'done' && <Alert severity={reg.queued ? 'info' : 'success'} sx={{ mt: 2 }} data-testid="reg-status">{reg.queued ? c.app.reportQueued : c.acct.registered}</Alert>}
             {reg.state === 'error' && <Alert severity="error" sx={{ mt: 2 }}>{reg.text}</Alert>}
             <Stack spacing={1.2} sx={{ mt: 2.5 }}>
-              {wide && approveButton}
-              <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportMarked}</Button>
+              <Button variant="outlined" startIcon={<DownloadIcon />} onClick={() => exportMarkedPdf(session)}>{c.app.exportArticleMarked}</Button>
             </Stack>
           </CardContent>
         </Card>

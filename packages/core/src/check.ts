@@ -218,6 +218,10 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   const after = text.slice(f.end, f.end + 30);
   const sug = f.suggestions[0];
   const prevWord = /([A-Za-z]+)\W*$/.exec(before)?.[1] ?? '';
+  // "most of the sample was", "the majority of the group is": the verb agrees with the singular collective noun,
+  // not with the plural after the verb ("was females")
+  if (/^(was|is|has)$/i.test(f.problem) && /^(were|are|have)$/i.test(sug ?? '')
+    && /\b(most|much|all|some|part|half|majority|rest|remainder|none)\s+of\s+(the|this|that|our|their|its)\s+(sample|group|cohort|population|study|team|staff|class|panel|series|population|total)\s*$/i.test(before)) return true;
   // spelling: a suggestion far from the word means the dictionary lacks a real word (bushfires → backfires,
   // icefloe → inflow); a possessive of another word is never the fix (dinos → din's, floresiensis → florescence's)
   if (f.mqm === 'linguistic/spelling' && f.source === 'harper' && sug) {
