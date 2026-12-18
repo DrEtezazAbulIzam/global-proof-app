@@ -49,6 +49,10 @@ export interface DocText {
   words: number;
   /** positions where a hyphen at the end of a line was removed to join a word ("anatomically-|accurate") */
   joins?: number[];
+  /** superscript runs (citation numbers, footnote marks) [start, end): kept in the text, hidden from the checks */
+  sups?: [number, number][];
+  /** short pieces set apart on the page (figure labels, table cells, captions of a few words) [start, end) */
+  labels?: [number, number][];
 }
 
 /** Where a finding sits, resolved for display and for the report. */

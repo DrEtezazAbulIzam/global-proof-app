@@ -196,7 +196,9 @@ export function capitalisationRule(text: string): Raw[] {
     if (headings.some(([a, b]) => s >= a && s < b)) continue;
     // skip sentence starts and words after quotes or line starts
     const before = text.slice(Math.max(0, s - 3), s);
-    if (/[.!?:"“•▪●◦\-–]\s*$/.test(before) || s === 0) continue;
+    if (/[.!?:"“•▪●◦\-–—]\s*$/.test(before) || s === 0) continue;
+    // a sentence that ends with a citation number: "men.3 Inguinal hernias", "repair.16 Laparoscopic"
+    if (/[.!?][\d,–-]{0,8}\s+$/.test(text.slice(Math.max(0, s - 12), s))) continue;
     // Title Case runs (titles of papers, names of systems, keywords) are not inconsistencies
     // (a capitalised word before it counts only if it is not itself the start of a sentence: "The Hospital board")
     const back = text.slice(Math.max(0, s - 40), s);

@@ -55,7 +55,8 @@ export function skipZones(text: string): [number, number][] {
     const app = /\n\n[ \t]*(?:appendix|appendices|supplementary)\b/i.exec(tail);
     z.push([from, app ? from + last[0].length + app.index : text.length]);
   }
-  add(/\b(?:https?:\/\/|www\.)[^\s)\]]+/gi);
+  // a link broken across two printed lines keeps going after the break when it ended on / or - ("…/for-patients/ preparing-for-your-surgery/")
+  add(/\b(?:https?:\/\/|www\.)[^\s)\]]+(?:(?<=[\/\-.])\s[a-z0-9][^\s)\]]*)*/gi);
   add(/\b(?:doi|DOI|Doi)\s*:?\s*(?:https?:\/\/\S+|10\.\d{4,9}\/\S+)?/g);
   add(/\b10\.\d{4,9}\/[^\s)\]]+/g);
   add(/\b(?:[EeOoPp]-?\s?|Online\s+|Print\s+)?ISSN(?:\s*No\.?)?\s*[:\-]?\s*\d{4}\s*-\s*\d{3}[\dXx]/g);
@@ -529,6 +530,8 @@ export function masked(doc: DocText): { zones: [number, number][]; text: string 
     while (b < doc.text.length && /\w/.test(doc.text[b])) b++;
     return [a, b] as [number, number];
   });
+  // superscript citation numbers: "in men.1 A femoral hernia", "laparoscopic13" are read as "men. A", "laparoscopic"
+  zones.push(...(doc.sups ?? []).map(([a, b]) => [a, b] as [number, number]));
   const chars = doc.text.split('');
   for (const [a, b] of zones) for (let k = a; k < b; k++) if (!/\s/.test(chars[k])) chars[k] = ' ';
   return { zones, text: chars.join('') };
@@ -556,6 +559,17 @@ function vocabulary(text: string): Map<string, number> {
   return freq;
 }
 
+const SHORT_WORDS = new Set(['a', 'an', 'as', 'at', 'be', 'by', 'do', 'go', 'he', 'if', 'in', 'is', 'it', 'me', 'my', 'no', 'of',
+  'on', 'or', 'so', 'to', 'up', 'us', 'we', 'i', 'am', 'ok']);
+/** A word broken by letter spacing in a display heading: a lone letter or two glued to it ("D iagnostic", "Recover y"). */
+function spacedHeading(text: string, start: number, end: number): boolean {
+  const before = /(?:^|\s)([A-Za-z]{1,2}) $/.exec(text.slice(Math.max(0, start - 4), start));
+  const after = /^ ([A-Za-z]{1,2})(?:\s|$)/.exec(text.slice(end, end + 4));
+  const frag = (m: RegExpExecArray | null) => !!m && !SHORT_WORDS.has(m[1].toLowerCase())
+    && (m.index > 0 || start - 4 <= 0 || /\s/.test(text[start - 4] ?? ' ') || m[0].length === 4);
+  return frag(before) || (!!after && !SHORT_WORDS.has(after[1].toLowerCase()));
+}
+
 /** The last filters every finding passes, from any engine (device or server). */
 function finalFilter(doc: DocText, text: string, zones: [number, number][], all: Raw[], opt: CheckOptions, lexicon?: (w: string) => boolean): Raw[] {
   all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end)
@@ -565,6 +579,12 @@ function finalFilter(doc: DocText, text: string, zones: [number, number][], all:
     // a word joined across a line break that the checker wants to split again where the hyphen was
     // ("anatomically-|accurate" read as "anatomicallyaccurate"): the hyphen was part of the word
     && !(doc.joins?.some((j) => j > f.start && j < f.end) && /typo|boundary|spelling/.test(f.code))
+    // a heading set in spaced-out letters ("D iagnostic", "Exp ec tations", "Recover y"): a broken word, not a misspelling
+    && !(f.mqm === 'linguistic/spelling' && spacedHeading(doc.text, f.start, f.end))
+    // a capital after a run-in label ("Possible risks include—Return of the hernia", "operation—Your hernia")
+    && !(/case|capitali[sz]ation/.test(f.code) && /^[A-Z]/.test(f.problem) && /[—:]\s*$/.test(doc.text.slice(Math.max(0, f.start - 2), f.start)))
+    // figure labels, table cells and other short pieces set apart on the page: only their spelling is checked
+    && !(f.mqm !== 'linguistic/spelling' && doc.labels?.some(([a, b]) => f.start < b && a < f.end))
     // acronyms are not "corrected" in case (CDS → CDs)
     && !(/capitali[sz]ation|casing/.test(f.code) && /^[A-Z]{2,}$/.test(f.problem))
     // en dash suggested inside citation brackets [17-19]

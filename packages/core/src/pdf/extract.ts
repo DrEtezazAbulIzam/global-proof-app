@@ -36,46 +36,30 @@ interface Line {
   page: number;
   y0: number; y1: number; x0: number; x1: number;
   size: number;
-  chars: { ch: string; box: [number, number, number, number] }[];
+  chars: { ch: string; box: [number, number, number, number]; sup?: boolean }[];
   text: string;
   inBand: boolean;
   /** left edge of the column the line belongs to (for paragraph indents) */
   left: number;
+  /** the layout block (column part, side box) the line was read from */
+  block?: number;
+  /** part of a short piece set apart (figure label, table cell) */
+  label?: boolean;
 }
 
 const BAND = 0.09;
 const norm = (s: string) => s.replace(/\d+/g, '#').trim();
 
-interface Placed { it: TextItem; size: number; x: number; base: number }
+interface Placed { it: TextItem; size: number; x: number; base: number; sup?: boolean }
 
 /**
- * The gutter of a two-column page: an x position near the middle that (almost) no text crosses,
- * with plenty of text on both sides. null for single-column pages.
+ * Visual lines of one page in reading order: the page is split into blocks by recursive XY-cut (the
+ * classic layout analysis of pdfminer / pdfplumber): a column gap that runs the full height of a block
+ * splits it into a left and a right part (read one after the other); otherwise a wide enough horizontal
+ * gap splits it into a top and a bottom part. Columns, side boxes and panels are so never mixed line by line.
  */
-function findGutter(its: Placed[], width: number): number | null {
-  const words = its.filter((g) => g.it.str.trim());
-  if (words.length < 20) return null;
-  let best: { x: number; cross: number } | null = null;
-  for (let x = width * 0.38; x <= width * 0.62; x += 2) {
-    let cross = 0;
-    for (const g of words) if (g.x < x - 1 && g.x + g.it.width > x + 1) cross++;
-    if (!best || cross < best.cross) best = { x, cross };
-  }
-  if (!best) return null;
-  const left = words.filter((g) => g.x + g.it.width <= best!.x + 1).length;
-  const right = words.filter((g) => g.x >= best!.x - 1).length;
-  // a real gutter: few lines cross it (title, abstract…) and both columns hold a good share of the text
-  // (a first page may have a wide title and abstract above the two columns)
-  if (best.cross > words.length * 0.5 || left < words.length * 0.15 || right < words.length * 0.15) return null;
-  // and both columns are made of many separate lines (not a few labels or a table)
-  const rows = (side: Placed[]) => new Set(side.map((g) => Math.round(g.base))).size;
-  const L = words.filter((g) => g.x + g.it.width <= best!.x + 1), R = words.filter((g) => g.x >= best!.x - 1);
-  return rows(L) >= 8 && rows(R) >= 8 ? best.x : null;
-}
-
-/** Visual lines of one page in reading order (columns read one after the other). */
 function pageLines(items: TextItem[], page: number, height: number,
-                   styles: Record<string, { fontFamily?: string }> = {}, measure?: MeasureFn, width = 612): Line[] {
+                   styles: Record<string, { fontFamily?: string }> = {}, measure?: MeasureFn, _width = 612): Line[] {
   const its: Placed[] = items
     .filter((it) => typeof it.str === 'string' && it.str.length > 0)
     .map((it) => {
@@ -84,28 +68,65 @@ function pageLines(items: TextItem[], page: number, height: number,
       const base = height - it.transform[5]; // baseline, top-left origin
       return { it, size, x, base };
     });
-  const gutter = findGutter(its, width);
-  if (gutter === null) return groupLines(its, page, height, styles, measure);
-
-  // full-width rows (crossing the gutter) split the page into bands; each band is read left column, then right
-  const crosses = (g: Placed) => g.it.str.trim() && g.x < gutter - 1 && g.x + g.it.width > gutter + 1;
-  const spanRows = new Set(its.filter(crosses).map((g) => Math.round(g.base)));
-  const isSpan = (g: Placed) => [...spanRows].some((b) => Math.abs(b - g.base) < Math.max(2, g.size * 0.3));
-  const span = its.filter(isSpan);
-  const rest = its.filter((g) => !isSpan(g));
-  const spanLines = groupLines(span, page, height, styles, measure);
-  const leftLines = groupLines(rest.filter((g) => g.x + g.it.width / 2 < gutter), page, height, styles, measure);
-  const rightLines = groupLines(rest.filter((g) => g.x + g.it.width / 2 >= gutter), page, height, styles, measure);
+  const ink = its.filter((g) => g.it.str.trim());
+  if (!ink.length) return [];
+  const body = median(ink.map((g) => g.size)) || 10;
   const out: Line[] = [];
-  const cuts = [...spanLines].sort((a, b) => a.y0 - b.y0);
-  let top = -Infinity;
-  for (const cut of [...cuts, null]) {
-    const bottom = cut ? cut.y0 : Infinity;
-    const inBand = (l: Line) => l.y0 >= top && l.y0 < bottom;
-    out.push(...leftLines.filter(inBand), ...rightLines.filter(inBand));
-    if (cut) out.push(cut);
-    top = cut ? cut.y0 + 0.01 : top;
-  }
+  let block = 0;
+  const leaf = (region: Placed[]) => {
+    const lines = groupLines(region, page, height, styles, measure);
+    // a short piece on its own (a figure label, a table cell): at most four words and no sentence end
+    const all = lines.map((l) => l.text).join(' ');
+    const label = all.split(/\s+/).filter(Boolean).length <= 4 && !/[.!?]$/.test(all.trim());
+    for (const l of lines) { l.block = block; l.label = label; }
+    block++;
+    out.push(...lines);
+  };
+  const cut = (region: Placed[], depth: number) => {
+    const words = region.filter((g) => g.it.str.trim());
+    if (words.length < 2 || depth > 40) { leaf(region); return; }
+    // vertical: an empty strip from top to bottom of the block, wider than a word space, with real text on both
+    // sides (not a bullet or a number column)
+    const xs = words.map((g) => [g.x, g.x + Math.max(g.it.width, 0.5)] as [number, number]).sort((a, b) => a[0] - b[0]);
+    let best: { at: number; gap: number } | null = null;
+    // a single row (a heading, a spaced-out title) is never split: there is nothing to reorder
+    const oneRow = Math.max(...words.map((g) => g.base)) - Math.min(...words.map((g) => g.base)) < body * 0.6;
+    let reach = oneRow ? Infinity : xs[0][1];
+    for (let k = 1; k < xs.length; k++) {
+      const gap = xs[k][0] - reach;
+      if (gap > Math.max(body * 0.45, 4)) {
+        const at = reach + gap / 2;
+        const L = words.filter((g) => g.x + g.it.width / 2 < at), R = words.filter((g) => g.x + g.it.width / 2 >= at);
+        const wide = (side: Placed[]) => side.length > 0 &&
+          Math.max(...side.map((g) => g.x + g.it.width)) - Math.min(...side.map((g) => g.x)) > body * 4;
+        const text = (side: Placed[]) => side.reduce((n, g) => n + g.it.str.trim().length, 0) >= 12;
+        if (wide(L) && wide(R) && text(L) && text(R) && (!best || gap > best.gap)) best = { at, gap };
+      }
+      reach = Math.max(reach, xs[k][1]);
+    }
+    if (best) {
+      const at = best.at;
+      cut(region.filter((g) => g.x + g.it.width / 2 < at), depth + 1);
+      cut(region.filter((g) => g.x + g.it.width / 2 >= at), depth + 1);
+      return;
+    }
+    // horizontal: a gap clearly wider than the space between two lines of a paragraph
+    const ys = words.map((g) => [g.base - g.size * 0.8, g.base + g.size * 0.2] as [number, number]).sort((a, b) => a[0] - b[0]);
+    const cuts: number[] = [];
+    let bottom = ys[0][1];
+    for (let k = 1; k < ys.length; k++) {
+      if (ys[k][0] - bottom > body * 0.7) cuts.push((ys[k][0] + bottom) / 2);
+      bottom = Math.max(bottom, ys[k][1]);
+    }
+    if (!cuts.length) { leaf(region); return; }
+    let top = -Infinity;
+    for (const c of [...cuts, Infinity]) {
+      const band = region.filter((g) => g.base - g.size * 0.3 >= top && g.base - g.size * 0.3 < c);
+      if (band.length) cut(band, depth + 1);
+      top = c;
+    }
+  };
+  cut(its, 0);
   return out;
 }
 
@@ -119,6 +140,16 @@ function groupLines(input: Placed[], page: number, height: number,
     const last = groups[groups.length - 1];
     if (last && Math.abs(last[0].base - g.base) < Math.max(2, g.size * 0.3)) last.push(g);
     else groups.push([g]);
+  }
+
+  // a superscript (a citation number, a footnote mark) sits a little above its line in a smaller font:
+  // it belongs to that line, not to a line of its own
+  const sizeOf = (grp: Placed[]) => Math.max(...grp.map((g) => g.size));
+  for (let k = 0; k < groups.length; k++) {
+    const grp = groups[k];
+    const near = [groups[k + 1], groups[k - 1]].find((o) => o && sizeOf(grp) < sizeOf(o) * 0.8 &&
+      Math.abs(o[0].base - grp[0].base) < sizeOf(o) * 0.7);
+    if (near) { for (const g of grp) g.sup = true; near.push(...grp); groups.splice(k, 1); k--; }
   }
 
   const lines: Line[] = [];
@@ -153,7 +184,7 @@ function groupLines(input: Placed[], page: number, height: number,
       let x0 = g.x;
       for (let k = 0; k < s.length; k++) {
         const step = widths ? widths[k] : g.it.width / s.length;
-        chars.push({ ch: s[k], box: [x0, g.base - g.size * 0.8, x0 + step, g.base + g.size * 0.2] });
+        chars.push({ ch: s[k], box: [x0, g.base - g.size * 0.8, x0 + step, g.base + g.size * 0.2], sup: g.sup });
         x0 += step;
       }
       prevEnd = g.x + g.it.width;
@@ -163,7 +194,7 @@ function groupLines(input: Placed[], page: number, height: number,
     for (const c of chars) {
       const ch = /\s/.test(c.ch) ? ' ' : c.ch;
       if (ch === ' ' && (!clean.length || clean[clean.length - 1].ch === ' ')) continue;
-      clean.push({ ch, box: c.box });
+      clean.push({ ch, box: c.box, sup: c.sup });
     }
     while (clean.length && clean[clean.length - 1].ch === ' ') clean.pop();
     if (!clean.length) continue;
@@ -223,6 +254,9 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
   const boxes: (CharBox | null)[] = [];
   const lineOf: number[] = [];
   const joins: number[] = [];
+  // superscripts (citation numbers, footnote marks): kept in the text, hidden from the checks
+  const sups: [number, number][] = [];
+  const labels: [number, number][] = [];
   const push = (ch: string, box: CharBox | null, page: number, line: number) => {
     text.push(ch); boxes.push(box); lineOf.push(page, line);
   };
@@ -241,6 +275,9 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
         const prevEnds = /[.!?:"'”)]$/.test(prev.text);
         let sep = ' ';
         if (fontChange || gap > leading * 1.35 || (indented && prevEnds)) sep = '\n\n';
+        // another block of the page (a side box, a panel, the next column): a new paragraph,
+        // unless the sentence runs on from the end of one column into the next
+        if (samePage && l.block !== prev.block && (prevEnds || !/^[a-z(]/.test(l.text))) sep = '\n\n';
         // paragraph continuing from the previous page
         if (!samePage && li === 0 && !prevEnds && /^[a-z]/.test(l.text)) sep = ' ';
         // word hyphenated across lines
@@ -251,8 +288,17 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
         }
         for (const ch of sep) push(ch, null, l.page, lineNo);
       }
+      const labelStart = text.length;
       for (const c of l.chars) {
+        if (c.sup && c.ch.trim()) {
+          const last = sups[sups.length - 1];
+          if (last && last[1] === text.length) last[1]++; else sups.push([text.length, text.length + 1]);
+        }
         push(c.ch, { page: l.page, line: lineNo, x0: c.box[0], y0: c.box[1], x1: c.box[2], y1: c.box[3] }, l.page, lineNo);
+      }
+      if (l.label) {
+        const last = labels[labels.length - 1];
+        if (last && last[1] >= labelStart - 2) last[1] = text.length; else labels.push([labelStart, text.length]);
       }
       prev = l;
     }
@@ -266,5 +312,7 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
     pageSizes,
     words: joined.split(/\s+/).filter(Boolean).length,
     joins,
+    sups,
+    labels,
   };
 }
