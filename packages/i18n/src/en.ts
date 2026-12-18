@@ -225,6 +225,7 @@ export const en = {
     devAndroid: 'Android',
     devIos: 'iPhone',
     devWeb: 'Browser',
+    levelsCumulative: 'Each level includes the ones before it: Heavy = Light + Medium + Heavy.',
     levelsForFile: 'What to check in this file?',
     worksOffline: "Works offline; reviewed on the server when online",
     needsInternet: 'Needs internet',

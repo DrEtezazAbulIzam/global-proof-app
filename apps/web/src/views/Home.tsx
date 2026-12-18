@@ -55,7 +55,11 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
     onStart(picked.file, { dialect: dialect as Dialect, levels: [1, 2], depth, domains: medical ? ['medical'] : [] });
   };
   // "style and structure" is one choice: it asks for both server analyses
-  const toggleLevel = (l: Level) => { const d = l as 1 | 2 | 3; setDepth(d); save('depth', d); };
+  // the levels add up: a deeper level includes the ones before it; tapping the deepest chosen one again steps back
+  const toggleLevel = (l: Level) => {
+    const d = (l === depth && l > 1 ? l - 1 : l) as 1 | 2 | 3;
+    setDepth(d); save('depth', d);
+  };
 
   return (
     <Box className="tq-page">
@@ -132,10 +136,11 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
             )}
 
             {/* the levels for this file, chosen right here before each check */}
-            <Typography sx={{ fontWeight: 800, mt: 2.5, mb: 1 }}>{c.app.levelsForFile}</Typography>
+            <Typography sx={{ fontWeight: 800, mt: 2.5 }}>{c.app.levelsForFile}</Typography>
+            <Typography sx={{ fontSize: 12.5, color: 'text.secondary', mb: 1 }}>{c.app.levelsCumulative}</Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr', gap: 1 }} data-testid="home-levels">
               {([1, 2, 3] as Level[]).map((l) => {
-                const on = depth === l;
+                const on = l <= depth;
                 const col = LEVEL_COL[l];
                 const needsNet = l > 1;
                 return (

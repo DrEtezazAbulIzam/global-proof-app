@@ -227,6 +227,7 @@ export const tr: Catalogue = {
     devAndroid: 'Android',
     devIos: 'iPhone',
     devWeb: 'Tarayıcı',
+    levelsCumulative: 'Her seviye öncekileri de kapsar: Ağır = Hafif + Orta + Ağır.',
     levelsForFile: 'Bu dosyada neler denetlensin?',
     worksOffline: "Çevrimdışı çalışır; çevrimiçiyken sunucuda incelenir",
     needsInternet: 'İnternet gerekir',

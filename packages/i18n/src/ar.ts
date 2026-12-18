@@ -227,6 +227,7 @@ export const ar: Catalogue = {
     devAndroid: 'أندرويد',
     devIos: 'آيفون',
     devWeb: 'المتصفح',
+    levelsCumulative: 'كل مستوى يشمل المستويات التي قبله: «ثقيل» = خفيف + متوسط + ثقيل.',
     levelsForFile: 'ماذا يُدقَّق في هذا الملف؟',
     worksOffline: "يعمل دون إنترنت، ويُراجَع على الخادم عند الاتصال",
     needsInternet: 'يحتاج إلى الإنترنت',
