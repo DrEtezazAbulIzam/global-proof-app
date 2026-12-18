@@ -581,6 +581,8 @@ function finalFilter(doc: DocText, text: string, zones: [number, number][], all:
     && !(doc.joins?.some((j) => j > f.start && j < f.end) && /typo|boundary|spelling/.test(f.code))
     // a heading set in spaced-out letters ("D iagnostic", "Exp ec tations", "Recover y"): a broken word, not a misspelling
     && !(f.mqm === 'linguistic/spelling' && spacedHeading(doc.text, f.start, f.end))
+    // two labels of a chart or list glued together when read ("surgeryBariatric"): a layout artefact, not a misspelling
+    && !(f.mqm === 'linguistic/spelling' && /^[a-z]{3,}[A-Z][a-z]{2,}$/.test(f.problem))
     // a capital after a run-in label ("Possible risks include—Return of the hernia", "operation—Your hernia")
     && !(/case|capitali[sz]ation/.test(f.code) && /^[A-Z]/.test(f.problem) && /[—:]\s*$/.test(doc.text.slice(Math.max(0, f.start - 2), f.start)))
     // figure labels, table cells and other short pieces set apart on the page: only their spelling is checked
