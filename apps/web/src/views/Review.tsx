@@ -1,4 +1,5 @@
 import LevelIcon from '../components/LevelIcon';
+import { exportMarkedPdf } from '../exportPdf';
 import FileViewer from '../components/FileViewer';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -62,7 +63,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const levels = checkedLevels(session);
   const stats = useMemo(() => computeStats(session), [session]);
   // errors and suggestions apart: a suggestion (optional comma, another preposition) is not counted as an error
-  const total = levels.reduce((n, l) => n + pool(session, l).length, 0);
+  // errors are levels 1-2; style and structure (level 3) are suggestions, counted apart
+  const total = levels.filter((l) => l <= 2).reduce((n, l) => n + pool(session, l).length, 0);
   const suggestions = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity === 'neutral').length, 0);
   const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
   const { scoring } = useScoring();
@@ -84,7 +86,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           <Button size="small" startIcon={<VisibilityIcon />} onClick={() => setViewFile(true)} sx={{ mb: 0.5, fontWeight: 800 }}>{c.app.openTheFile}</Button>
           <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6 }}>{session.fileName}</Typography>
           <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => setViewFile(false)}
-            findings={session.findings.filter((x) => session.status[x.id] !== 'rejected')} />
+            findings={session.findings.filter((x) => session.status[x.id] !== 'rejected')} edits={session.edits}
+            onDownload={(levels) => exportMarkedPdf(session, levels)} />
           {/* one big number, then three small facts side by side */}
           <Typography data-testid="summary" aria-label={total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
             sx={{ fontSize: total ? 56 : 24, fontWeight: 800, lineHeight: 1.1 }}>
@@ -207,7 +210,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
-            : n ? <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
+            : n ? <>{level >= 3 ? c.app.suggestionsCount : c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
 </> : c.app.noErrorsLevel}
         </Typography>
         {/* how many of this kind go into the report: right here, no extra window */}

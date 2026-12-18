@@ -85,7 +85,7 @@ export function missingApostrophe(text: string): Raw[] {
 }
 
 const raw = (s: number, problem: string, fixed: string, code: string, mqm: Raw['mqm'], level: 1 | 2, severity: Raw['severity']): Raw => ({
-  start: s, end: s + problem.length, problem, suggestions: [fixed], code, params: { problem, suggestion: fixed },
+  start: s, end: s + problem.length, problem, suggestions: [fixed], code, params: { problem, suggestion: fixed, rule: '1' },
   source: 'rule', mqm, level, severity,
 });
 const caseAs = (src: string, w: string) => (src[0] === src[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w);
@@ -198,7 +198,7 @@ export function singularSubjectAgreement(text: string): Raw[] {
 }
 
 const rawRule = (start: number, end: number, problem: string, suggestion: string, code: string, mqm: Raw["mqm"], extra: Record<string, string> = {}): Raw => ({
-  start, end, problem, suggestions: [suggestion], code, params: { problem, suggestion, ...extra },
+  start, end, problem, suggestions: [suggestion], code, params: { problem, suggestion, rule: '1', ...extra },
   source: 'rule', mqm, level: 1, severity: 'minor',
 });
 

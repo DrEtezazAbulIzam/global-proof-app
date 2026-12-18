@@ -36,8 +36,17 @@ export function paragraphs(doc: DocText): { id: number; text: string; start: num
 }
 
 /** The device's findings, each with its sentence, for the model's second opinion (sent with the advanced analysis). */
+/**
+ * Only the findings that can be doubted go to the model: a misspelled word with its dictionary fix, a doubled word
+ * and the slips the rules know (splitted → split) are certain, and the model must not drop them ("antomy" was).
+ */
+function certain(f: Finding): boolean {
+  if (f.code === 'harper.spelling') return !/^[A-Z]/.test(f.problem) && !/\d/.test(f.problem);
+  // made by our own rules (doubled words, known slips, verb forms after a modal…)
+  return f.params?.rule === '1';
+}
 function candidates(findings: Finding[]) {
-  return findings.filter((f) => f.level <= 2 && f.location?.sentence).slice(0, 600)
+  return findings.filter((f) => f.level <= 2 && f.location?.sentence && !certain(f)).slice(0, 600)
     .map((f) => ({ id: f.id, sentence: f.location!.sentence.slice(0, 1200), problem: f.problem.slice(0, 200), suggestion: (f.suggestions[0] ?? '').slice(0, 200) }));
 }
 

@@ -42,6 +42,9 @@ export function sentenceBounds(text: string, at: number): [number, number] {
 export function skipZones(text: string): [number, number][] {
   const z: [number, number][] = [];
   const add = (re: RegExp) => { for (const m of text.matchAll(re)) z.push([m.index ?? 0, (m.index ?? 0) + m[0].length]); };
+  // the publisher's lines: "Received: 5 January 2020 / Accepted: … / Published online: 19 February 2020", "© Springer …", DOI
+  add(/[^\n]*\b(?:Received|Accepted|Revised|Published online|Available online|First published)\b\s*:?[^\n]*\b(?:19|20)\d{2}\b[^\n]*/g);
+  add(/(?:^|\n)[ \t]*(?:©|\(c\)|Copyright\b|DOI\b|doi:|https?:\/\/doi)[^\n]*/gi);
   // the reference list: from its heading to the end (or to an appendix)
   const ref = /(?:^|\n)[ \t]*(?:[IVXLC]+\.?|\d+\.?)?[ \t]*(?:references|bibliography|works cited|literature cited|reference list|cited literature)[ \t]*:?[ \t]*(?=\n|$)/gi;
   let m: RegExpExecArray | null; let last: RegExpExecArray | null = null;
@@ -232,6 +235,14 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   if (sug && /\s/.test(sug) && !/\s/.test(f.problem) && sug.replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()) return true;
   // a numbered list item may start in lower case: "1. above the pubic bone; 2. medial to …"
   if (f.code === 'harper.capitalization' && /(?:^|\s)\d{1,2}[.)]\s*$/.test(before)) return true;
+  // a heading or a short label line has no full stop: "Rule 7: Search for lipoma of the cord"
+  if (f.code === 'gector.appendPunct') {
+    const lineStart = before.lastIndexOf('\n') + 1;
+    const line = (before.slice(lineStart) + f.problem).trim();
+    if (/^\s*\n/.test(after) && (line.split(/\s+/).length <= 10 || /^(?:Rule|Step|Table|Fig\.?|Figure|Section|Chapter|Comment|Box)\s*\d*\s*[:.]/i.test(line))) return true;
+  }
+  // "equivalent to obliterated umbilical artery": after these words "to" is a preposition, the -ed word an adjective
+  if (/^to \w+ed$/i.test(f.problem) && /\b(?:equivalent|similar|identical|due|related|compared|according|prior|close|adjacent|attached|referred|exposed|subjected|parallel|lateral|medial|superior|inferior|proximal|distal|anterior|posterior|opposite|next|leading|applied|limited|restricted|confined|secondary|lead)\s*$/i.test(before)) return true;
   // the end of a bracket before a new sentence is a layout join (captions, labels), not a missing full stop
   if (f.code === 'gector.appendPunct' && /\)$/.test(f.problem)) return true;
   // the species part of a Latin name after its genus (Homo floresiensis, Pan troglodytes troglodytes)

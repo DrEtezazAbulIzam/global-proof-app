@@ -12,10 +12,13 @@ interface Props {
   findings: Finding[];
   selected: string | null;
   onSelect: (id: string) => void;
+  /** write each correction above its words (the file opened after a check) */
+  showFix?: boolean;
+  edits?: Record<string, string>;
 }
 
 /** One PDF page, rendered only when it scrolls into view, with error marks on top. */
-export default function PdfPage({ pdf, page, width, findings, selected, onSelect }: Props) {
+export default function PdfPage({ pdf, page, width, findings, selected, onSelect, showFix, edits }: Props) {
   const { c, f } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -83,7 +86,21 @@ export default function PdfPage({ pdf, page, width, findings, selected, onSelect
                 borderRadius: '3px',
                 transition: 'background-color .15s',
                 '&:hover': { bgcolor: alpha(col, 0.22) },
-              }} />
+              }}>
+              {showFix && fi.level <= 2 && (
+                <>
+                  {/* the wrong words struck through, the correction above them */}
+                  <Box component="span" style={{ position: 'absolute', left: 0, right: 0, top: '50%', borderTop: '1.5px solid #D81E26' }} />
+                  {k === 0 && (
+                    <Box component="span" dir="ltr" style={{ position: 'absolute', left: 0, bottom: '100%', fontSize: Math.max(9, (r.y1 - r.y0) * scale * 0.8) }}
+                      sx={{ bgcolor: 'rgba(255,255,255,.94)', color: '#0D7F40', fontWeight: 800, whiteSpace: 'nowrap', px: '2px', lineHeight: 1.15,
+                        borderRadius: '3px', boxShadow: '0 0 0 1px rgba(13,127,64,.35)', pointerEvents: 'none' }}>
+                      {(edits?.[fi.id] ?? fi.suggestions[0]) || '✕'}
+                    </Box>
+                  )}
+                </>
+              )}
+            </Box>
           );
         }))}
       </Box>

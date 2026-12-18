@@ -32,7 +32,8 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
   const [open, setOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [levels, setLevels] = useState<Level[]>(() => {
-    const l = load('levels', [1, 2, 3, 4] as Level[]);
+    // levels 1-2 unless level 3 was chosen (it takes long on the server): a new key, so the default applies once to everyone
+    const l = load('levelsChosen', [1, 2] as Level[]);
     return l.includes(3) || l.includes(4) ? [...new Set([...l, 3, 4])].sort() as Level[] : l;
   });
   const [dialect, setDialect] = useState<Dialect | 'auto'>(() => load('dialectChoice', 'auto' as Dialect | 'auto'));
@@ -61,7 +62,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
     const group: Level[] = l === 3 ? [3, 4] : [l];
     const n = ls.includes(l) ? ls.filter((x) => !group.includes(x)) : [...ls, ...group].sort() as Level[];
     if (!n.length) return ls;
-    save('levels', n);
+    save('levelsChosen', n);
     return n;
   });
 
