@@ -87,7 +87,7 @@ export default function PdfPage({ pdf, page, width, findings, selected, onSelect
                 transition: 'background-color .15s',
                 '&:hover': { bgcolor: alpha(col, 0.22) },
               }}>
-              {showFix && fi.level <= 2 && (
+              {showFix && fi.level === 1 && (
                 <>
                   {/* the wrong words struck through, the correction above them */}
                   <Box component="span" style={{ position: 'absolute', left: 0, right: 0, top: '50%', borderTop: '1.5px solid #D81E26' }} />

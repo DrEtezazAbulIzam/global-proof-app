@@ -38,7 +38,6 @@ export default function Standards() {
         {([1, 2, 3] as Level[]).map((l) => (
           <Card key={l} data-testid={`std-level-${l}`}>
             <CardContent>
-              <Typography sx={{ fontWeight: 800, fontSize: 13, color: 'primary.main' }}>{f(c.app.levelN, { n: l })}</Typography>
               <Typography variant="h6" sx={{ mb: 2 }}>{c.level[l].name}</Typography>
               <LevelExplain level={l} />
             </CardContent>

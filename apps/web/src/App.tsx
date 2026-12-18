@@ -6,7 +6,7 @@ import Home from './views/Home';
 import Checking, { etaText, wholePercent } from './views/Checking';
 import { learnServerStep, planServer } from './eta';
 import { etaBegin } from './eta';
-import { shownLevel } from './selection';
+import { depthOf, shownLevel } from './selection';
 import { detectDialect, properNames, touchesName } from '@global-proof/core';
 import Review from './views/Review';
 import Report from './views/Report';
@@ -92,7 +92,7 @@ function judged(s: Session, results: StyleResult[]): Session {
   const notErrors = new Set(results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
   const confirmed = new Set(results.filter((r) => r.type === 'verdict' && r.real === true).map((r) => r.id!));
   const fromRules = (s.server?.candidates ?? []).filter((x) => x.severity !== 'neutral' && confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
-  const findings = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules].sort((a, b) => a.start - b.start);
+  const findings = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules.map(shownLevel)].sort((a, b) => a.start - b.start);
   const status = { ...s.status };
   notErrors.forEach((id) => { delete status[id]; });
   fromRules.forEach((x) => { status[x.id] = 'pending'; });
@@ -239,7 +239,7 @@ export default function App() {
         setSession({ ...rest, findings: rest.findings.map(shownLevel), pdf, doc });
         if (rest.server?.status === 'queued' || rest.server?.status === 'running') {
           setFileName(rest.fileName); startedAt.current = Date.now();
-          planServer(0, false); setProgress({ stage: 'done', done: 1, total: 1 } as RunProgress); setStage('checking'); go('/'); return;
+          planServer(0, 1); setProgress({ stage: 'done', done: 1, total: 1 } as RunProgress); setStage('checking'); go('/'); return;
         }
         setStage('review');
         go('/');
@@ -309,7 +309,7 @@ export default function App() {
       etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
       if (me !== run.current) return;
       // the whole check is one: the server's part is counted in the time and the progress from the start
-      planServer(navigator.onLine && currentUser() ? doc.pages : 0, opts.levels.some((l) => l > 2));
+      planServer(navigator.onLine && currentUser() ? doc.pages : 0, depthOf(opts));
       // only errors are shown: findings the engines are unsure of ("neutral") are left out
       const findings = (await runCheck(doc, opts, setProgress)).map(shownLevel).filter((x) => x.severity !== 'neutral');
       if (me !== run.current) return;

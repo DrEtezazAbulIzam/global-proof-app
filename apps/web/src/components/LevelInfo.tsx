@@ -10,9 +10,11 @@ import { BRAND } from '../theme';
 /** The explanation of one level: what it means, what it covers, which standard, how errors are found. */
 export function LevelExplain({ level }: { level: Level }) {
   const { c } = useI18n();
-  const one = c.std.levels[String(level) as '1'];
-  // style and structure are one kind of checking: its list covers both
-  const s = level === 3 ? { ...one, covers: [...one.covers, ...c.std.levels['4'].covers] } : one;
+  // the three depths of the specification: light (the engines' levels 1-2), medium, heavy (style and structure)
+  const L = c.std.levels;
+  const s = level === 1 ? { ...L['1'], covers: [...L['1'].covers, ...L['2'].covers], basis: `${L['1'].basis} · ${L['2'].basis}` }
+    : level === 2 ? c.std.medium
+      : { ...L['3'], depth: c.std.heavyDepth, covers: [...L['3'].covers, ...L['4'].covers] };
   const row = (label: string, body: React.ReactNode) => (
     <Box sx={{ mb: 2 }}>
       <Typography variant="caption" sx={{ color: 'primary.main', fontWeight: 800, display: 'block', mb: 0.3 }}>{label}</Typography>
@@ -48,7 +50,7 @@ export default function LevelInfo({ level }: { level: Level }) {
         <InfoIcon fontSize="small" />
       </IconButton>
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" onClick={(e) => e.stopPropagation()}>
-        <DialogTitle sx={{ fontWeight: 800 }}>{f(c.app.levelN, { n: level })} · {c.level[level].name}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 800 }}>{c.level[level].name}</DialogTitle>
         <DialogContent><LevelExplain level={level} /></DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, justifyContent: 'space-between' }}>
           <Button onClick={() => { setOpen(false); go('/standards'); }}>{c.std.title}</Button>

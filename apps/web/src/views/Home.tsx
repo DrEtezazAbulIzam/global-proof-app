@@ -31,11 +31,8 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
   const [drag, setDrag] = useState(false);
   const [open, setOpen] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
-  const [levels, setLevels] = useState<Level[]>(() => {
-    // levels 1-2 unless level 3 was chosen (it takes long on the server): a new key, so the default applies once to everyone
-    const l = load('levelsChosen', [1, 2] as Level[]);
-    return l.includes(3) || l.includes(4) ? [...new Set([...l, 3, 4])].sort() as Level[] : l;
-  });
+  // the editing depth (Einsohn; Editors Canada): light by default; medium and heavy need the internet
+  const [depth, setDepth] = useState<1 | 2 | 3>(() => load('depth', 1 as 1 | 2 | 3));
   const [dialect, setDialect] = useState<Dialect | 'auto'>(() => load('dialectChoice', 'auto' as Dialect | 'auto'));
   const [medical, setMedical] = useState<boolean>(() => load('medical', true));
   useEffect(() => {
@@ -55,16 +52,10 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
   };
   const confirm = () => {
     if (!picked || picked.error) return;
-    onStart(picked.file, { dialect: dialect as Dialect, levels, domains: medical ? ['medical'] : [] });
+    onStart(picked.file, { dialect: dialect as Dialect, levels: [1, 2], depth, domains: medical ? ['medical'] : [] });
   };
   // "style and structure" is one choice: it asks for both server analyses
-  const toggleLevel = (l: Level) => setLevels((ls) => {
-    const group: Level[] = l === 3 ? [3, 4] : [l];
-    const n = ls.includes(l) ? ls.filter((x) => !group.includes(x)) : [...ls, ...group].sort() as Level[];
-    if (!n.length) return ls;
-    save('levelsChosen', n);
-    return n;
-  });
+  const toggleLevel = (l: Level) => { const d = l as 1 | 2 | 3; setDepth(d); save('depth', d); };
 
   return (
     <Box className="tq-page">
@@ -144,9 +135,9 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
             <Typography sx={{ fontWeight: 800, mt: 2.5, mb: 1 }}>{c.app.levelsForFile}</Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr', gap: 1 }} data-testid="home-levels">
               {([1, 2, 3] as Level[]).map((l) => {
-                const on = levels.includes(l);
+                const on = depth === l;
                 const col = LEVEL_COL[l];
-                const needsNet = l > 2;
+                const needsNet = l > 1;
                 return (
                   <Box key={l} component="button" type="button" onClick={() => toggleLevel(l)} data-testid={`home-level-${l}`} aria-pressed={on}
                     sx={{
@@ -159,8 +150,8 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                       {on ? <CheckIcon sx={{ fontSize: 17 }} /> : <LevelIcon level={l} size={16} />}
                     </Box>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: 18, color: col, lineHeight: 1.35 }}>{f(c.app.levelN, { n: l })}</Typography>
-                      <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.45 }}>{c.level[l].name}</Typography>
+                      {/* the depth's name is the title: light, medium, heavy */}
+                      <Typography sx={{ fontWeight: 800, fontSize: 18, color: col, lineHeight: 1.4 }}>{c.level[l].name}</Typography>
                       <Typography sx={{ fontSize: 12.5, color: 'text.secondary', lineHeight: 1.5 }}>{c.level[l].desc}</Typography>
                       <Typography sx={{ fontSize: 11.5, color: needsNet ? 'primary.main' : '#0E8A7E', fontWeight: 700, lineHeight: 1.5 }}>
                         {needsNet ? c.app.needsInternet : c.app.worksOffline}
@@ -170,7 +161,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                 );
               })}
             </Box>
-            {!online && levels.some((l) => l > 2) && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
+            {!online && depth > 1 && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
 
             <Stack direction="row" spacing={1} sx={{ mt: 2.5, alignItems: 'center', justifyContent: 'flex-end' }}>
               <Button size="small" startIcon={<TuneIcon />} onClick={() => setOpen(true)} data-testid="settings">{c.app.settings}</Button>
@@ -186,7 +177,7 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
           {/* what is checked is chosen on the home page, under the file */}
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.7 }}>{c.app.levelsNote}</Typography>
           <Button size="small" startIcon={<InfoIcon />} sx={{ mt: 1, px: 0 }} onClick={() => { setOpen(false); goTo('/standards'); }} data-testid="standards-link">{c.std.title}</Button>
-          {!online && levels.some((l) => l > 2) && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
+          {!online && depth > 1 && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
 
           <FormControl fullWidth size="small" sx={{ mt: 3 }}>
             <InputLabel id="dialect">{c.app.dialect}</InputLabel>

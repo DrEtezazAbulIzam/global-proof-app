@@ -20,8 +20,8 @@ export default function FileViewer({ pdf, fileName, open, onClose, findings = []
   // after a check: levels 1-2 corrected on the page; level 3 (style and structure) only when asked for
   const [withStyle, setWithStyle] = useState(false);
   const [busy, setBusy] = useState(false);
-  const hasStyle = findings.some((x) => x.level >= 3);
-  const shown = findings.filter((x) => x.level <= 2 || withStyle);
+  const hasStyle = findings.some((x) => x.level >= 2);
+  const shown = findings.filter((x) => x.level === 1 || withStyle);
   const { c } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(360);
@@ -56,7 +56,7 @@ export default function FileViewer({ pdf, fileName, open, onClose, findings = []
         )}
         {onDownload && findings.length > 0 && (
           <Button fullWidth size="large" variant="outlined" startIcon={busy ? <CircularProgress size={18} /> : <DownloadIcon />} disabled={busy} data-testid="download-corrected"
-            onClick={async () => { setBusy(true); try { await onDownload(withStyle ? [1, 2, 3] : [1, 2]); } finally { setBusy(false); } }}
+            onClick={async () => { setBusy(true); try { await onDownload(withStyle ? [1, 2, 3] : [1]); } finally { setBusy(false); } }}
             sx={{ borderRadius: 99, fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}>{c.app.downloadCorrected}</Button>
         )}
         <Button fullWidth size="large" variant="contained" onClick={onClose} startIcon={<CloseIcon />} data-testid="file-viewer-close-bottom"

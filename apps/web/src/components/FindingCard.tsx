@@ -125,7 +125,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
           <IconButton size="small" aria-label={c.app.more} onClick={(e) => setMore(e.currentTarget)}><MoreIcon /></IconButton>
           <Menu anchorEl={more} open={!!more} onClose={() => setMore(null)} onClick={(e) => e.stopPropagation()}>
             <MenuItem disabled sx={{ opacity: '1 !important', fontSize: 13 }}>
-              {f(c.app.levelN, { n: fi.level })} · {c.level[fi.level].name} · {c.severity[fi.severity].name}
+              {c.level[fi.level].name} · {c.severity[fi.severity].name}
             </MenuItem>
             {!dismissed && <MenuItem onClick={() => { setMore(null); onDismiss(true); }}><CloseIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.notError}</MenuItem>}
             <MenuItem onClick={() => { setMore(null); setEditing(true); }}><EditIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.edit}</MenuItem>

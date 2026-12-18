@@ -107,17 +107,18 @@ const STEP_KEY = 'globalproof:serverStepSeconds', PAGE_KEY = 'globalproof:server
 const num = (k: string, d: number) => { try { return Number(localStorage.getItem(k)) || d; } catch { return d; } };
 const setNum = (k: string, v: number) => { try { localStorage.setItem(k, String(Math.round(v * 10) / 10)); } catch { /* full */ } };
 const stepSeconds = () => num(STEP_KEY, 4);
-let plan = { pages: 0, style: false };
-const pageKey = () => `${PAGE_KEY}:${plan.style ? 'style' : 'review'}`;
+let plan = { pages: 0, depth: 1 };
+const DEFAULT_PAGE = [0, 3, 8, 40];
+const pageKey = () => `${PAGE_KEY}:d${plan.depth}`;
 /** after a server review: its measured speed, for the next estimate */
 export function learnServerStep(seconds: number, steps: number) {
   if (!steps || seconds <= 0) return;
   setNum(STEP_KEY, (stepSeconds() + seconds / steps) / 2);
-  if (plan.pages) setNum(pageKey(), (num(pageKey(), plan.style ? 15 : 3) + seconds / plan.pages) / 2);
+  if (plan.pages) setNum(pageKey(), (num(pageKey(), DEFAULT_PAGE[plan.depth]) + seconds / plan.pages) / 2);
 }
 /** the server's part that will follow the device's (pages = 0: none, e.g. offline) */
-export function planServer(pages: number, style: boolean) { plan = { pages, style }; whole = 0; }
-const serverGuess = () => plan.pages * num(pageKey(), plan.style ? 15 : 3);
+export function planServer(pages: number, depth: number) { plan = { pages, depth: Math.min(3, Math.max(1, depth)) }; whole = 0; }
+const serverGuess = () => plan.pages * num(pageKey(), DEFAULT_PAGE[plan.depth]);
 let whole = 0;
 export interface ServerProgress { status: string; progress: number; total: number; ahead?: number }
 /** seconds left for the whole check: what is left on the device, then the server's part */

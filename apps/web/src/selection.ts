@@ -66,13 +66,20 @@ export function chosenIds(session: Session, level: Level): Set<string> {
 
 /** Levels that were checked, for the report and the results list. */
 export function checkedLevels(session: Session): Level[] {
-  return ([1, 2, 3] as Level[]).filter((l) => session.options.levels.includes(l) || session.findings.some((f) => f.level === l));
+  const depth = depthOf(session.options);
+  return ([1, 2, 3] as Level[]).filter((l) => l <= depth || session.findings.some((f) => f.level === l));
 }
 
-/** Three kinds of checking are shown: structure notes (the former level 4) belong with style (3). */
-export function shownLevel<T extends { level: Level }>(f: T): T {
-  return f.level === 4 ? { ...f, level: 3 as Level } : f;
+/**
+ * The three depths shown (light, medium, heavy): every objective error (the engines' levels 1 and 2) is light,
+ * the model's notes on unclear sentences are medium, style rewrites and structure notes are heavy.
+ */
+export function shownLevel<T extends { level: Level; code?: string }>(f: T): T {
+  const tier = f.code?.startsWith('llm.clarity') ? 2 : f.level >= 3 ? 3 : 1;
+  return f.level === tier ? f : { ...f, level: tier as Level };
 }
+/** the depth chosen for a check (older checks: from their levels) */
+export const depthOf = (o: { depth?: 1 | 2 | 3; levels: Level[] }): 1 | 2 | 3 => o.depth ?? (o.levels.some((l) => l > 2) ? 3 : 1);
 
 export function reportSamples(session: Session): LevelSample[] {
   return checkedLevels(session).map((level) => ({ level, total: pool(session, level).length, shown: chosen(session, level) }));

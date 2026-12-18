@@ -18,22 +18,22 @@ const latin = (t: string) => t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"
  * The original PDF with the errors corrected on the page, as an editor would mark a proof: the wrong words struck
  * through in red, the correction written above them in green. `levels`: which levels to show (3 is optional).
  */
-export async function exportMarkedPdf(session: Session, levels: number[] = [1, 2]) {
+export async function exportMarkedPdf(session: Session, levels: number[] = [1]) {
   const pdf = await PDFDocument.load(session.bytes);
   const font = await pdf.embedFont(StandardFonts.HelveticaBold);
   const pages = pdf.getPages();
   const red = rgb(0.86, 0.12, 0.15), green = rgb(0.05, 0.5, 0.25);
-  const shown = (fi: Finding) => session.status[fi.id] !== 'rejected' && levels.includes(fi.level >= 3 ? 3 : fi.level);
+  const shown = (fi: Finding) => session.status[fi.id] !== 'rejected' && levels.includes(fi.level);
   for (const fi of session.findings.filter(shown)) {
     const rects = (fi.location?.rects ?? []).filter((r) => pages[r.page - 1]);
-    const fix = fi.level >= 3 ? '' : latin(session.edits?.[fi.id] ?? fi.suggestions[0] ?? '');
+    const fix = fi.level >= 2 ? '' : latin(session.edits?.[fi.id] ?? fi.suggestions[0] ?? '');
     rects.forEach((r, k) => {
       const page = pages[r.page - 1];
       const h = page.getHeight();
       const y = h - r.y1; // pdf-lib uses a bottom-left origin
       const lh = r.y1 - r.y0;
-      if (fi.level >= 3) {
-        // style and structure: a light highlight only
+      if (fi.level >= 2) {
+        // suggestions (medium, heavy): a light highlight only
         page.drawRectangle({ x: r.x0 - 1, y: y - 1, width: r.x1 - r.x0 + 2, height: lh + 2, color: hex(typeColor(categoryOf(fi))), opacity: 0.12 });
         return;
       }

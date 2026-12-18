@@ -59,7 +59,8 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
                                         opt?: CheckOptions): Promise<ServerState | undefined> {
   // grammar is already done on the device (and by the rules, judged by the model): the model is asked only for
   // style and structure, the slow part, so the whole check takes minutes, not an hour
-  const want = levels.filter((l) => l > 2);
+  const depth = opt?.depth ?? (levels.some((l) => l > 2) ? 3 : 1);
+  const want: Level[] = depth >= 3 ? [2, 3, 4] : depth === 2 ? [2] : [];
   // offline (or the server busy): marked unavailable, so the review starts by itself once the connection is back
   if (!currentUser()) return undefined;
   if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
@@ -103,6 +104,18 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
     const p = paras[r.paragraph];
     if (!p) return;
     const start = p.start + r.start, end = p.start + r.end;
+    // the medium edit: an ambiguous or awkward sentence, with an alternative (a suggestion, not an error)
+    if (r.kind === 'clarity') {
+      const f: Finding = {
+        id: `s2c-${i}`, start, end, problem: doc.text.slice(start, end) || r.problem,
+        suggestions: r.suggestion ? [r.suggestion] : [], code: 'llm.clarity',
+        params: { note: r.note ?? '', problem: r.problem, suggestion: r.suggestion ?? '' },
+        source: 'server', level: 2, mqm: 'style/unclear', severity: 'neutral',
+      };
+      f.location = locate(doc, start, end);
+      out.push(f);
+      return;
+    }
     if (r.level === 2) {
       if (existing.some((x) => x.level <= 2 && x.start < end && start < x.end)) return;
       const f: Finding = {
@@ -123,7 +136,8 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
       params: { note: r.note, problem: r.problem },
       source: 'server', level: r.level,
       mqm: r.level === 4 ? 'structure/organization' : r.kind === 'register' ? 'style/register' : 'style/awkward',
-      severity: r.level === 4 ? 'neutral' : 'minor',
+      // style and structure are suggestions: they do not count against the quality score
+      severity: 'neutral',
     };
     f.location = locate(doc, start, end);
     out.push(f);

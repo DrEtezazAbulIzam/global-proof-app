@@ -8,7 +8,7 @@ import type { Finding } from './types.js';
 export const CATEGORIES = [
   'spelling', 'agreement', 'tense', 'articles', 'prepositions', 'number', 'punctuation',
   'capitalization', 'pronouns', 'missing-repeated', 'spacing', 'consistency',
-  'word-choice', 'style', 'structure',
+  'word-choice', 'clarity', 'style', 'structure',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -67,6 +67,8 @@ export function categoryOf(f: Finding): Category {
     const k = f.code.slice('llm.grammar.'.length) as Category;
     if ((CATEGORIES as readonly string[]).includes(k)) return k;
   }
+  // the medium edit: an ambiguous or awkward sentence
+  if (f.code.startsWith('llm.clarity')) return 'clarity';
   if (f.level === 4 || f.mqm === 'structure/organization') return 'structure';
   if (f.level === 3 || f.mqm === 'style/awkward' || f.mqm === 'style/register') return 'style';
 

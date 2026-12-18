@@ -5,10 +5,10 @@ export const tr: Catalogue = {
   meta: { name: 'Türkçe', dir: 'ltr', q: ['“', '”'] },
 
   level: {
-    1: { name: 'Son okuma (Proofreading)', desc: 'Yazım ve dizgi hataları, noktalama ve boşluklar, büyük harfler' },
-    2: { name: 'Metin düzeltme (Copy editing)', desc: 'Dil bilgisi, zamanlar ve edatlar; metin boyunca tutarlı yazım ve terimler' },
-    3: { name: 'Üslup ve yapı düzenlemesi (Stylistic & structural editing)', desc: 'Açık ve akıcı ifade; metnin düzenine ilişkin notlar' },
-    4: { name: 'Üslup ve yapı düzenlemesi (Stylistic & structural editing)', desc: 'Açık ve akıcı ifade; metnin düzenine ilişkin notlar' },
+    1: { name: 'Hafif (Light)', desc: 'Açık hatalar: yazım, dil bilgisi, noktalama, tutarlılık ve boşluklar; yazarın üslubuna dokunmadan' },
+    2: { name: 'Orta (Medium)', desc: 'Yukarıdakiler ve belirsiz ya da akıcı olmayan cümleler için öneri; karar yazarındır' },
+    3: { name: 'Ağır (Heavy)', desc: 'Yukarıdakiler ve üslubu ve akışı iyileştirmek için cümle ve paragrafların yeniden yazımı (daha uzun sürer)' },
+    4: { name: 'Ağır (Heavy)', desc: 'Yukarıdakiler ve üslubu ve akışı iyileştirmek için cümle ve paragrafların yeniden yazımı (daha uzun sürer)' },
   },
   severity: {
     critical: { name: 'Kritik', desc: 'Anlamı değiştirir veya yanlış anlaşılmaya yol açar' },
@@ -31,6 +31,7 @@ export const tr: Catalogue = {
     'spacing': 'Boşluklar ve basit biçim',
     'consistency': 'Tutarlılık',
     'word-choice': 'Sözcük seçimi',
+    'clarity': 'Açıklık',
     'style': 'Üslup',
     'structure': 'Yapı',
   },
@@ -44,6 +45,7 @@ export const tr: Catalogue = {
     'linguistic/word-form': 'Sözcük biçimi',
     'style/inconsistent': 'Tutarsızlık',
     'style/awkward': 'Kusurlu üslup',
+    'style/unclear': 'Belirsiz cümle',
     'style/register': 'Dil düzeyi',
     'terminology/inconsistent': 'Tutarsız terminoloji',
     'locale/convention': 'Yerel kural',
@@ -195,9 +197,10 @@ export const tr: Catalogue = {
     verifyingQueue: 'Sırada önünde: {n}',
     verifyingSkip: 'Beklemeden sonuçları göster',
     stillChecking: 'Denetleniyor… sonuç bitince burada görünür',
-    viewerShowStyle: 'Üslup ve yapı notlarını göster (3. düzey)',
+    viewerShowStyle: 'Önerileri göster (orta ve ağır)',
     downloadCorrected: 'Düzeltmeleriyle dosyayı indir',
     suggestionsCount: 'Öneri sayısı',
+    noSuggestionsLevel: 'Öneri yok: cümleler açık',
     myFiles: 'Denetlenen dosyalar',
     myFilesHint: 'Denetlenen tüm dosyalar sonuçlarıyla bu cihazda ve kütüphanede; aynı hesapla girilen her cihazda görünür. Bir dosyayı açıp rapor seçimlerini değiştirebilir ve yeniden denetlemeden tekrar dışa aktarabilirsiniz.',
     noFiles: 'Henüz denetlenmiş dosya yok.',
@@ -511,6 +514,14 @@ export const tr: Catalogue = {
     catNote: { punctuation: 'eksik veya fazla nokta ya da virgül; soru işareti', capitalization: 'cümle başı, özel adlar', spacing: 'sözcükler arasında iki boşluk, virgülden önce boşluk', consistency: 'aynı sözcüğün aynı dosyada iki farklı yazımı' },
     sampleTitle: 'Raporda gösterilen hatalar',
     sample: 'Bir düzeyin hatalarının yalnızca bir kısmı gösterildiğinde, hatalar dosyanın tamamına eşit dağılmış bölümlerden, en ciddi olanlar önce gelecek şekilde seçilir; böylece örnek tüm belgeyi temsil eder. Rapor her zaman "Y içinden X gösterildi" ifadesini içerir.',
+    medium: {
+      depth: 'Orta (Medium): belirsiz veya akıcı olmayan cümleler bir öneriyle işaretlenir; karar yazarındır',
+      what: 'Yazarın üslubunu değiştirmeden daha açık cümleler: yalnızca yanlış anlaşılabilecek ya da iki kez okunması gereken yerler.',
+      covers: ['İki türlü okunabilen belirsiz cümleler', 'Okumayı yavaşlatan akıcı olmayan cümleler', 'Yazarın sözcüklerini koruyan bir öneri'],
+      basis: "Einsohn, The Copyeditor's Handbook; Editors Canada, Mesleki Editörlük Standartları (2024)",
+      how: 'Global-Proof sunucularında yapay zekâ analizi; öneriler hata sayılmaz ve kalite puanını etkilemez.',
+    },
+    heavyDepth: 'Ağır (Heavy): üslubu ve akışı iyileştirmek için cümle ve paragrafların yeniden yazımı, yapı notlarıyla',
     levels: {
       '1': {
         depth: 'Hafif (Light): yazarın üslubuna dokunmadan açık ve nesnel hataları düzeltir',

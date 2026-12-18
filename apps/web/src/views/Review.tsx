@@ -64,7 +64,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const stats = useMemo(() => computeStats(session), [session]);
   // errors and suggestions apart: a suggestion (optional comma, another preposition) is not counted as an error
   // errors are levels 1-2; style and structure (level 3) are suggestions, counted apart
-  const total = levels.filter((l) => l <= 2).reduce((n, l) => n + pool(session, l).length, 0);
+  const total = levels.filter((l) => l === 1).reduce((n, l) => n + pool(session, l).length, 0);
   const suggestions = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity === 'neutral').length, 0);
   const inReport = levels.reduce((n, l) => n + chosenIds(session, l).size, 0);
   const { scoring } = useScoring();
@@ -202,16 +202,15 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}><LevelIcon level={level} size={22} /></Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 19, color: col, lineHeight: 1.35 }}>{f(c.app.levelN, { n: level })}</Typography>
-            <Typography sx={{ fontWeight: 700, lineHeight: 1.5, fontSize: 14.5 }}>{c.level[level].name}</Typography>
+            <Typography sx={{ fontWeight: 800, fontSize: 19, color: col, lineHeight: 1.4 }}>{c.level[level].name}</Typography>
           </Box>
           <LevelInfo level={level} />
           {pending && <CircularProgress size={24} />}
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
-            : n ? <>{level >= 3 ? c.app.suggestionsCount : c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
-</> : c.app.noErrorsLevel}
+            : n ? <>{level >= 2 ? c.app.suggestionsCount : c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
+</> : level >= 2 ? c.app.noSuggestionsLevel : c.app.noErrorsLevel}
         </Typography>
         {/* how many of this kind go into the report: right here, no extra window */}
         {!pending && n > 0 && (

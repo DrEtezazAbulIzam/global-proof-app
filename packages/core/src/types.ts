@@ -21,6 +21,7 @@ export type MqmType =
   | 'linguistic/word-form'
   | 'style/inconsistent'
   | 'style/awkward'
+  | 'style/unclear'
   | 'style/register'
   | 'terminology/inconsistent'
   | 'locale/convention'
@@ -93,6 +94,11 @@ export interface CheckOptions {
   dialectAuto?: boolean;
   /** Which levels to run on the device (1 and 2). 3 and 4 are server-side. */
   levels: Level[];
+  /**
+   * The editing depth chosen (Einsohn; Editors Canada): 1 light (the objective errors, on the device),
+   * 2 medium (also ambiguous or awkward sentences, as suggestions), 3 heavy (also style and structure).
+   */
+  depth?: 1 | 2 | 3;
   /** Words to accept (personal dictionary). */
   dictionary?: string[];
   /** Built-in domain word lists to load, e.g. ['medical']. */

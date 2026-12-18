@@ -3,10 +3,10 @@ export const en = {
   meta: { name: 'English', dir: 'ltr' as 'ltr' | 'rtl', q: ['“', '”'] as [string, string] },
 
   level: {
-    1: { name: 'Proofreading', desc: 'Spelling and typing errors, punctuation and spacing, capital letters' },
-    2: { name: 'Copy editing', desc: 'Grammar, tenses and prepositions, and consistent spelling and terms across the text' },
-    3: { name: 'Stylistic & structural editing', desc: 'Clear, flowing wording, and notes on how the text is organised' },
-    4: { name: 'Stylistic & structural editing', desc: 'Clear, flowing wording, and notes on how the text is organised' },
+    1: { name: 'Light', desc: "The objective errors: spelling, grammar, punctuation, consistency and spacing, without touching the author's style" },
+    2: { name: 'Medium', desc: 'All of the above, plus ambiguous or awkward sentences with a suggested alternative; the author decides' },
+    3: { name: 'Heavy', desc: 'All of the above, plus rewriting sentences and paragraphs to improve style and flow (takes longer)' },
+    4: { name: 'Heavy', desc: 'All of the above, plus rewriting sentences and paragraphs to improve style and flow (takes longer)' },
   },
   severity: {
     critical: { name: 'Critical', desc: 'Changes the meaning or leads to a wrong understanding' },
@@ -29,6 +29,7 @@ export const en = {
     'spacing': 'Spacing and simple formatting',
     'consistency': 'Consistency',
     'word-choice': 'Word choice',
+    'clarity': 'Clarity',
     'style': 'Style',
     'structure': 'Structure',
   },
@@ -42,6 +43,7 @@ export const en = {
     'linguistic/word-form': 'Word form',
     'style/inconsistent': 'Inconsistency',
     'style/awkward': 'Awkward style',
+    'style/unclear': 'Unclear sentence',
     'style/register': 'Register',
     'terminology/inconsistent': 'Inconsistent terminology',
     'locale/convention': 'Locale convention',
@@ -193,9 +195,10 @@ export const en = {
     verifyingQueue: 'Ahead in the queue: {n}',
     verifyingSkip: 'Show the results without waiting',
     stillChecking: 'Checking… the result appears here when it is done',
-    viewerShowStyle: 'Show style and structure notes (level 3)',
+    viewerShowStyle: 'Show the suggestions (medium and heavy)',
     downloadCorrected: 'Download the file with the corrections',
     suggestionsCount: 'Suggestions',
+    noSuggestionsLevel: 'No suggestions: the sentences are clear',
     myFiles: 'Checked files',
     myFilesHint: 'Every checked file with its results, on this device and in the library, so it shows on any device signed in to the same account. Open a file to change the report choices and export again without checking again.',
     noFiles: 'No checked files yet.',
@@ -509,6 +512,14 @@ export const en = {
     catNote: { punctuation: 'a missing or extra full stop or comma; question marks', capitalization: 'start of a sentence, proper names', spacing: 'two spaces between words, a space before a comma', consistency: 'the same word written two ways in one file' },
     sampleTitle: 'Errors shown in the report',
     sample: 'When only part of a level\'s errors is shown, they are picked from evenly spaced parts of the whole file, the most serious first, so the sample represents the whole document. The report always states "shown X of Y".',
+    medium: {
+      depth: 'Medium: ambiguous or awkward sentences are flagged with a suggested alternative; the author decides',
+      what: "Clearer sentences without changing the author's style: only what could be misread or must be read twice.",
+      covers: ['Ambiguous sentences that can be read two ways', 'Awkward sentences that slow the reader', "A suggested alternative that keeps the author's words"],
+      basis: "Einsohn, The Copyeditor's Handbook; Editors Canada, Professional Editorial Standards (2024)",
+      how: 'AI analysis on Global-Proof servers; suggestions are not errors and do not affect the quality score.',
+    },
+    heavyDepth: 'Heavy: sentences and paragraphs rewritten to improve style and flow, with notes on structure',
     levels: {
       '1': {
         depth: "Light: corrects clear, objective errors without touching the author's style",

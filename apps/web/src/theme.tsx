@@ -23,7 +23,7 @@ const CAT_COLORS: Record<string, string> = {
   spelling: '#E5484D', agreement: '#0091FF', tense: '#3E63DD', articles: '#8E4EC6', prepositions: '#6E56CF',
   number: '#0090FF', punctuation: '#F76B15', capitalization: '#12A594', pronouns: '#E54666',
   'missing-repeated': '#AB4ABA', spacing: '#978365', consistency: '#D6409F', 'word-choice': '#0D74CE',
-  style: '#D6409F', structure: '#703E98',
+  clarity: '#0E8A7E', style: '#D6409F', structure: '#703E98',
 };
 export function typeColor(category: string): string { return CAT_COLORS[category] ?? '#0091FF'; }
 
