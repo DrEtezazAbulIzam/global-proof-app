@@ -5,7 +5,7 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { extractPdf, type CheckOptions, type DocText, type Finding } from '@global-proof/core';
-import { runCheckHere, setLocalModels, type RunProgress } from './checkEngine';
+import { modelCached, prefetchModel, runCheckHere, setLocalModels, type RunProgress } from './checkEngine';
 
 export { MODEL_ROOT, modelCached, prefetchModel, deleteModel, type RunProgress } from './checkEngine';
 
@@ -71,6 +71,9 @@ export async function runCheck(doc: DocText, opt: CheckOptions, onProgress: (p: 
       await files.saveModelToDevice((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })).catch(() => {});
       local = await files.localModelRoot();
     }
+  }
+  if (!files.nativeFiles() && opt.levels.includes(2) && navigator.onLine && !(await modelCached())) {
+    await prefetchModel((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })).catch(() => {});
   }
   const w = getWorker();
   if (!w) { if (local) setLocalModels(local); return runCheckHere(doc, opt, onProgress); }

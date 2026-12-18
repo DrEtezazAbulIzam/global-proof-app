@@ -3,6 +3,7 @@
  * Runs inside a Web Worker (checkWorker.ts) so the app stays responsive during a check;
  * the model is downloaded once and kept in the Cache Storage for offline use.
  */
+import { downloadAll } from './download';
 import * as ort from 'onnxruntime-web/wasm';
 import { LocalLinter, Dialect } from 'harper.js';
 import { binary } from 'harper.js/binary';
@@ -72,22 +73,8 @@ async function fetchCached(url: string, onProgress?: (got: number, total: number
   try { cache = await caches.open(CACHE); } catch { /* no Cache Storage (e.g. insecure context) */ }
   const hit = await cache?.match(url);
   if (hit) return new Uint8Array(await hit.arrayBuffer());
-  const res = await fetch(url);
-  if (!res.ok || !res.body) throw new Error(`${url}: HTTP ${res.status}`);
-  const total = Number(res.headers.get('content-length')) || 0;
-  const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let got = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    got += value.length;
-    onProgress?.(got, total);
-  }
-  const buf = new Uint8Array(got);
-  let o = 0;
-  for (const c of chunks) { buf.set(c, o); o += c.length; }
+  // resumes by itself if the app went to the background and the download stopped
+  const buf = await downloadAll(url, onProgress);
   try { await cache?.put(url, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream' } })); } catch { /* quota */ }
   return buf;
 }
@@ -107,6 +94,30 @@ export async function deleteModel(): Promise<void> {
   try { await caches.delete('transformers-cache'); } catch { /* none */ }
 }
 
+/**
+ * Background Fetch (Chrome): the browser downloads the model files itself and keeps going when the app is in the
+ * background or even closed; bg-fetch.js puts them in the model cache when done. false = not available here.
+ */
+async function backgroundFetchModel(base: string, onProgress?: (got: number, total: number) => void): Promise<boolean> {
+  try {
+    if (!('serviceWorker' in navigator)) return false;
+    const reg = await Promise.race([navigator.serviceWorker.ready, new Promise<null>((ok) => setTimeout(() => ok(null), 4000))]);
+    const bf = (reg as unknown as { backgroundFetch?: { get(id: string): Promise<BgFetch | undefined>; fetch(id: string, urls: string[], o: object): Promise<BgFetch> } } | null)?.backgroundFetch;
+    if (!bf) return false;
+    const id = `${CACHE}-${MODEL}`;
+    const f = (await bf.get(id)) ?? await bf.fetch(id, [`${base}model.int8.onnx`, `${base}labels.json`, `${base}verb-form-vocab.txt`].map((u) => new URL(u, location.href).href),
+      { title: 'Global-Proof', icons: [{ src: new URL('icon-192.png', document.baseURI).href, sizes: '192x192', type: 'image/png' }] });
+    const big = 128_700_000;
+    for (;;) {
+      onProgress?.(f.downloaded, Math.max(f.downloaded, f.downloadTotal || big));
+      if (await (await caches.open(CACHE)).match(new URL(`${base}model.int8.onnx`, location.href).href)) return true;
+      if (f.result === 'failure') return false;
+      await new Promise((ok) => setTimeout(ok, 1000));
+    }
+  } catch { return false; }
+}
+interface BgFetch { downloaded: number; downloadTotal: number; result: '' | 'success' | 'failure' }
+
 /** Download the offline model files ahead of time (right after sign-in), without starting the model. */
 let prefetchPromise: Promise<void> | undefined;
 export function prefetchModel(onProgress?: (got: number, total: number) => void): Promise<void> {
@@ -114,6 +125,8 @@ export function prefetchModel(onProgress?: (got: number, total: number) => void)
     const files = await import('./modelFiles');
     if (files.nativeFiles()) { await files.saveModelToDevice(onProgress); return; }
     const base = `${MODEL_ROOT}${MODEL}/`;
+    // the browser downloads it itself when it can (continues in the background); otherwise a download that resumes
+    if (typeof document !== 'undefined' && await backgroundFetchModel(base, onProgress)) { await AutoTokenizer.from_pretrained(MODEL); return; }
     await Promise.all([
       fetchCached(`${base}model.int8.onnx`, onProgress),
       fetchCached(`${base}labels.json`),

@@ -8,6 +8,7 @@
  */
 import { Capacitor } from '@capacitor/core';
 import { MODEL_ROOT } from './checkEngine';
+import { resumableDownload } from './download';
 
 export const MODEL = 'gector-roberta-base-5k';
 const DIR = `models/v1/${MODEL}`;
@@ -43,15 +44,13 @@ export function saveModelToDevice(onProgress?: (got: number, total: number) => v
     const big = 128_687_044;
     let before = 0;
     for (const name of FILES) {
-      const res = await fetch(`${MODEL_ROOT}${MODEL}/${name}`);
-      if (!res.ok || !res.body) {
-        if (OPTIONAL.has(name) && res.status === 404) continue;
-        throw new Error(`${name}: HTTP ${res.status}`);
+      const url = `${MODEL_ROOT}${MODEL}/${name}`;
+      if (OPTIONAL.has(name)) {
+        const head = await fetch(url, { method: 'HEAD' }).catch(() => null);
+        if (head?.status === 404) continue;
       }
       const path = `${DIR}/${name}`;
-      const total = name === 'model.int8.onnx' ? Number(res.headers.get('content-length')) || big : 0;
-      const reader = res.body.getReader();
-      let first = true, got = 0, pending: Uint8Array[] = [], size = 0;
+      let first = true, pending: Uint8Array[] = [], size = 0;
       const flush = async () => {
         if (!size) return;
         const buf = new Uint8Array(size); let o = 0;
@@ -61,13 +60,12 @@ export function saveModelToDevice(onProgress?: (got: number, total: number) => v
         if (first) { await Filesystem.writeFile({ path, data, directory: Directory.Data, recursive: true }); first = false; }
         else await Filesystem.appendFile({ path, data, directory: Directory.Data });
       };
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        pending.push(value); size += value.length; got += value.length;
+      // resumes by itself if the app went to the background and the download stopped
+      await resumableDownload(url, async (value, got, total) => {
+        pending.push(value); size += value.length;
         if (size >= 4 * 1024 * 1024) await flush();
-        if (total) onProgress?.(before + got, before + total);
-      }
+        if (name === 'model.int8.onnx') onProgress?.(before + got, before + (total || big));
+      });
       await flush();
       if (first) await Filesystem.writeFile({ path, data: '', directory: Directory.Data, recursive: true });
     }

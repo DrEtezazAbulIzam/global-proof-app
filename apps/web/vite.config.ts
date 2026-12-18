@@ -58,6 +58,8 @@ export default defineConfig({
         globIgnores: ['**/assets/ort-wasm-*', '**/ort/*jsep*'],
         maximumFileSizeToCacheInBytes: 40 * 1024 * 1024,
         navigateFallback: '/app/index.html',
+        // the offline model can be downloaded by the browser itself, in the background (bg-fetch.js)
+        importScripts: ['bg-fetch.js'],
       },
     }),
   ],

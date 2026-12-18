@@ -41,7 +41,12 @@ export default function ModelPrefetch({ active, aboveNav }: { active: boolean; a
       if (choice !== 'yes') return;
       setPct(0);
       try {
-        await eng.prefetchModel((got, total) => { if (!stop && total) setPct(Math.round((got / total) * 100)); });
+        // phones: a foreground notification keeps the download going when the app is in the background
+        const { keepAlive, releaseAlive } = await import('../notify');
+        await keepAlive('Global-Proof', c.app.offlineDownload);
+        try {
+          await eng.prefetchModel((got, total) => { if (!stop && total) setPct(Math.round((got / total) * 100)); });
+        } finally { await releaseAlive(); }
         if (stop) return;
         setPct(null); setDone(true); setTimeout(() => setDone(false), 4000);
         window.dispatchEvent(new Event('gp-offline-ready'));
