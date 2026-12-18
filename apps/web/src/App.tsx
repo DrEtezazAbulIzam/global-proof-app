@@ -23,6 +23,7 @@ import BackgroundCheck from './components/BackgroundCheck';
 import { notify, lightStatusBar, keepAlive, releaseAlive } from './notify';
 import { saveCheck, loadCheck, checkSignature, index as savedIndex } from './savedChecks';
 import { fetchCheck, syncLibrary } from './library';
+import { fetchZones, proseOnly, type Zones } from './zones';
 import ModelPrefetch from './components/ModelPrefetch';
 import BottomNav, { BOTTOM_NAV_HEIGHT, useBottomNav } from './components/BottomNav';
 import Standards from './views/Standards';
@@ -37,6 +38,8 @@ import { startServerLevels, toFindings, type ServerState } from './serverLevels'
 export type Status = 'pending' | 'accepted' | 'rejected';
 
 export interface Session {
+  /** the paper's structure from GROBID (online): only its prose is proofread */
+  zones?: Zones | null;
   fileName: string;
   bytes: Uint8Array;
   pdf: PdfDocument;
@@ -91,7 +94,7 @@ function newReference() {
 function judged(s: Session, results: StyleResult[]): Session {
   const notErrors = new Set(results.filter((r) => r.type === 'verdict' && r.real === false).map((r) => r.id!));
   const confirmed = new Set(results.filter((r) => r.type === 'verdict' && r.real === true).map((r) => r.id!));
-  const fromRules = (s.server?.candidates ?? []).filter((x) => x.severity !== 'neutral' && confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end));
+  const fromRules = proseOnly((s.server?.candidates ?? []).filter((x) => x.severity !== 'neutral' && confirmed.has(x.id) && !s.findings.some((y) => y.start < x.end && x.start < y.end)), s.zones);
   const findings = [...s.findings.filter((x) => !notErrors.has(x.id)), ...fromRules.map(shownLevel)].sort((a, b) => a.start - b.start);
   const status = { ...s.status };
   notErrors.forEach((id) => { delete status[id]; });
@@ -168,7 +171,7 @@ export default function App() {
             const kept = s.findings;
             // names are never corrected, by the server either
             const names = properNames(s.doc.text);
-            const extra = toFindings(s.doc, j.results, kept).map(shownLevel).filter((x) => !touchesName(x, names));
+            const extra = proseOnly(toFindings(s.doc, j.results, kept).map(shownLevel).filter((x) => !touchesName(x, names)), s.zones);
             const status = { ...s.status };
             extra.forEach((x) => { status[x.id] = 'pending'; });
             const timing = s.timing?.serverStartedAt ? { ...s.timing, server: Math.round((Date.now() - s.timing.serverStartedAt) / 1000) } : s.timing;
@@ -299,6 +302,9 @@ export default function App() {
     setProgress({ stage: 'extract', done: 0, total: 1 });
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      // online: the paper's structure is read on the server while the device checks
+      const zonesP = navigator.onLine && currentUser()
+        ? Promise.race([fetchZones(bytes).catch(() => null), new Promise<null>((ok) => setTimeout(() => ok(null), 60000))]) : Promise.resolve(null);
       const pdf = await openPdf(bytes);
       const doc = await readPdf(pdf);
       if (doc.words < 15 * doc.pages) throw new Error(c.app.scannedPdf);
@@ -311,7 +317,8 @@ export default function App() {
       // the whole check is one: the server's part is counted in the time and the progress from the start
       planServer(navigator.onLine && currentUser() ? doc.pages : 0, depthOf(opts));
       // only errors are shown: findings the engines are unsure of ("neutral") are left out
-      const findings = (await runCheck(doc, opts, setProgress)).map(shownLevel).filter((x) => x.severity !== 'neutral');
+      const [deviceFound, zones] = await Promise.all([runCheck(doc, opts, setProgress), zonesP]);
+      const findings = proseOnly(deviceFound.map(shownLevel).filter((x) => x.severity !== 'neutral'), zones);
       if (me !== run.current) return;
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
@@ -320,7 +327,7 @@ export default function App() {
       if (me !== run.current) return;
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });
-      const next: Session = { fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
+      const next: Session = { zones, fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } };
       setSession(next);
       // into the library at once (with the server's job): if the connection drops now, the server still finishes,
