@@ -79,6 +79,8 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
     const prose = (p: { text: string; start: number }) => {
       // figure and table captions are not prose
       if (/\(colou?r figure online\)|^\s*(fig\.?|figure|table)\s*\d/i.test(p.text)) return false;
+      // disclosures, funding, acknowledgements: names and formal statements, never edited
+      if (/^\s*(disclosures?|conflicts? of interest|funding|acknowledg(e)?ments?|author contributions|competing interests|ethics)\b/i.test(p.text)) return false;
       const part = blank.slice(p.start, p.start + p.text.length);
       return (part.match(/[A-Za-z]/g)?.length ?? 0) > 0.6 * (p.text.match(/[A-Za-z]/g)?.length ?? 0);
     };
