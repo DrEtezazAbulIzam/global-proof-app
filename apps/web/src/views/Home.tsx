@@ -71,7 +71,6 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
           <Typography variant="h3" component="h1" sx={{ fontSize: { xs: 26, sm: 34, md: 40 }, lineHeight: 1.6, mb: 1.5 }}>
             {c.app.homeTitle}
           </Typography>
-          <Typography sx={{ opacity: 0.88, fontSize: { xs: 15.5, md: 17 }, lineHeight: 1.9 }}>{c.app.homeHint}</Typography>
         </Container>
       </Box>
 
