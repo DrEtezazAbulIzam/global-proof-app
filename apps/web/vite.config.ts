@@ -34,7 +34,9 @@ export default defineConfig({
     VitePWA({
       disable: NATIVE,
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // a new name: the old sw.js is still kept by Cloudflare, this one is never cached (nginx)
+      filename: 'sw-2.js',
+      injectRegister: 'inline', // in the page itself: a separate registerSW.js could be kept by Cloudflare
       includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'icon-32.png'],
       manifest: {
         name: 'Global-Proof',
