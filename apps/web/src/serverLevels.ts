@@ -46,8 +46,13 @@ function certain(f: Finding): boolean {
   // made by our own rules (doubled words, known slips, verb forms after a modal…)
   return f.params?.rule === '1';
 }
+/** Which findings most need a second opinion: the model's guesses (GECToR) and LanguageTool's, before the rest. */
+const doubt = (f: Finding) => (f.code.startsWith('gector') ? 0 : f.source === 'server' || f.code.startsWith('lt.') ? 1 : f.code.startsWith('harper') ? 2 : 3);
+
 function candidates(findings: Finding[]) {
-  return findings.filter((f) => f.level <= 2 && f.location?.sentence && !certain(f)).slice(0, 600)
+  // a long file can have hundreds: verifying all of them took an hour, so only the most doubtful 40 are sent
+  return findings.filter((f) => f.level <= 2 && f.location?.sentence && !certain(f))
+    .sort((a, b) => doubt(a) - doubt(b) || a.start - b.start).slice(0, 40)
     .map((f) => ({ id: f.id, sentence: f.location!.sentence.slice(0, 1200), problem: f.problem.slice(0, 200), suggestion: (f.suggestions[0] ?? '').slice(0, 200) }));
 }
 
