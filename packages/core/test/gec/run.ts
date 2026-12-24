@@ -41,7 +41,7 @@ async function main() {
     const doc = textDoc(r.text);
     const f = await checkDocument(doc, engines, { dialect: detectDialect(r.text), dialectAuto: true, levels: [1, 2], domains: [] } as never);
     out.push(JSON.stringify({ id: r.id, hyp: apply(r.text, f), n: f.length,
-      f: f.map((x) => ({ s: x.start, e: x.end, p: x.problem, fix: x.suggestions?.[0], code: x.code, lvl: x.level })) }));
+      f: f.map((x) => ({ s: x.start, e: x.end, p: x.problem, fix: x.suggestions?.[0], code: x.code, lvl: x.level, prob: x.params?.p })) }));
     if ((i + 1) % 25 === 0) process.stderr.write(`${i + 1}/${rows.length} ${((performance.now() - t0) / 1000).toFixed(0)}s\n`);
   }
   writeFileSync(outp, out.join('\n') + '\n');

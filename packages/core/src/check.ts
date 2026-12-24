@@ -312,6 +312,18 @@ function patternRules(text: string, lexicon?: (w: string) => boolean): Raw[] {
     const s = (m.index ?? 0) + m[0].length - w.length;
     out.push(raw(s, w, b));
   }
+  // Historians has / the participants was: a plural person or thing noun as the subject of a singular verb.
+  // Only endings that are almost never surnames (-ians, -ists, -ents, -ants, -ors, -ees, -ives; not -ers: Rogers, Myers)
+  const PLURAL_FIX: Record<string, string> = { has: 'have', is: 'are', was: 'were', does: 'do' };
+  for (const m of text.matchAll(/(?:^|[.!?]\s+|\b(?:[Tt]he|[Tt]hese|[Tt]hose|[Mm]any|[Mm]ost|[Aa]ll|[Ss]ome|[Oo]ur|[Tt]heir|[Bb]oth|[Ss]everal|[Oo]ther|[Ss]uch)\s+)([A-Za-z]+(?:ians|ists|ents|ants|ors|ees|ives))\s+(has|is|was|does)\b/gm)) {
+    const noun = m[1], lower = noun.toLowerCase();
+    if (!known(lower) || !known(lower.slice(0, -1))) continue;
+    // a capitalised word that also stands capitalised inside a sentence is a name (Wants, Lyons)
+    if (/^[A-Z]/.test(noun) && new RegExp(`[a-z,;]\\s+${noun}\\b`).test(text)) continue;
+    const verb = m[2], s = (m.index ?? 0) + m[0].length - verb.length;
+    out.push({ start: s, end: s + verb.length, problem: verb, suggestions: [PLURAL_FIX[verb]], code: 'harper.agreement',
+      params: { problem: verb, suggestion: PLURAL_FIX[verb] }, source: 'rule', mqm: 'linguistic/agreement', level: 2, severity: 'major' });
+  }
   // systems that augments / models which performs
   for (const m of text.matchAll(/\b([a-z]{3,}[^s\W'])s\s+(that|which|who)\s+([a-z]{3,}[^s\W]s)\s+([a-z]+)/g)) {
     const noun = m[1] + 's', verb = m[3];
