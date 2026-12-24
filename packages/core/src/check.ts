@@ -288,7 +288,7 @@ const PREPOSITION = /^(in|on|at|of|for|to|with|by|from|into|onto|about|over|unde
  * noun with "that/which/who" and a singular verb ("systems that augments" → augment). The dictionary decides
  * the base form, so only real verbs are changed.
  */
-function patternRules(text: string, lexicon?: (w: string) => boolean): Raw[] {
+export function patternRules(text: string, lexicon?: (w: string) => boolean): Raw[] {
   if (!lexicon) return [];
   const out: Raw[] = [];
   const known = (w: string) => w.length >= 3 && lexicon(w);
@@ -318,6 +318,9 @@ function patternRules(text: string, lexicon?: (w: string) => boolean): Raw[] {
   for (const m of text.matchAll(/(?:^|[.!?]\s+|\b(?:[Tt]he|[Tt]hese|[Tt]hose|[Mm]any|[Mm]ost|[Aa]ll|[Ss]ome|[Oo]ur|[Tt]heir|[Bb]oth|[Ss]everal|[Oo]ther|[Ss]uch)\s+)([A-Za-z]+(?:ians|ists|ents|ants|ors|ees|ives))\s+(has|is|was|does)\b/gm)) {
     const noun = m[1], lower = noun.toLowerCase();
     if (!known(lower) || !known(lower.slice(0, -1))) continue;
+    // "the relationship with our parents is": the noun ends a prepositional phrase, the subject is earlier
+    if (/\b(?:of|with|for|to|in|on|from|by|about|among|between|than|like|without|under|over|after|before|during|against|toward|towards|including)\s+$/i
+      .test(text.slice(Math.max(0, (m.index ?? 0) - 25), (m.index ?? 0) + m[0].indexOf(noun)).replace(/\S+\s+$/, (w) => (/^(the|these|those|many|most|all|some|our|their|both|several|other|such)\s+$/i.test(w) ? '' : w)))) continue;
     // a capitalised word that also stands capitalised inside a sentence is a name (Wants, Lyons)
     if (/^[A-Z]/.test(noun) && new RegExp(`[a-z,;]\\s+${noun}\\b`).test(text)) continue;
     const verb = m[2], s = (m.index ?? 0) + m[0].length - verb.length;

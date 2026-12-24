@@ -147,3 +147,17 @@ describe('clear-cut grammar rules', () => {
     expect(fixes(spaceBeforePunct('A question : do they help ? Time: 10:30.'))).toEqual([' :->:', ' ?->?']);
   });
 });
+
+describe('plural subject with a singular verb', () => {
+  it('finds "Historians has" and "the participants was", not names or nouns inside a phrase', async () => {
+    const { patternRules } = await import('../src/check.js');
+    const { lexiconNode } = await import('./engines.js');
+    const lex = await lexiconNode();
+    const fix = (t: string) => patternRules(t, lex).filter((x) => x.code === 'harper.agreement').map((x) => `${x.problem}>${x.suggestions[0]}`);
+    expect(fix('Historians has long debated it.')).toEqual(['has>have']);
+    expect(fix('The participants was given a diary.')).toEqual(['was>were']);
+    expect(fix('Our relationship with our parents is close.')).toEqual([]);
+    expect(fix('The number of patients has increased.')).toEqual([]);
+    expect(fix('Myers has shown this. Statistics is hard.')).toEqual([]);
+  });
+});
