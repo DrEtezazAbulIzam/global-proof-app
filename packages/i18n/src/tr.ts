@@ -235,7 +235,7 @@ export const tr: Catalogue = {
     checkFiles: 'Dosyaları denetle ({n})',
     addFiles: 'Dosyaları değiştir',
     removeFile: 'Kaldır',
-    queueTitle: 'Denetim sırası',
+    queueTitle: 'Denetlenen dosyalar',
     qWaiting: 'Bekliyor',
     qChecking: 'Denetleniyor',
     qDone: 'Tamamlandı',

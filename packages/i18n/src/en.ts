@@ -233,7 +233,7 @@ export const en = {
     checkFiles: 'Check the files ({n})',
     addFiles: 'Change the files',
     removeFile: 'Remove',
-    queueTitle: 'Checking queue',
+    queueTitle: 'Files being checked',
     qWaiting: 'Waiting',
     qChecking: 'Checking',
     qDone: 'Done',

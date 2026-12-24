@@ -235,7 +235,7 @@ export const ar: Catalogue = {
     checkFiles: 'تدقيق الملفات ({n})',
     addFiles: 'تغيير الملفات',
     removeFile: 'إزالة',
-    queueTitle: 'طابور التدقيق',
+    queueTitle: 'الملفات قيد التدقيق',
     qWaiting: 'بالانتظار',
     qChecking: 'قيد التدقيق',
     qDone: 'مكتمل',
