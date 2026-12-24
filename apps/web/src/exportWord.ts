@@ -15,7 +15,7 @@ import { fmtDate, rowParts, type AcademicData } from './components/AcademicRepor
 import { ACADEMIC, REC_ORDER, SEVERITY_ORDER } from './academicText';
 import { suggestionText } from './components/ErrorMark';
 
-const V = '311B42', LIME = 'E4F23A', GREY = 'BBBBBB', SOFT = 'F4F1F7', FONT = 'Tajawal';
+const V = '311B42', LIME = 'E4F23A', GREY = 'BBBBBB', SOFT = 'F4F1F7', FONT = 'Arial';
 const line = { style: BorderStyle.SINGLE, size: 4, color: GREY };
 const borders = { top: line, bottom: line, left: line, right: line, insideHorizontal: line, insideVertical: line };
 const none = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
@@ -44,7 +44,7 @@ const headCell = (text: string, w?: number, center = false) => c([p([t(text, { b
 const section = (n: number, title: string) => p([t(`${n}. ${title}`, { bold: true, color: V, size: 24 })],
   { spacing: { before: 260, after: 100 }, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: LIME, space: 2 } } });
 
-/** Tajawal is embedded in the file, so the report looks the same on a computer without the font. */
+/** Arial, as in the report template; Tajawal is embedded as the fallback for a computer without Arial. */
 async function embeddedFonts() {
   try {
     const get = async (f: string) => new Uint8Array(await (await fetch(`${import.meta.env.BASE_URL}fonts/${f}`)).arrayBuffer());
@@ -92,7 +92,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
   });
   // only what was filled in: an empty field is left out of the report
   const infoRows = ([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
-    [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).filter(([, v]) => v.trim());
+    [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, T.levels[d.depth - 1]]] as [string, string][]).filter(([, v]) => v.trim());
   const info = infoRows.length ? new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
     rows: infoRows.map(([k, v]) => new TableRow({ children: [

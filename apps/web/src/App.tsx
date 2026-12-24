@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
-import Home from './views/Home';
+import Home, { type QueueOptions } from './views/Home';
+import type { QueueItem } from './views/Checking';
 import Checking, { etaText, wholePercent } from './views/Checking';
 import { learnServerStep, planServer } from './eta';
 import { etaBegin } from './eta';
@@ -117,9 +118,14 @@ function recordCheck(uid: string, doc: { pages: number; words: number }, finding
 export default function App() {
   const { c, f, lang } = useI18n();
   const [stage, setStage] = useState<Stage>('home');
+  const stageRef = useRef<Stage>('home');
+  stageRef.current = stage;
   const [session, setSession] = useState<Session | null>(null);
   const [progress, setProgress] = useState<RunProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // several files: checked one after another; each goes into the library as soon as it is done
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const batchRun = useRef(0);
   const [fileName, setFileName] = useState<string>('');
   const fileNameRef = useRef('');
   const startedAt = useRef(Date.now());
@@ -208,11 +214,15 @@ export default function App() {
   }, [stage, session, serverStatus]);
 
   // Android: keep working in the background while a check (or levels 3-4 on the server) is running
-  const busyPct = stage === 'checking' && progress ? Math.floor(wholePercent(progress, session?.server, startedAt.current, session?.timing?.serverStartedAt) / 5) * 5 : null;
+  // (a queue of files keeps it too, also while a finished file is open)
+  const queued = queue.length > 0;
+  const qIndex = queue.findIndex((x) => x.status === 'checking') + 1;
+  const busyPct = (stage === 'checking' || queued) && progress ? Math.floor(wholePercent(progress, queued ? null : session?.server, startedAt.current, session?.timing?.serverStartedAt) / 5) * 5 : null;
   useEffect(() => {
-    if (stage === 'checking') keepAlive(f(c.app.bgChecking, { name: fileName }), `${busyPct ?? 0}% · ${etaText(c, f, progress, session?.server, session?.timing?.serverStartedAt)}`);
+    if (stage === 'checking' || queued) keepAlive(queued ? `${f(c.app.fileOf, { i: qIndex, n: queue.length })} · ${f(c.app.bgChecking, { name: fileName })}` : f(c.app.bgChecking, { name: fileName }),
+      `${busyPct ?? 0}% · ${etaText(c, f, progress, queued ? null : session?.server, session?.timing?.serverStartedAt)}`);
     else releaseAlive();
-  }, [stage, busyPct, jobActive, fileName, c, f]);
+  }, [stage, busyPct, jobActive, fileName, c, f, queued, qIndex]);
 
   // every check is kept on this device: it can be opened again from History, changed and exported again
   const savedSig = useRef('');
@@ -289,6 +299,8 @@ export default function App() {
   /** Stop the check now and go back to choosing a file; nothing is saved or sent. */
   function stop() {
     run.current++;
+    batchRun.current++;
+    setQueue([]);
     stopCheck();
     // the server's part too: nothing is kept
     const job = session?.server?.jobId;
@@ -299,11 +311,11 @@ export default function App() {
     setStage('home');
   }
 
-  async function start(file: File, options: CheckOptions) {
+  async function start(file: File, options: CheckOptions, batch?: { notify: boolean }): Promise<{ reference: string; errors: number } | null> {
     const me = ++run.current;
     setError(null);
-    setSession(null);
-    setStage('checking');
+    // in a queue the files go to the library one by one; the screen (the queue, or a file opened meanwhile) stays
+    if (!batch) { setSession(null); setStage('checking'); }
     startedAt.current = Date.now();
     setFileName(file.name);
     setProgress({ stage: 'extract', done: 0, total: 1 });
@@ -320,36 +332,78 @@ export default function App() {
       const dialect = (options.dialect as string) === 'auto' ? detectDialect(doc.text) : options.dialect;
       const opts = { ...options, dialect, dialectAuto: (options.dialect as string) === 'auto', dictionary };
       etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
-      if (me !== run.current) return;
+      if (me !== run.current) return null;
       // the whole check is one: the server's part is counted in the time and the progress from the start
       planServer(navigator.onLine && currentUser() ? doc.pages : 0, depthOf(opts));
       // only errors are shown: findings the engines are unsure of ("neutral") are left out
       const [deviceFound, zones] = await Promise.all([runCheck(doc, opts, setProgress), zonesP]);
       const findings = proseOnly(deviceFound.map(shownLevel).filter((x) => x.severity !== 'neutral'), zones);
-      if (me !== run.current) return;
+      if (me !== run.current) return null;
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });
       const checkSeconds = Math.round((Date.now() - startedAt.current) / 1000);
       const server = await startServerLevels(doc, opts.levels, lang, opts.dialect, findings, opts);
-      if (me !== run.current) return;
+      if (me !== run.current) return null;
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });
       const next: Session = { zones, fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } };
-      setSession(next);
+      if (!batch) setSession(next);
       // into the library at once (with the server's job): if the connection drops now, the server still finishes,
       // and this phone (when back online) or any other device of the account opens the finished result
       const owner = currentUser()?.email;
-      if (owner) { savedSig.current = checkSignature(next); saveCheck(next, owner).then(() => syncLibrary()).catch(() => {}); }
+      if (owner) {
+        if (!batch) savedSig.current = checkSignature(next);
+        await saveCheck(next, owner).then(() => syncLibrary()).catch(() => {});
+      }
+      // several files: the next one starts; this one is in the library (the server finishes its part there)
+      if (batch) {
+        if (batch.notify) announce(f(c.app.qFileDone, { name: file.name }));
+        return { reference, errors: findings.length };
+      }
       // with the internet the results come only when everything is finished (the model judged every finding)
       if (!(server && (server.status === 'queued' || server.status === 'running'))) setStage('review');
       // one "finished" notification only, when everything is done: with levels 3-4 still running on the server,
       // the ongoing notification says so instead (levels 1-2 ready, 3-4 continuing)
       if (!server) announce(f(c.app.bgDone, { name: file.name }));
+      return { reference, errors: findings.length };
     } catch (e) {
-      if (e instanceof CheckStopped || me !== run.current) return;
+      if (e instanceof CheckStopped || me !== run.current) return null;
+      if (batch) return null;
       setError(e instanceof Error ? e.message : String(e));
       setStage('home');
+      return null;
+    }
+  }
+
+  /** One file: as before. Several: one after another in the chosen order, each into the library when done. */
+  async function startMany(files: { file: File; pages: number }[], options: CheckOptions, q: QueueOptions) {
+    if (files.length === 1) { setQueue([]); await start(files[0].file, options); return; }
+    const items: QueueItem[] = files.map((x) => ({ name: x.file.name, pages: x.pages, status: 'waiting' as const, file: x.file }));
+    if (q.order === 'short') items.sort((a, b) => a.pages - b.pages);
+    if (q.order === 'long') items.sort((a, b) => b.pages - a.pages);
+    const me = ++batchRun.current;
+    setQueue(items);
+    setSession(null);
+    setStage('checking');
+    let last: string | null = null;
+    for (let i = 0; i < items.length; i++) {
+      if (me !== batchRun.current) return;
+      setQueue((qs) => qs.map((x, k) => (k === i ? { ...x, status: 'checking' } : x)));
+      const r = await start(items[i].file, options, { notify: q.notify === 'each' });
+      if (me !== batchRun.current) return;
+      setQueue((qs) => qs.map((x, k) => (k === i ? { ...x, status: r ? 'done' : 'failed', reference: r?.reference, errors: r?.errors } : x)));
+      if (r) last = r.reference;
+    }
+    announce(f(c.app.queueDone, { n: items.length }));
+    releaseAlive();
+    setProgress(null);
+    setQueue([]);
+    // still watching the queue: on to the library or the last file; a file opened meanwhile stays open
+    if (stageRef.current === 'checking') {
+      setStage('home');
+      if (q.after === 'last' && last) go(`/open?ref=${encodeURIComponent(last)}`);
+      else go('/history');
     }
   }
 
@@ -386,8 +440,8 @@ export default function App() {
       <Box key={p + (page ? '' : stage)} className="tq-page" sx={{ pb: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 16}px + env(safe-area-inset-bottom, 0px))` : 0 }}>
       {page}
       {!page && <>
-      {stage === 'home' && <Home onStart={start} />}
-      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} server={session?.server} serverStartedAt={session?.timing?.serverStartedAt} />}
+      {stage === 'home' && <Home onStart={startMany} />}
+      {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} server={queue.length ? null : session?.server} serverStartedAt={session?.timing?.serverStartedAt} queue={queue} />}
       {stage === 'review' && session && (
         <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer}
           firstView={firstView} onFirstViewShown={() => setFirstView(null)} />
@@ -399,9 +453,11 @@ export default function App() {
       </>}
       </Box>
       {showNav && <BottomNav path={p} />}
-      {(page || p !== '/') && stage === 'checking' && progress && (
-        <BackgroundCheck aboveNav={showNav} pct={wholePercent(progress, session?.server, startedAt.current, session?.timing?.serverStartedAt)} onOpen={() => go('/')}
-          label={`${f(c.app.bgChecking, { name: fileName })}`} sub={etaText(c, f, progress, session?.server, session?.timing?.serverStartedAt)} />
+      {((page || p !== '/') && stage === 'checking' && progress || (queue.length > 0 && stage !== 'checking' && progress)) && (
+        <BackgroundCheck aboveNav={showNav} pct={queue.length ? wholePercent(progress!, null, startedAt.current) : wholePercent(progress!, session?.server, startedAt.current, session?.timing?.serverStartedAt)}
+          onOpen={() => { if (queue.length) setStage('checking'); go('/'); }}
+          label={queue.length ? `${f(c.app.fileOf, { i: queue.findIndex((x) => x.status === 'checking') + 1, n: queue.length })} · ${f(c.app.bgChecking, { name: queue.find((x) => x.status === 'checking')?.name ?? fileName })}` : `${f(c.app.bgChecking, { name: fileName })}`}
+          sub={queue.length ? etaText(c, f, progress, null) : etaText(c, f, progress, session?.server, session?.timing?.serverStartedAt)} />
       )}
       <Snackbar open={!!doneMsg} autoHideDuration={8000} onClose={() => setDoneMsg(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}

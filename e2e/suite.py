@@ -100,6 +100,14 @@ with sync_playwright() as p:
             fresh(pg, 'ar')
             check(pg.evaluate('document.dir || document.documentElement.dir') == 'rtl', 'page is not right to left')
 
+        @test(f'{kind}: expected time shown before the check')
+        def _():
+            pg.set_input_files('[data-testid=file-input]', PDF)
+            pg.wait_for_selector('[data-testid=estimate]', timeout=30000)
+            t = pg.inner_text('[data-testid=estimate]')
+            pg.click('[data-testid=cancel-file]')
+            return ' '.join(t.split())
+
         @test(f'{kind}: Light check finishes')
         def _():
             t = time.time()
@@ -142,6 +150,14 @@ with sync_playwright() as p:
             pg.wait_for_selector('[data-testid=report]', timeout=30000)
             pg.wait_for_timeout(1500)
             check(len(pg.inner_text('[data-testid=report]')) > 300, 'the report is empty')
+
+        @test(f'{kind}: report as the template (ERRANT, editing level, Arial)')
+        def _():
+            rep = pg.locator('[data-testid=report]').first.inner_text()
+            check('ERRANT' in rep, 'no ERRANT in the standards line')
+            check(re.search(r'مستوى التحرير|Editing level|Düzenleme düzeyi', rep), 'no editing level row')
+            font = pg.locator('[data-testid=report]').first.evaluate('e => getComputedStyle(e.querySelector("table") || e).fontFamily')
+            check(font.lower().startswith('arial'), f'font is {font}')
 
         @test(f'{kind}: export report (Word)')
         def _():
@@ -202,7 +218,7 @@ with sync_playwright() as p:
             pg.fill('input[type=text]', 'no-such-file-xyz')
             pg.wait_for_timeout(600)
             check(pg.locator('[data-testid=files-table]').count() == 0, 'search did not filter')
-            pg.fill('input[type=text]', 'fixture')
+            pg.fill('input[type=text]', '.pdf')
             pg.wait_for_timeout(600)
             check(pg.locator('[data-testid=files-table] [data-testid=table-row]').count() == n, 'search lost rows')
             check(pg.locator('[data-testid=reports-table] [data-testid=table-row]').count() > 0, 'no reports table')
@@ -216,6 +232,37 @@ with sync_playwright() as p:
             pg.click('[data-testid=view-cards]')
             pg.wait_for_selector('[data-testid=saved-check]', timeout=15000)
             return f'{n} rows'
+
+        @test(f'{kind}: several files in a queue, each into the library')
+        def _():
+            pg.goto(a.app + '#/history')
+            pg.wait_for_selector('[data-testid=view-cards]', timeout=30000)
+            pg.click('[data-testid=view-cards]')
+            pg.wait_for_timeout(1500)
+            before = pg.locator('[data-testid=saved-check]').count()
+            names = []
+            for k in range(3):
+                path = os.path.join(a.out, f'queue-{k + 1}.pdf')
+                open(path, 'wb').write(open(PDF, 'rb').read())
+                names.append(path)
+            pg.goto(a.app)
+            pg.wait_for_selector('[data-testid=file-input]', state='attached', timeout=30000)
+            pg.set_input_files('[data-testid=file-input]', names)
+            pg.wait_for_selector('[data-testid=picked-row] >> nth=2', timeout=30000)
+            check(pg.locator('[data-testid=picked-row]').count() == 3, 'three files not listed')
+            check(pg.locator('[data-testid=queue-options]').count() == 1, 'no queue options')
+            pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
+            check(pg.locator('[data-testid=estimate]').count() == 1, 'no expected time')
+            pg.screenshot(path=os.path.join(a.out, f'{kind}-queue-picked.png'), full_page=True)
+            pg.click('[data-testid=confirm-file]')
+            pg.wait_for_selector('[data-testid=queue-row]', timeout=60000)
+            pg.wait_for_selector('[data-testid=queue-row][data-status=done]', timeout=300000)
+            pg.screenshot(path=os.path.join(a.out, f'{kind}-queue-running.png'), full_page=True)
+            pg.wait_for_url(re.compile(r'#/history'), timeout=600000)
+            pg.wait_for_timeout(2500)
+            after = pg.locator('[data-testid=saved-check]').count()
+            check(after >= before + 3, f'library has {after - before} new files')
+            return f'{after - before} new in the library'
 
         for lang, d in (('en', 'ltr'), ('tr', 'ltr'), ('ar', 'rtl')):
             @test(f'{kind}: {lang} screens have no missing words')

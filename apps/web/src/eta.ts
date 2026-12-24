@@ -145,3 +145,15 @@ export function wholePercent(p: RunProgress | null, server: ServerProgress | nul
   whole = Math.max(whole, Math.min(99, Math.round((spent / Math.max(1, spent + left)) * 100)));
   return whole;
 }
+
+/**
+ * Before a check starts: the expected time for these pages, from this device's measured speed and, online, the
+ * server's measured speed for the chosen depth (light, medium, heavy).
+ */
+export function estimateSeconds(pages: number, depth: number, withServer: boolean): number {
+  const st = learned();
+  const device = pages * (st.extract + st.harper + st.gector + st.rules);
+  const d = Math.min(3, Math.max(1, depth));
+  const server = withServer ? pages * num(`${PAGE_KEY}:d${d}`, DEFAULT_PAGE[d]) : 0;
+  return device + server;
+}

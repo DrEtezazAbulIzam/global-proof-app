@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
 import {
   Alert, Box, Button, Card, CardContent, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle,
-  FormControl, FormControlLabel, InputLabel, MenuItem, Select, Stack, Switch, Typography, alpha,
+  FormControl, FormControlLabel, IconButton, InputLabel, MenuItem, Select, Stack, Switch, Typography, alpha,
 } from '@mui/material';
 import UploadFileIcon from '@mui/icons-material/UploadFileRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
@@ -21,11 +21,18 @@ import type { CheckOptions, Dialect, Level } from '@global-proof/core';
 import { useI18n } from '../i18n';
 import { BRAND } from '../theme';
 import { load, save } from '../storage';
+import Serial from '../components/Serial';
+import { estimateSeconds } from '../eta';
+import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 
 /** One step: choose the PDF and the check starts. Options keep sensible defaults behind "Settings". */
 const LEVEL_COL: Record<number, string> = { 1: '#311B42', 2: '#703E98', 3: '#0091FF', 4: '#0E8A7E' };
 
-export default function Home({ onStart }: { onStart: (file: File, o: CheckOptions) => void }) {
+/** how several files are checked: one after another, in this order, with these notifications */
+export interface QueueOptions { order: 'picked' | 'short' | 'long'; notify: 'each' | 'end'; after: 'library' | 'last' }
+interface Picked { file: File; pdf: PdfDocument | null; error?: string }
+
+export default function Home({ onStart }: { onStart: (files: { file: File; pages: number }[], o: CheckOptions, q: QueueOptions) => void }) {
   const { c, f } = useI18n();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
@@ -41,18 +48,33 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', on); };
   }, []);
 
-  // the chosen file waits here, with its name, until the person confirms it (no check starts by mistake)
-  const [picked, setPicked] = useState<{ file: File; pdf: PdfDocument | null; error?: string } | null>(null);
+  // the chosen files wait here, with their names, until the person confirms (no check starts by mistake)
+  const [picked, setPicked] = useState<Picked[] | null>(null);
   const [viewing, setViewing] = useState(false);
-  const go = async (f?: File | null) => {
-    if (!f || !(f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'))) return;
-    setPicked({ file: f, pdf: null });
-    try { setPicked({ file: f, pdf: await openPdf(new Uint8Array(await f.arrayBuffer())) }); }
-    catch { setPicked({ file: f, pdf: null, error: c.app.fileUnreadable }); }
+  const [queue, setQueue] = useState<QueueOptions>(() => load('queueOptions', { order: 'picked', notify: 'end', after: 'library' } as QueueOptions));
+  const setQ = (q: Partial<QueueOptions>) => { const n = { ...queue, ...q }; setQueue(n); save('queueOptions', n); };
+  const go = async (list?: FileList | File[] | null) => {
+    const files = [...(list ?? [])].filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+    if (!files.length) return;
+    let items: Picked[] = files.map((file) => ({ file, pdf: null }));
+    setPicked(items);
+    for (const [i, file] of files.entries()) {
+      let one: Picked;
+      try { one = { file, pdf: await openPdf(new Uint8Array(await file.arrayBuffer())) }; }
+      catch { one = { file, pdf: null, error: c.app.fileUnreadable }; }
+      items = items.map((x, k) => (k === i ? one : x));
+      setPicked(items);
+    }
   };
+  const ready = picked?.filter((x) => x.pdf) ?? [];
+  const loading = !!picked?.some((x) => !x.pdf && !x.error);
+  const pages = ready.reduce((a, x) => a + (x.pdf?.numPages ?? 0), 0);
+  const est = pages ? estimateSeconds(pages, depth, online) : 0;
+  const estText = est < 5400 ? f(c.app.estMinutes, { n: Math.max(1, Math.ceil(est / 60)) })
+    : f(c.app.estHours, { h: Math.floor(est / 3600), m: Math.round((est % 3600) / 60) });
   const confirm = () => {
-    if (!picked || picked.error) return;
-    onStart(picked.file, { dialect: dialect as Dialect, levels: [1, 2], depth, domains: medical ? ['medical'] : [] });
+    if (!ready.length || loading) return;
+    onStart(ready.map((x) => ({ file: x.file, pages: x.pdf!.numPages })), { dialect: dialect as Dialect, levels: [1, 2], depth, domains: medical ? ['medical'] : [] }, queue);
   };
   // "style and structure" is one choice: it asks for both server analyses
   // the levels add up: a deeper level includes the ones before it; tapping the deepest chosen one again steps back
@@ -79,39 +101,65 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
           <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
             {picked ? (
               <Box data-testid="picked" sx={{ border: '2px solid #B8A3CF', borderRadius: '20px', p: 2, bgcolor: alpha(BRAND.violetMid, 0.05) }}>
-                <Typography sx={{ fontWeight: 800, mb: 1.5 }}>{c.app.confirmFileTitle}</Typography>
-                <Stack direction="row" spacing={1.5} sx={{ alignItems: 'flex-start' }}>
-                  <Box sx={{ width: 52, height: 52, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink, flexShrink: 0 }}>
-                    <PdfIcon />
-                  </Box>
-                  <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography dir="ltr" data-testid="picked-name" sx={{ fontWeight: 700, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6, textAlign: 'start' }}>{picked.file.name}</Typography>
-                    {picked.pdf && <Typography sx={{ fontSize: 14 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{picked.pdf.numPages}</Box></Typography>}
-                    <Typography sx={{ fontSize: 14 }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(picked.file.size / 1048576).toFixed(1)} MB</Box></Typography>
-                    {!picked.pdf && !picked.error && <CircularProgress size={18} sx={{ mt: 1 }} />}
-                    {picked.error && <Alert severity="error" sx={{ mt: 1 }}>{picked.error}</Alert>}
-                  </Box>
+                <Typography sx={{ fontWeight: 800, mb: 1.5 }}>{picked.length > 1 ? c.app.filesChosen : c.app.confirmFileTitle}</Typography>
+                <Stack spacing={1.25}>
+                  {picked.map((x, i) => (
+                    <Stack key={i} direction="row" spacing={1.5} sx={{ alignItems: 'flex-start', ...(picked.length > 1 ? { p: 1, borderRadius: '14px', bgcolor: '#fff', border: '1px solid #DCCFE8' } : {}) }}
+                      data-testid={picked.length > 1 ? 'picked-row' : undefined}>
+                      {picked.length > 1 && <Serial n={i + 1} />}
+                      <Box sx={{ width: picked.length > 1 ? 40 : 52, height: picked.length > 1 ? 40 : 52, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink, flexShrink: 0 }}>
+                        <PdfIcon />
+                      </Box>
+                      <Box sx={{ minWidth: 0, flex: 1 }}>
+                        <Typography dir="ltr" data-testid="picked-name" sx={{ fontWeight: 700, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6, textAlign: 'start' }}>{x.file.name}</Typography>
+                        {x.pdf && <Typography sx={{ fontSize: 14 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pdf.numPages}</Box></Typography>}
+                        <Typography sx={{ fontSize: 14 }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(x.file.size / 1048576).toFixed(1)} MB</Box></Typography>
+                        {!x.pdf && !x.error && <CircularProgress size={18} sx={{ mt: 1 }} />}
+                        {x.error && <Alert severity="error" sx={{ mt: 1 }}>{x.error}</Alert>}
+                      </Box>
+                      {picked.length > 1 && (
+                        <IconButton size="small" color="error" aria-label={c.app.removeFile} data-testid="remove-picked"
+                          onClick={() => setPicked((xs) => { const n = xs!.filter((_, k) => k !== i); return n.length ? n : null; })}><DeleteIcon /></IconButton>
+                      )}
+                    </Stack>
+                  ))}
                 </Stack>
+                {picked.length > 1 && <Typography sx={{ fontSize: 14, mt: 1.5 }}>{c.app.totalPages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{pages}</Box></Typography>}
+                {!!pages && <Typography sx={{ fontSize: 14, mt: picked.length > 1 ? 0.25 : 1 }} data-testid="estimate">{c.app.estTime}: <Box component="span" sx={{ fontWeight: 800, color: '#0091FF' }}>{estText}</Box></Typography>}
+                {picked.length > 1 && (
+                  <Stack spacing={1.5} sx={{ mt: 2 }} data-testid="queue-options">
+                    {([['order', c.app.qOrder, [['picked', c.app.qOrderPicked], ['short', c.app.qOrderShort], ['long', c.app.qOrderLong]]],
+                      ['notify', c.app.qNotify, [['each', c.app.qNotifyEach], ['end', c.app.qNotifyEnd]]],
+                      ['after', c.app.qAfter, [['library', c.app.qAfterLibrary], ['last', c.app.qAfterLast]]]] as [keyof QueueOptions, string, [string, string][]][]).map(([k, label, opts]) => (
+                      <FormControl key={k} fullWidth size="small">
+                        <InputLabel id={`q-${k}`}>{label}</InputLabel>
+                        <Select labelId={`q-${k}`} label={label} value={queue[k]} data-testid={`q-${k}`} onChange={(e) => setQ({ [k]: e.target.value } as Partial<QueueOptions>)}>
+                          {opts.map(([v, t]) => <MenuItem key={v} value={v}>{t}</MenuItem>)}
+                        </Select>
+                      </FormControl>
+                    ))}
+                  </Stack>
+                )}
                 <Stack spacing={1} sx={{ mt: 2 }}>
-                  <Button variant="contained" size="large" disabled={!picked.pdf} onClick={confirm} data-testid="confirm-file"
-                    startIcon={<CheckIcon />} sx={{ borderRadius: 99, fontWeight: 800 }}>{c.app.confirmAndCheck}</Button>
+                  <Button variant="contained" size="large" disabled={!ready.length || loading} onClick={confirm} data-testid="confirm-file"
+                    startIcon={<CheckIcon />} sx={{ borderRadius: 99, fontWeight: 800 }}>{picked.length > 1 ? f(c.app.checkFiles, { n: ready.length }) : c.app.confirmAndCheck}</Button>
                   <Stack spacing={1}>
-                    <Button fullWidth variant="outlined" disabled={!picked.pdf} onClick={() => setViewing(true)} data-testid="open-picked"
-                      startIcon={<VisibilityIcon />} sx={{ borderRadius: 99 }}>{c.app.openTheFile}</Button>
+                    {picked.length === 1 && <Button fullWidth variant="outlined" disabled={!picked[0].pdf} onClick={() => setViewing(true)} data-testid="open-picked"
+                      startIcon={<VisibilityIcon />} sx={{ borderRadius: 99 }}>{c.app.openTheFile}</Button>}
                     <Button fullWidth variant="outlined" color="inherit" onClick={() => input.current?.click()} data-testid="change-file"
-                      startIcon={<SwapIcon />} sx={{ borderRadius: 99 }}>{c.app.changeFile}</Button>
+                      startIcon={<SwapIcon />} sx={{ borderRadius: 99 }}>{picked.length > 1 ? c.app.addFiles : c.app.changeFile}</Button>
                   </Stack>
                   <Button color="error" onClick={() => setPicked(null)} data-testid="cancel-file">{c.app.cancel}</Button>
                 </Stack>
-                <input ref={input} type="file" accept="application/pdf,.pdf" hidden data-testid="file-input"
-                  onChange={(e) => { go(e.target.files?.[0]); e.target.value = ''; }} />
-                <FileViewer pdf={picked.pdf} fileName={picked.file.name} open={viewing} onClose={() => setViewing(false)} />
+                <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden data-testid="file-input"
+                  onChange={(e) => { go(e.target.files); e.target.value = ''; }} />
+                {picked.length === 1 && <FileViewer pdf={picked[0].pdf} fileName={picked[0].file.name} open={viewing} onClose={() => setViewing(false)} />}
               </Box>
             ) : (
             <Box
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
               onDragLeave={() => setDrag(false)}
-              onDrop={(e) => { e.preventDefault(); setDrag(false); go(e.dataTransfer.files?.[0]); }}
+              onDrop={(e) => { e.preventDefault(); setDrag(false); go(e.dataTransfer.files); }}
               onClick={() => input.current?.click()}
               role="button" tabIndex={0} data-testid="drop"
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') input.current?.click(); }}
@@ -121,8 +169,8 @@ export default function Home({ onStart }: { onStart: (file: File, o: CheckOption
                 borderRadius: '20px', py: { xs: 5, md: 6 }, px: 2, textAlign: 'center', cursor: 'pointer',
                 transition: 'all .15s ease', '&:hover': { bgcolor: alpha(t.palette.primary.main, 0.07) },
               })}>
-              <input ref={input} type="file" accept="application/pdf,.pdf" hidden data-testid="file-input"
-                onChange={(e) => { go(e.target.files?.[0]); e.target.value = ''; }} />
+              <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden data-testid="file-input"
+                onChange={(e) => { go(e.target.files); e.target.value = ''; }} />
               <Box sx={{ width: 72, height: 72, borderRadius: '22px', mx: 'auto', mb: 2, display: 'grid', placeItems: 'center',
                 bgcolor: BRAND.lime, color: BRAND.ink }}>
                 <UploadFileIcon sx={{ fontSize: 38 }} />

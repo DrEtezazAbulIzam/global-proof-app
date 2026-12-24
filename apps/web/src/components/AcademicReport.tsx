@@ -18,6 +18,8 @@ export interface AcademicData {
   lang: ReportLang;
   letterhead: Letterhead & { logoSrc: string };
   info: { title: string; description: string; authors: string; department: string; submission: string };
+  /** the editing depth of the check: 1 light, 2 medium, 3 heavy */
+  depth: 1 | 2 | 3;
   counts: Record<Severity, number>;
   rows: Finding[];
   recommendation: Recommendation;
@@ -59,11 +61,11 @@ export function LetterheadBlock({ lh, lang, reference, date, unit }:
   const T = ACADEMIC[lang];
   return (
     <Box dir={lang === 'ar' ? 'rtl' : 'ltr'} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr 165px', alignItems: 'center', gap: 2, pb: 1.5,
-      borderBottom: `1.5px solid ${V}`, bgcolor: '#fff', color: '#000', fontFamily: 'Tajawal, Arial, Tahoma, sans-serif', ...exact }}>
+      borderBottom: `1.5px solid ${V}`, bgcolor: '#fff', color: '#000', fontFamily: 'Arial, Tajawal, Tahoma, sans-serif', ...exact }}>
       {lh.logoSrc ? <Box component="img" src={lh.logoSrc} alt="" sx={{ width: 86, height: 86, objectFit: 'contain' }} /> : <Box />}
       <Box sx={{ textAlign: 'center' }}>
         {lh.name && <Box sx={{ fontSize: 20, fontWeight: 700, color: V }}>{lh.name}</Box>}
-        {lh.name2 && <Box dir="auto" sx={{ fontSize: 17, fontWeight: 700, color: V, fontFamily: 'Tajawal, Arial, sans-serif' }}>{lh.name2}</Box>}
+        {lh.name2 && <Box dir="auto" sx={{ fontSize: 17, fontWeight: 700, color: V, fontFamily: 'Arial, Tajawal, sans-serif' }}>{lh.name2}</Box>}
         {unit && <Box sx={{ fontSize: 12, color: '#555' }}>{T.unit}: {unit}</Box>}
       </Box>
       <Box sx={{ fontSize: 11, color: '#555', lineHeight: 1.5, whiteSpace: 'nowrap' }}>
@@ -78,15 +80,15 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
   const lh = d.letterhead;
   const T = ACADEMIC[d.lang];
   const rtl = d.lang === 'ar';
-  const hasInfo = Object.values(d.info).some((v) => v.trim());
-  const footer = `@media print { @page { size: A4; margin: 14mm 16mm 16mm; @bottom-center { content: "${T.footer}  |  ${T.page} " counter(page) " ${T.of} " counter(pages); font: 8pt Tajawal, Arial, Tahoma, sans-serif; color: #999; } } }`;
+  const hasInfo = true; // the editing level is always known
+  const footer = `@media print { @page { size: A4; margin: 14mm 16mm 16mm; @bottom-center { content: "${T.footer}  |  ${T.page} " counter(page) " ${T.of} " counter(pages); font: 8pt Arial, Tajawal, Tahoma, sans-serif; color: #999; } } }`;
   return (
     <>
     {/* the template's footer on every printed page (only while this report is on screen) */}
     <style>{footer}</style>
     <Box className="report-page academic-report" dir={rtl ? 'rtl' : 'ltr'} data-testid="report" lang={d.lang}
       sx={{
-        bgcolor: '#fff', color: '#000', fontFamily: 'Tajawal, Arial, Tahoma, sans-serif', fontSize: 12.5, lineHeight: 1.45,
+        bgcolor: '#fff', color: '#000', fontFamily: 'Arial, Tajawal, Tahoma, sans-serif', fontSize: 12.5, lineHeight: 1.45,
         p: { xs: 2, sm: 5 }, borderRadius: 3, border: '1px solid #e5e0ea', boxShadow: '0 24px 60px -30px rgba(49,27,66,.4)',
         '& table': { width: '100%', borderCollapse: 'collapse', fontSize: 12 },
       }}>
@@ -102,7 +104,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
       {hasInfo && <table>
         <tbody>
           {([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
-            [T.info.department, d.info.department], [T.info.submission, d.info.submission]] as [string, string][]).filter(([, v]) => v.trim()).map(([k, v]) => (
+            [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, T.levels[d.depth - 1]]] as [string, string][]).filter(([, v]) => v.trim()).map(([k, v]) => (
             <tr key={k}>
               <td style={{ ...cell, width: '30%', fontWeight: 700, background: SOFT, ...exact }}>{k}</td>
               <td style={cell} dir="auto">{v}</td>

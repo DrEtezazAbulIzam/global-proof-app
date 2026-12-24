@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { ServerState } from '../serverLevels';
 import StopIcon from '@mui/icons-material/StopCircleRounded';
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle, Box, Card, CardContent, CircularProgress, Container, Typography } from '@mui/material';
+import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Box, Card, CardContent, CircularProgress, Container, Stack, Typography } from '@mui/material';
+import Serial from '../components/Serial';
+import { go } from '../route';
 import FactCheckIcon from '@mui/icons-material/FactCheckRounded';
 import { useI18n } from '../i18n';
 import type { RunProgress } from '../engine';
@@ -9,6 +11,10 @@ import { BRAND } from '../theme';
 import { etaSeconds, wholePercent, wholeSecondsLeft } from '../eta';
 
 export { checkPercent, wholePercent } from '../eta';
+
+/** One file of a checking queue (several files chosen at once). */
+export interface QueueItem { name: string; pages: number; status: 'waiting' | 'checking' | 'done' | 'failed'; file: File; reference?: string; errors?: number }
+const Q_COL = { waiting: '#8A7F96', checking: '#D9730D', done: '#9AB000', failed: '#E5484D' };
 
 /** Time left, rounded up, from this device's measured speed. */
 export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof useI18n>['f'], progress: RunProgress | null,
@@ -20,8 +26,8 @@ export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof
   return f(c.app.etaMinutes, { n: Math.ceil((left + 15) / 60) });
 }
 
-export default function Checking({ progress, fileName, startedAt, onStop, server, serverStartedAt }: {
-  progress: RunProgress; fileName?: string; startedAt: number; onStop: () => void; server?: ServerState | null; serverStartedAt?: number;
+export default function Checking({ progress, fileName, startedAt, onStop, server, serverStartedAt, queue = [] }: {
+  progress: RunProgress; fileName?: string; startedAt: number; onStop: () => void; server?: ServerState | null; serverStartedAt?: number; queue?: QueueItem[];
 }) {
   // the time left moves every second, also while the server works
   const [, tick] = useState(0);
@@ -45,6 +51,8 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
                 : <FactCheckIcon sx={{ fontSize: 44, color: BRAND.violetMid }} />}
             </Box>
           </Box>
+          {queue.length > 1 && <Typography sx={{ fontWeight: 800, color: BRAND.violetMid, mb: 0.5 }} data-testid="file-of">
+            {f(c.app.fileOf, { i: Math.max(1, queue.findIndex((x) => x.status === 'checking') + 1), n: queue.length })}</Typography>}
           <Typography variant="h5" sx={{ mb: 1 }}>{c.app.checkingFile}</Typography>
           {fileName && <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{fileName}</Typography>}
           {!progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, progress, server, serverStartedAt)}</Typography>}
@@ -54,6 +62,33 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
           {/* a wrong file or wrong choices: stop, nothing is kept */}
           <Button color="error" variant="outlined" startIcon={<StopIcon />} onClick={() => setAsking(true)} data-testid="stop-check"
             sx={{ mt: 3, borderRadius: 99, px: 3, fontWeight: 800 }}>{c.app.stopCheck}</Button>
+          {queue.length > 1 && (
+            <Box sx={{ mt: 3, textAlign: 'start' }} data-testid="queue">
+              <Typography sx={{ fontWeight: 800, mb: 1 }}>{c.app.queueTitle}</Typography>
+              <Stack spacing={1}>
+                {queue.map((x, i) => (
+                  <Box key={i} data-testid="queue-row" data-status={x.status}
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1.25, p: 1.1, borderRadius: '14px', bgcolor: '#fff',
+                      border: '1px solid #DCCFE8', borderInlineStart: `5px solid ${Q_COL[x.status]}` }}>
+                    <Serial n={i + 1} />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.name}</Typography>
+                      <Typography sx={{ fontSize: 13 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pages}</Box></Typography>
+                      {x.status === 'done' && <Typography sx={{ fontSize: 13 }}>{c.app.errorsFoundLabel}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{x.errors}</Box></Typography>}
+                    </Box>
+                    <Stack spacing={0.5} sx={{ alignItems: 'flex-end' }}>
+                      <Chip size="small" sx={{ fontWeight: 700, color: '#fff', bgcolor: Q_COL[x.status] }}
+                        label={x.status === 'waiting' ? c.app.qWaiting : x.status === 'checking' ? c.app.qChecking : x.status === 'done' ? c.app.qDone : c.app.qFailed} />
+                      {x.status === 'done' && x.reference && (
+                        <Button size="small" variant="outlined" sx={{ borderRadius: 99 }} data-testid="queue-open"
+                          onClick={() => go(`/open?ref=${encodeURIComponent(x.reference!)}`)}>{c.app.openFile}</Button>
+                      )}
+                    </Stack>
+                  </Box>
+                ))}
+              </Stack>
+            </Box>
+          )}
           <Dialog open={asking} onClose={() => setAsking(false)}>
             <DialogTitle sx={{ fontWeight: 800 }}>{c.app.stopCheckTitle}</DialogTitle>
             <DialogContent><Typography>{c.app.stopCheckText}</Typography></DialogContent>

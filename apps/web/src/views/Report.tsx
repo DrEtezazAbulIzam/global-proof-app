@@ -98,6 +98,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   const recommendation = rec ?? suggested;
   const academic: AcademicData = {
     reference: session.reference, date, lang: reportLang, letterhead: prefs.letterhead, info, counts,
+    depth: (Math.min(3, Math.max(1, session.options.depth ?? 1)) as 1 | 2 | 3),
     rows: samples.flatMap((s) => s.shown), recommendation,
     name: showName ? nameText.trim() : null, signature, qr: reg.state === 'done' && qrOn ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
   };

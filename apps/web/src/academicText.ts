@@ -14,6 +14,7 @@ export interface AcademicText {
   unit: string; reportNo: string; date: string;
   sec: { info: string; summary: string; details: string; recommendation: string; reviewer: string };
   info: { title: string; description: string; authors: string; department: string; submission: string };
+  editingLevel: string; levels: [string, string, string];
   sevLevel: string; definition: string; count: string; total: string;
   severity: Record<Severity, [string, string]>;
   sampleNote: string;
@@ -27,10 +28,11 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
   en: {
     footer: 'English Proofreading Report', page: 'Page', of: 'of',
     title: 'ENGLISH PROOFREADING REPORT', subtitle: 'Language review of submitted academic material',
-    standards: 'Review standards: Editors Canada PES (scope) · MQM, adapted (error types and severity levels)',
+    standards: 'Review standards: Editors Canada PES (scope) · ERRANT (error types) · MQM, adapted (severity levels)',
     unit: 'Faculty / Department', reportNo: 'Report No.', date: 'Date',
     sec: { info: 'Document Information', summary: 'Summary of Errors', details: 'Error Details', recommendation: 'Final Recommendation', reviewer: 'Reviewer' },
     info: { title: 'Article title', description: 'Description', authors: 'Author(s)', department: 'Faculty / Department', submission: 'Submission date' },
+    editingLevel: 'Editing level', levels: ['Light', 'Medium', 'Heavy'],
     sevLevel: 'Severity level', definition: 'Definition (adapted from MQM)', count: 'No. of errors', total: 'Total',
     severity: {
       critical: ['Critical', 'Changes the meaning or misleads the reader'],
@@ -47,10 +49,11 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
   ar: {
     footer: 'تقرير التدقيق اللغوي للنصوص الإنجليزية', page: 'صفحة', of: 'من',
     title: 'تقرير التدقيق اللغوي للنصوص الإنجليزية', subtitle: 'مراجعة لغوية للمادة الأكاديمية المقدَّمة',
-    standards: 'معايير المراجعة: Editors Canada PES (النطاق) · MQM بتصرّف (أنواع الأخطاء ومستويات الشدة)',
+    standards: 'معايير المراجعة: Editors Canada PES (النطاق) · ERRANT (أنواع الأخطاء) · MQM بتصرّف (مستويات الشدة)',
     unit: 'الكلية / القسم', reportNo: 'رقم التقرير', date: 'التاريخ',
     sec: { info: 'معلومات الوثيقة', summary: 'ملخص الأخطاء', details: 'تفاصيل الأخطاء', recommendation: 'التوصية النهائية', reviewer: 'المراجع' },
     info: { title: 'عنوان المقال', description: 'الوصف', authors: 'المؤلف أو المؤلفون', department: 'الكلية / القسم', submission: 'تاريخ التقديم' },
+    editingLevel: 'مستوى التحرير', levels: ['خفيف (Light)', 'متوسط (Medium)', 'ثقيل (Heavy)'],
     sevLevel: 'مستوى الشدة', definition: 'التعريف (مقتبس من MQM بتصرّف)', count: 'عدد الأخطاء', total: 'المجموع',
     severity: {
       critical: ['حرج', 'يغيّر المعنى أو يضلّل القارئ'],
@@ -67,10 +70,11 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
   tr: {
     footer: 'İngilizce Düzelti Raporu', page: 'Sayfa', of: '/',
     title: 'İNGİLİZCE DÜZELTİ RAPORU', subtitle: 'Sunulan akademik metnin dil incelemesi',
-    standards: 'İnceleme standartları: Editors Canada PES (kapsam) · MQM, uyarlanmış (hata türleri ve önem düzeyleri)',
+    standards: 'İnceleme standartları: Editors Canada PES (kapsam) · ERRANT (hata türleri) · MQM, uyarlanmış (önem düzeyleri)',
     unit: 'Fakülte / Bölüm', reportNo: 'Rapor No.', date: 'Tarih',
     sec: { info: 'Belge Bilgileri', summary: 'Hata Özeti', details: 'Hata Ayrıntıları', recommendation: 'Nihai Öneri', reviewer: 'İnceleyen' },
     info: { title: 'Makale başlığı', description: 'Açıklama', authors: 'Yazar(lar)', department: 'Fakülte / Bölüm', submission: 'Gönderim tarihi' },
+    editingLevel: 'Düzenleme düzeyi', levels: ['Hafif (Light)', 'Orta (Medium)', 'Ağır (Heavy)'],
     sevLevel: 'Önem düzeyi', definition: 'Tanım (MQM’den uyarlanmıştır)', count: 'Hata sayısı', total: 'Toplam',
     severity: {
       critical: ['Kritik', 'Anlamı değiştirir veya okuru yanıltır'],
