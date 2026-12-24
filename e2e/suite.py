@@ -168,6 +168,8 @@ with sync_playwright() as p:
                     break
                 pg.wait_for_timeout(500)
             check(pg.locator('[data-testid=report-versions]').count() > 0, 'no report versions')
+            nums = pg.locator('[data-testid=saved-check] [data-testid=serial]').all_inner_texts()
+            check(nums[:3] == ['1', '2', '3'][:len(nums[:3])] and nums, f'cards not numbered: {nums[:3]}')
             return pg.locator('[data-testid=report-versions]').first.inner_text().replace('\n', ' | ')[:120]
 
         for btn in ('open-plain', 'open-marked-file', 'open-report'):
@@ -213,6 +215,9 @@ with sync_playwright() as p:
         d.fill('[data-testid=password]', a.password)
         d.click('[data-testid=sign-in]')
         d.wait_for_selector('[data-testid=tab-users]', timeout=30000)
+        d.click('[data-testid=tab-users]')
+        d.wait_for_selector('[data-testid=users] [data-testid=serial]', timeout=30000)
+        check(d.locator('[data-testid=users] [data-testid=serial]').first.inner_text() == '1', 'users not numbered')
         d.screenshot(path=os.path.join(a.out, 'dashboard.png'))
         d.close()
 

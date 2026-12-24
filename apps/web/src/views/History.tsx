@@ -1,3 +1,4 @@
+import Serial from '../components/Serial';
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, Stack, TextField, Typography } from '@mui/material';
 import SearchIcon from '@mui/icons-material/SearchRounded';
@@ -60,10 +61,11 @@ export default function History() {
       {openFailed && <Alert severity="error" sx={{ mb: 1.5 }}>{c.app.openFailed}</Alert>}
       {files && shownFiles.length === 0 && <Typography color="text.secondary" sx={{ mb: 3 }}>{c.app.noFiles}</Typography>}
       <Stack spacing={1.5} sx={{ mb: 4 }}>
-        {shownFiles.map((x) => (
+        {shownFiles.map((x, i) => (
           <Card key={x.reference} data-testid="saved-check">
             <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
               <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                <Serial n={i + 1} />
                 <Box sx={{ width: 44, height: 44, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: '#EFE8F5', color: 'primary.main', flexShrink: 0 }}><FileIcon /></Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.fileName}</Typography>
@@ -112,11 +114,12 @@ export default function History() {
       {error && <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert>}
       {items && items.length === 0 && <Typography color="text.secondary">{c.acct.noReports}</Typography>}
       <Stack spacing={1.5}>
-        {items?.map((r) => (
+        {items?.map((r, i) => (
           <Card key={r.reference} data-testid="history-item"
             sx={{ borderInlineStart: `5px solid ${r.revoked ? '#E5484D' : r.passed ? '#9AB000' : '#703E98'}` }}>
             <CardContent sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', py: 2 }}>
-              <Box sx={{ flex: 1, minWidth: { xs: '100%', sm: 220 } }}>
+              <Serial n={i + 1} />
+              <Box sx={{ flex: 1, minWidth: { xs: 'calc(100% - 44px)', sm: 220 } }}>
                 <Typography dir="ltr" sx={{ fontWeight: 700, textAlign: 'start', wordBreak: 'break-word' }}>{r.file_name}</Typography>
                 <Typography variant="body2" color="text.secondary" dir="ltr" sx={{ textAlign: 'start' }}>{r.reference}</Typography>
                 <Typography variant="body2" color="text.secondary"><bdi>{r.report_date}</bdi></Typography>
