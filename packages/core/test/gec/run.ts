@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { harperFor, gectorNode, lexiconNode } from '../engines.js';
 import { checkDocument } from '../../src/check.js';
+import { withServerRules } from '../serverlt.js';
 import { detectDialect } from '../../src/rules/consistency.js';
 import type { DocText, Finding } from '../../src/types.js';
 
@@ -39,7 +40,8 @@ async function main() {
   const t0 = performance.now();
   for (const [i, r] of rows.entries()) {
     const doc = textDoc(r.text);
-    const f = await checkDocument(doc, engines, { dialect: detectDialect(r.text), dialectAuto: true, levels: [1, 2], domains: [] } as never);
+    const opt = { dialect: detectDialect(r.text), dialectAuto: true, levels: [1, 2], domains: [] } as never;
+    const f = await withServerRules(doc, await checkDocument(doc, engines, opt), opt, engines.lexicon);
     out.push(JSON.stringify({ id: r.id, hyp: apply(r.text, f), n: f.length,
       f: f.map((x) => ({ s: x.start, e: x.end, p: x.problem, fix: x.suggestions?.[0], code: x.code, lvl: x.level, prob: x.params?.p })) }));
     if ((i + 1) % 25 === 0) process.stderr.write(`${i + 1}/${rows.length} ${((performance.now() - t0) / 1000).toFixed(0)}s\n`);

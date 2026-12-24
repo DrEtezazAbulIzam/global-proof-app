@@ -167,7 +167,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
 
       <Section n={5} title={T.sec.reviewer} />
       <Box className="avoid-break" sx={{ display: 'grid', gridTemplateColumns: d.qr ? '1.3fr 1fr 0.8fr auto' : '1.3fr 1fr 0.8fr', gap: 2, alignItems: 'start' }}>
-        <Box><b>{T.name}</b><Box dir="auto" sx={{ whiteSpace: 'pre-line', mt: 0.5, minHeight: 40 }}>{d.name ?? ''}</Box></Box>
+        <Box><b>{T.name}</b><Box dir="auto" sx={{ whiteSpace: 'pre-line', mt: 0.5, minHeight: 40, textAlign: rtl ? 'right' : 'left' }} data-testid="reviewer-name">{d.name ?? ''}</Box></Box>
         <Box><b>{T.signature}</b><Box sx={{ mt: 0.5, height: 60 }}>{d.signature && <img src={d.signature} alt="" style={{ maxHeight: 58, maxWidth: '100%' }} />}</Box></Box>
         <Box><b>{T.date}</b><Box sx={{ mt: 0.5 }}>{fmtDate(d.date)}</Box></Box>
         {d.qr && (

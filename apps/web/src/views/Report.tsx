@@ -105,7 +105,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
     reasons: Object.fromEntries(samples.flatMap((x) => x.shown).map((fi) => [fi.id, session.notes?.[fi.id] || message(fi.code, fi.params, reportLang)])),
     depth: (Math.min(3, Math.max(1, session.options.depth ?? 1)) as 1 | 2 | 3),
     rows: samples.flatMap((s) => s.shown), recommendation,
-    name: showName ? nameText.trim() : null, signature, qr: reg.state === 'done' && qrOn ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
+    name: showName ? nameText.trim() : null, signature, qr: qrOn ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
   };
 
   function onApprove(kind: 'pdf' | 'word') {
@@ -339,7 +339,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
           {template === 'academic'
             ? <AcademicReport d={academic} />
             : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'}
-                signature={signature} date={date} qr={reg.state === 'done' && qrOn ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
+                signature={signature} date={date} qr={qrOn ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
           </FitA4>
         </Box>
       </Stack>

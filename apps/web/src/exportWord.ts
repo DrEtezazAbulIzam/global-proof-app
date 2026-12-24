@@ -139,7 +139,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
   const reviewer = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders, visuallyRightToLeft: rtl,
     rows: [new TableRow({ children: [
-      c([P([L(T.name, { bold: true })]), ...(d.name ?? '').split('\n').map((s) => p([t(s, { rightToLeft: isAr(s) })], { bidirectional: isAr(s), alignment: isAr(s) ? AlignmentType.RIGHT : START }))], pct(36)),
+      c([P([L(T.name, { bold: true })]), ...(d.name ?? '').split('\n').map((s) => p([t(s, { rightToLeft: isAr(s) })], { bidirectional: isAr(s), alignment: isAr(s) || rtl ? AlignmentType.RIGHT : START }))], pct(36)),
       c([P([L(T.signature, { bold: true })]), P(img(sig, 150, 55))], pct(30)),
       c([P([L(T.date, { bold: true })]), P([t(fmtDate(d.date))])], pct(18)),
       c([C(img(qr, 70, 70)), ...(qr ? [C([L(T.verify, { size: 14, color: '777777' })])] : [])], pct(16)),

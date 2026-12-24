@@ -51,7 +51,7 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
     title: 'تقرير التدقيق اللغوي للنصوص الإنجليزية', subtitle: 'مراجعة لغوية للمادة الأكاديمية المقدَّمة',
     standards: 'معايير المراجعة: Editors Canada PES (النطاق) · ERRANT (أنواع الأخطاء) · MQM بتصرّف (مستويات الشدة)',
     unit: 'الكلية / القسم', reportNo: 'رقم التقرير', date: 'التاريخ',
-    sec: { info: 'معلومات الوثيقة', summary: 'ملخص الأخطاء', details: 'تفاصيل الأخطاء', recommendation: 'التوصية النهائية', reviewer: 'المراجع' },
+    sec: { info: 'معلومات الوثيقة', summary: 'ملخص الأخطاء', details: 'تفاصيل الأخطاء', recommendation: 'التوصية النهائية', reviewer: 'المدقق' },
     info: { title: 'عنوان المقال', description: 'الوصف', authors: 'المؤلف أو المؤلفون', department: 'الكلية / القسم', submission: 'تاريخ التقديم' },
     editingLevel: 'مستوى التحرير', levels: ['خفيف (Light)', 'متوسط (Medium)', 'ثقيل (Heavy)'],
     sevLevel: 'مستوى الشدة', definition: 'التعريف (مقتبس من MQM بتصرّف)', count: 'عدد الأخطاء', total: 'المجموع',

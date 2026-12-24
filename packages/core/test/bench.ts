@@ -9,6 +9,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadPdf, LAB } from './helpers.js';
 import { harperFor, gectorNode, lexiconNode } from './engines.js';
 import { checkDocument } from '../src/check.js';
+import { withServerRules } from './serverlt.js';
 import { detectDialect } from '../src/rules/consistency.js';
 import type { Finding } from '../src/types.js';
 
@@ -47,10 +48,12 @@ async function main() {
     // "auto": the variety is read from the document, as the app does by default
     const auto = key.dialect === 'auto';
     const dialect = auto ? detectDialect(doc.text) : key.dialect;
-    const findings: Finding[] = await checkDocument(doc, {
-      harper: await harperFor(dialect), gector: useGector ? await gectorNode() : undefined, lexicon: await lexiconNode(),
-    }, { dialect, dialectAuto: auto, levels: [1, 2], domains: ['medical'],
-      gectorKeepConfidence: Number(process.env.GLOBAL_PROOF_KEEP ?? 0.7) });
+    const opt = { dialect, dialectAuto: auto, levels: [1, 2], domains: ['medical'],
+      gectorKeepConfidence: Number(process.env.GLOBAL_PROOF_KEEP ?? 0.7) } as never;
+    const lexicon = await lexiconNode();
+    const findings: Finding[] = await withServerRules(doc, await checkDocument(doc, {
+      harper: await harperFor(dialect), gector: useGector ? await gectorNode() : undefined, lexicon,
+    }, opt), opt, lexicon);
     ms += performance.now() - t0;
     words += doc.words; pages += doc.pages;
     const used = new Set<number>();

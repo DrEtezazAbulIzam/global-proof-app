@@ -72,7 +72,9 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
             {f(c.app.fileOf, { i: Math.max(1, queue.findIndex((x) => x.status === 'checking') + 1), n: queue.length })}</Typography>}
           <Typography variant="h5" sx={{ mb: 1 }}>{c.app.checkingFile}</Typography>
           {fileName && <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{fileName}</Typography>}
-          {!progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, progress, server, serverStartedAt)}</Typography>}
+          {progress.waiting
+            ? <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="waiting-connection">{c.app.waitingConnection}</Typography>
+            : !progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, progress, server, serverStartedAt)}</Typography>}
           {dl && <Box data-testid="download-progress">
             <Typography sx={{ fontWeight: 700 }}>{f(c.app.downloadProgress, { got: mb(dl.got), total: mb(dl.total) })}</Typography>
             <Typography sx={{ fontWeight: 800, color: '#D9730D' }}>{f(c.app.downloadLeft, { eta: dlLeft ?? c.app.etaEstimating })}</Typography>

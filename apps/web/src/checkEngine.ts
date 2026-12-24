@@ -171,6 +171,11 @@ function harperFor(dialect: D) {
 export interface RunProgress extends Progress {
   /** model download, bytes */
   download?: { got: number; total: number };
+  /** the check runs on the server; waiting: the connection dropped and the app waits for it (the check goes on there) */
+  server?: boolean;
+  waiting?: boolean;
+  /** checks ahead of this one in the server's queue */
+  ahead?: number;
 }
 
 export async function runCheckHere(doc: DocText, opt: CheckOptions, onProgress: (p: RunProgress) => void): Promise<Finding[]> {

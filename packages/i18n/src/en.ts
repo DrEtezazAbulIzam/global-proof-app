@@ -229,6 +229,7 @@ export const en = {
     errorsFoundLabel: 'Number of errors',
     etaFinishing: 'Finishing…',
     etaEstimating: 'Estimating time left…',
+    waitingConnection: 'Checking continues on the server, waiting for the connection…',
     etaUnderMinute: 'Less than a minute left',
     etaMinutes: 'About {n} min left',
     estTime: 'Expected time',

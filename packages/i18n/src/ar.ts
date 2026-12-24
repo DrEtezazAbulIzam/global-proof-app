@@ -231,6 +231,7 @@ export const ar: Catalogue = {
     errorsFoundLabel: 'عدد الأخطاء',
     etaFinishing: 'جارٍ إنهاء التدقيق…',
     etaEstimating: 'جارٍ حساب الوقت المتبقي…',
+    waitingConnection: 'التدقيق مستمر على الخادم، بانتظار عودة الاتصال…',
     etaUnderMinute: 'أقل من دقيقة متبقية',
     etaMinutes: 'نحو {n} د متبقية',
     estTime: 'الوقت المتوقع',

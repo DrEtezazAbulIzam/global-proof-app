@@ -13,3 +13,4 @@ export { sampleFindings, qualityScore, DEFAULT_WEIGHTS, DEFAULT_SCORING, normali
 export { categoryOf, CATEGORIES, type Category } from './category.js';
 export { makeLexicon, type Lexicon } from './engines/lexicon.js';
 export type { LtMatch } from './engines/languagetool.js';
+export { toWire, fromWire, type WireDoc } from './wire.js';

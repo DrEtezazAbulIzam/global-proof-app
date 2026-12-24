@@ -8,7 +8,8 @@ import Home, { type QueueOptions } from './views/Home';
 import type { QueueItem } from './views/Checking';
 import Checking, { etaText, wholePercent } from './views/Checking';
 import { learnServerStep, planServer } from './eta';
-import { etaBegin } from './eta';
+import { etaBegin, etaDone, etaSource } from './eta';
+import { checkOnServer } from './serverCheck';
 import { depthOf, shownLevel } from './selection';
 import { detectDialect, properNames, touchesName } from '@global-proof/core';
 import Review from './views/Review';
@@ -343,7 +344,22 @@ export default function App() {
       // the whole check is one: the server's part is counted in the time and the progress from the start
       planServer(navigator.onLine && currentUser() ? doc.pages : 0, depthOf(opts));
       // only errors are shown: findings the engines are unsure of ("neutral") are left out
-      const [deviceFound, zones] = await Promise.all([runCheck(doc, opts, setProgress), zonesP]);
+      // online: the check runs on the server, and goes on there if the connection drops; on the device only when
+      // the document could not be sent or the server could not check it (it never just stops)
+      const checkP = (async () => {
+        if (navigator.onLine && currentUser()) {
+          etaSource('server');
+          const r = await checkOnServer(doc, opts, setProgress, () => me !== run.current);
+          if (r) return r.findings;
+          if (me !== run.current) throw new CheckStopped();
+        }
+        etaSource('device');
+        etaBegin(doc.pages, opts.levels.includes(2) ? [] : ['gector']);
+        // online without the model on this device: no surprise download of the model, the check goes on without it
+        const noModel = navigator.onLine && opts.levels.includes(2) && !(await modelCached());
+        return runCheck(doc, noModel ? { ...opts, withoutModel: true } as CheckOptions : opts, setProgress);
+      })();
+      const [deviceFound, zones] = await Promise.all([checkP.finally(() => etaDone()), zonesP]);
       const findings = proseOnly(deviceFound.map(shownLevel).filter((x) => x.severity !== 'neutral'), zones);
       if (me !== run.current) return null;
       const status: Record<string, Status> = {};
@@ -385,12 +401,7 @@ export default function App() {
 
   /** One file: as before. Several: one after another in the chosen order, each into the library when done. */
   async function startMany(files: { file: File; pages: number }[], options: CheckOptions, q: QueueOptions) {
-    if (navigator.onLine && options.levels.includes(2) && !(await modelCached())) {
-      const choice = await askModel();
-      setModelAsk(null);
-      if (!choice) return;
-      if (choice === 'without') options = { ...options, withoutModel: true } as CheckOptions;
-    }
+    // online the check runs on the server (nothing to download); offline it runs here with what this device has
     if (files.length === 1) { setQueue([]); await start(files[0].file, options); return; }
     const items: QueueItem[] = files.map((x) => ({ name: x.file.name, pages: x.pages, status: 'waiting' as const, file: x.file }));
     if (q.order === 'short') items.sort((a, b) => a.pages - b.pages);

@@ -231,6 +231,7 @@ export const tr: Catalogue = {
     errorsFoundLabel: 'Hata sayısı',
     etaFinishing: 'Bitiriliyor…',
     etaEstimating: 'Kalan süre hesaplanıyor…',
+    waitingConnection: 'Denetim sunucuda sürüyor, bağlantı bekleniyor…',
     etaUnderMinute: 'Bir dakikadan az kaldı',
     etaMinutes: 'Yaklaşık {n} dk kaldı',
     estTime: 'Tahmini süre',

@@ -30,7 +30,7 @@ export interface EffectivePrefs {
 // platform report options (set in the admin dashboard), kept on the device for offline use
 // plus the default letterhead the administration chose (null: the built-in University of Aleppo one)
 type Platform = ReportSettings & { letterhead: Letterhead | null };
-let platform: Platform = load<Platform>('platformReport', { qr: true, allow_user: true, letterhead: null });
+let platform: Platform = load<Platform>('platformReport', { qr: false, allow_user: true, letterhead: null });
 const listeners = new Set<(p: Platform) => void>();
 let fetched = false;
 export function refreshPlatformReport() {

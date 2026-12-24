@@ -9,8 +9,18 @@ import type { RunProgress } from './engine';
 const ORDER = ['extract', 'harper', 'gector', 'rules'] as const;
 type Stage = (typeof ORDER)[number];
 // first-time guesses for a mid-range phone, replaced by what this device measures
-const DEFAULT: Record<Stage, number> = { extract: 0.4, harper: 2.5, gector: 9, rules: 0.6 };
-const KEY = 'globalproof:stageSpeed';
+const DEVICE: Record<Stage, number> = { extract: 0.4, harper: 2.5, gector: 9, rules: 0.6 };
+// the server (measured: a 14-page article in about 23 seconds)
+const SERVER: Record<Stage, number> = { extract: 0.05, harper: 0.3, gector: 1.2, rules: 0.1 };
+let DEFAULT = DEVICE;
+let KEY = 'globalproof:stageSpeed';
+let onServer = false;
+/** where the check runs: the speeds of the server and of this device are learned apart */
+export function etaSource(where: 'server' | 'device') {
+  onServer = where === 'server';
+  DEFAULT = onServer ? SERVER : DEVICE;
+  KEY = onServer ? 'globalproof:stageSpeed:server' : 'globalproof:stageSpeed';
+}
 
 function measured(): Partial<Record<Stage, number>> {
   try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; }
@@ -20,6 +30,7 @@ function measured(): Partial<Record<Stage, number>> {
  * (seconds per page of the checks kept on this device), so even the first estimate fits this phone.
  */
 function scaledDefaults(): Record<Stage, number> {
+  if (onServer) return DEFAULT;
   try {
     const xs = (load<{ pages: number; check?: number }[]>('savedChecks', [])).filter((x) => x.check && x.pages);
     if (!xs.length) return DEFAULT;
@@ -64,6 +75,11 @@ function track(p: RunProgress) {
     run.stage = st; run.stageT0 = now; run.withSteps = false;
   }
   if (p.total > 1 && p.done > 0) run.withSteps = true;
+}
+
+/** The check finished: the last stage's time is learned too (the screen may never have shown "done"). */
+export function etaDone() {
+  if (run) track({ stage: 'done', done: 1, total: 1 } as RunProgress);
 }
 
 /** Seconds left, or null while there is nothing to go on yet. */

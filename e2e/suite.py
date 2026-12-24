@@ -119,17 +119,54 @@ with sync_playwright() as p:
             pg.click('[data-testid=cancel-file]')
             return ' '.join(t.split())
 
-        @test(f'{kind}: asked before the checker is downloaded; check without it works')
+        @test(f'{kind}: online, the check runs on the server (nothing downloaded)')
         def _():
+            jobs = []
+            pg.on('request', lambda r: jobs.append(r.url) if '/api/check-jobs' in r.url and r.method == 'POST' else None)
             pg.set_input_files('[data-testid=file-input]', PDF)
             pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
             pg.click('[data-testid=confirm-file]')
-            check(answer_model(pg, 'without'), 'no question before the download')
+            check(not answer_model(pg, 'without'), 'asked to download the model while online')
             pg.wait_for_selector('[data-testid=summary]', timeout=300000)
             n = pg.locator('[data-testid=total-in-report]').inner_text()
+            learned = pg.evaluate("Object.keys(localStorage).filter(k => k.includes('stageSpeed:server')).length")
             pg.goto(a.app)
             pg.wait_for_selector('[data-testid=start]', timeout=30000)
+            check(jobs, 'the document was not sent to the server')
+            check(learned, 'the server speed was not learned (time left)')
             return ' '.join(n.split())
+
+        @test(f'{kind}: connection lost during the check: it goes on, the result comes when back')
+        def _():
+            # the connection drops right after the document reached the server (the check is quick here, so the
+            # app's requests are cut rather than the whole browser going offline after an unknown moment)
+            cut = {'on': False}
+            def poll(route):
+                if cut['on'] and route.request.method == 'GET':
+                    route.abort('internetdisconnected')
+                else:
+                    route.continue_()
+            pg.route(re.compile(r'.*/api/check-jobs/[0-9a-f]+$'), poll)
+            pg.on('response', lambda r: cut.update(on=True) if r.url.endswith('/api/check-jobs') and r.status == 201 else None)
+            try:
+                pg.set_input_files('[data-testid=file-input]', PDF)
+                pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
+                pg.click('[data-testid=confirm-file]')
+                pg.wait_for_selector('[data-testid=waiting-connection]', timeout=60000)
+                pg.wait_for_timeout(8000)  # the server finishes meanwhile
+                waiting = pg.locator('[data-testid=summary]').count() == 0
+                cut['on'] = False
+                t = time.time()
+                pg.wait_for_selector('[data-testid=summary]', timeout=120000)
+                back = time.time() - t
+                n = pg.locator('[data-testid=total-in-report]').inner_text()
+            finally:
+                cut['on'] = False
+                pg.unroute(re.compile(r'.*/api/check-jobs/[0-9a-f]+$'))
+                pg.goto(a.app)
+                pg.wait_for_selector('[data-testid=start]', timeout=30000)
+            check(waiting, 'result shown while the connection was lost')
+            return f'result {back:.0f}s after the connection came back; ' + ' '.join(n.split())
 
         @test(f'{kind}: Light check finishes')
         def _():

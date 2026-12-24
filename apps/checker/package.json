@@ -1,0 +1,14 @@
+{
+  "name": "@global-proof/checker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@global-proof/core": "*",
+    "@huggingface/transformers": "^3",
+    "harper.js": "^3.2.0",
+    "onnxruntime-web": "^1"
+  }
+}
