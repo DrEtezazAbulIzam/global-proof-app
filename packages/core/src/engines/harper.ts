@@ -11,7 +11,8 @@ export interface HarperLintLike {
   lint_kind(): string;
   message(): string;
   get_problem_text(): string;
-  suggestions(): { get_replacement_text(): string }[];
+  /** kind(): 0 replace, 1 remove, 2 insert after the problem text */
+  suggestions(): { get_replacement_text(): string; kind?(): number }[];
 }
 export interface HarperLinterLike {
   lint(text: string, options?: { language?: string }): Promise<HarperLintLike[]>;
@@ -35,7 +36,12 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
   return lints.map((l) => {
     const { start, end } = l.span();
     const problem = text.slice(start, end);
-    let suggestions = l.suggestions().map((s) => s.get_replacement_text()).slice(0, 8);
+    // an insertion is shown and applied as the words with the addition ("For example" → "For example,"),
+    // never as the bare mark that would replace them
+    let suggestions = l.suggestions().map((s) => {
+      const kind = s.kind?.();
+      return kind === 2 ? problem + s.get_replacement_text() : kind === 1 ? '' : s.get_replacement_text();
+    }).slice(0, 8);
     // typos are usually two swapped letters ("detials" → "details"): rank by Damerau distance
     if (suggestions.length > 1 && /^[A-Za-z]+$/.test(problem)) {
       const sorted = (w: string) => w.toLowerCase().split('').sort().join('');
@@ -56,7 +62,7 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
     // a lower-case title ("dr. Hansen") is a capitalisation matter, handled by the rules, not a misspelling
     .filter((f) => !(f.code === 'harper.spelling' && /^(dr|mr|mrs|ms|prof)$/i.test(f.problem)))
     // a word is never split in two by the fix ("surgeon" → "surge on", "splitted" → "split ted"): the rules handle real slips
-    .filter((f) => !(f.suggestions[0] && /\s/.test(f.suggestions[0]) && !/\s/.test(f.problem)
+    .filter((f) => !(f.suggestions[0] && /\s/.test(f.suggestions[0]) && /^[A-Za-z]+$/.test(f.problem)
       && f.suggestions[0].replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()))
     // a vague "possible error" with nothing to suggest helps nobody: leave it out
     .filter((f) => !(f.code === 'harper.miscellaneous' && f.suggestions.length === 0))

@@ -1,0 +1,230 @@
+"""End-to-end test of the web app and the dashboard against a running stack (see e2e/up.sh).
+
+Each step is a named test; the run prints a table and writes e2e-results.json, and exits 1 if any test fails.
+Usage: python3 e2e/suite.py [--app URL] [--dash URL] [--out DIR] [--chrome PATH]
+"""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+
+from playwright.sync_api import sync_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from fixture import ERRORS, NEVER  # noqa: E402
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--app', default='http://127.0.0.1:18080/app/')
+ap.add_argument('--verify', default='http://127.0.0.1:18080/verify/')
+ap.add_argument('--dash', default='http://127.0.0.1:18082/')
+ap.add_argument('--email', default=os.environ.get('E2E_EMAIL', 'owner@example.com'))
+ap.add_argument('--password', default=os.environ.get('E2E_PASSWORD', 'owner pass 123'))
+ap.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'gp-e2e'))
+ap.add_argument('--chrome', default=os.environ.get('CHROME', '/usr/bin/google-chrome'))
+a = ap.parse_args()
+os.makedirs(a.out, exist_ok=True)
+PDF = os.path.join(a.out, 'fixture.pdf')
+subprocess.run([sys.executable, os.path.join(HERE, 'fixture.py'), PDF], check=True)
+
+results, errors = [], []
+
+
+def test(name):
+    def wrap(fn):
+        t = time.time()
+        try:
+            note = fn() or ''
+            results.append({'test': name, 'ok': True, 'sec': round(time.time() - t, 1), 'note': str(note)[:160]})
+        except Exception as e:  # noqa: BLE001
+            results.append({'test': name, 'ok': False, 'sec': round(time.time() - t, 1),
+                            'note': (str(e).split('\n')[0] or type(e).__name__)[:160]})
+            traceback.print_exc(limit=1)
+        return fn
+    return wrap
+
+
+def check(cond, msg):
+    if not cond:
+        raise AssertionError(msg)
+
+
+def watch(pg):
+    pg.on('pageerror', lambda e: errors.append(f'{pg.url[-30:]} pageerror: {str(e)[:200]}'))
+    pg.on('console', lambda m: errors.append(f'{pg.url[-30:]} console: {m.text[:200]}')
+          if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+
+
+def fresh(pg, lang):
+    pg.goto(a.app + 'index.html')
+    pg.wait_for_timeout(2500)
+    pg.evaluate(f'''localStorage.clear(); localStorage.setItem("globalproof:lang", JSON.stringify("{lang}"));
+        localStorage.setItem("globalproof:offlineModel", JSON.stringify("later"));
+        localStorage.setItem("globalproof:depth", JSON.stringify(1))''')
+    pg.reload()
+    pg.wait_for_selector('[data-testid=email]', timeout=30000)
+    pg.fill('[data-testid=email]', a.email)
+    pg.fill('[data-testid=password]', a.password)
+    pg.click('[data-testid=auth-submit]')
+    pg.wait_for_selector('[data-testid=start]', timeout=30000)
+
+
+def run_check(pg):
+    pg.set_input_files('[data-testid=file-input]', PDF)
+    pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
+    pg.click('[data-testid=confirm-file]')
+    pg.wait_for_selector('[data-testid=summary]', timeout=600000)
+
+
+def leaked_keys(text):
+    """i18n keys shown instead of words (e.g. "exportReport", "llm.fix")"""
+    text = re.sub(r'\S+@\S+|\S+\.(?:pdf|docx|com|org|net)\b|https?://\S+', ' ', text)  # emails, files, links
+    return sorted(set(re.findall(r'\b[a-z]+(?:\.[a-z][A-Za-z]+)+\b|\b[a-z]+[A-Z][a-z]+[A-Za-z]*\b', text)) - {'e.g'})
+
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path=a.chrome)
+    for kind, vp in (('desktop', {'width': 1300, 'height': 950}), ('mobile', {'width': 390, 'height': 844})):
+        ctx = b.new_context(viewport=vp, accept_downloads=True, is_mobile=kind == 'mobile', has_touch=kind == 'mobile')
+        pg = ctx.new_page()
+        watch(pg)
+        pg.add_init_script('window.print = () => {}')
+
+        @test(f'{kind}: sign in (ar, right to left)')
+        def _():
+            fresh(pg, 'ar')
+            check(pg.evaluate('document.dir || document.documentElement.dir') == 'rtl', 'page is not right to left')
+
+        @test(f'{kind}: Light check finishes')
+        def _():
+            t = time.time()
+            run_check(pg)
+            return f'{time.time() - t:.0f}s'
+
+        @test(f'{kind}: known errors found')
+        def _():
+            for t in pg.locator('[data-testid^=open-level-]').all():
+                t.click()
+                pg.wait_for_timeout(400)
+            found = ' || '.join(pg.locator('[data-testid=finding]').all_inner_texts())
+            miss = [w for w, _ in ERRORS if w.split()[-1] not in found]
+            check(not miss, f'missed: {miss}')
+            return f'{pg.locator("[data-testid=finding]").count()} findings'
+
+        @test(f'{kind}: names and references left alone')
+        def _():
+            found = ' || '.join(pg.locator('[data-testid=finding]').all_inner_texts())
+            bad = [n for n in NEVER if n.split()[0].rstrip(',') in found]
+            check(not bad, f'flagged: {bad}')
+
+        @test(f'{kind}: export article with errors (PDF)')
+        def _():
+            with pg.expect_download(timeout=120000) as d:
+                pg.click('[data-testid=export-article]')
+            path = os.path.join(a.out, f'{kind}-article.pdf')
+            d.value.save_as(path)
+            check(open(path, 'rb').read(4) == b'%PDF', 'not a PDF')
+            return f'{os.path.getsize(path) // 1024} KB'
+
+        @test(f'{kind}: total shown')
+        def _():
+            check(pg.locator('[data-testid=total-in-report]').count() > 0, 'no total')
+            return ' '.join(pg.inner_text('[data-testid=total-in-report]').split())
+
+        @test(f'{kind}: report opens')
+        def _():
+            pg.click('[data-testid=to-report]')
+            pg.wait_for_selector('[data-testid=report]', timeout=30000)
+            pg.wait_for_timeout(1500)
+            check(len(pg.inner_text('[data-testid=report]')) > 300, 'the report is empty')
+
+        @test(f'{kind}: export report (Word)')
+        def _():
+            if pg.locator('[data-testid=show-signature]').count():
+                pg.click('[data-testid=show-signature]')
+                pg.wait_for_timeout(400)
+            with pg.expect_download(timeout=120000) as d:
+                pg.locator('[data-testid=word]').first.click()
+            path = os.path.join(a.out, f'{kind}-report.docx')
+            d.value.save_as(path)
+            check(open(path, 'rb').read(2) == b'PK', 'not a Word file')
+
+        @test(f'{kind}: close report back to review')
+        def _():
+            pg.click('[data-testid=close-report]')
+            pg.wait_for_selector('[data-testid=summary]', timeout=15000)
+
+        @test(f'{kind}: library shows the check and report versions')
+        def _():
+            pg.goto(a.app + '#/history')
+            pg.wait_for_selector('[data-testid=history-item]', timeout=30000)
+            for _ in range(20):  # the library list loads from the server after the local one
+                if pg.locator('[data-testid=report-versions]').count():
+                    break
+                pg.wait_for_timeout(500)
+            check(pg.locator('[data-testid=report-versions]').count() > 0, 'no report versions')
+            return pg.locator('[data-testid=report-versions]').first.inner_text().replace('\n', ' | ')[:120]
+
+        for btn in ('open-plain', 'open-marked-file', 'open-report'):
+            @test(f'{kind}: library {btn}')
+            def _(btn=btn):
+                pg.goto(a.app + '#/history')
+                pg.wait_for_selector(f'[data-testid={btn}]', timeout=30000)
+                pg.locator(f'[data-testid={btn}]').first.click()
+                pg.wait_for_timeout(5000)
+                shown = pg.locator('[data-testid=file-viewer], [data-testid=report], [role=dialog]').count()
+                check(shown > 0, 'nothing opened')
+                check(pg.locator('text=/openFailed|تعذر فتح/').count() == 0, 'open failed message')
+
+        for lang, d in (('en', 'ltr'), ('tr', 'ltr'), ('ar', 'rtl')):
+            @test(f'{kind}: {lang} screens have no missing words')
+            def _(lang=lang, d=d):
+                pg.evaluate(f'localStorage.setItem("globalproof:lang", JSON.stringify("{lang}"))')
+                leaks = []
+                for route in ('', '#/history', '#/account'):
+                    pg.goto(a.app + route)
+                    pg.reload()
+                    pg.wait_for_timeout(2500)
+                    leaks += leaked_keys(pg.inner_text('body'))
+                    pg.screenshot(path=os.path.join(a.out, f'{kind}-{lang}-{route.strip("#/") or "home"}.png'))
+                check(pg.evaluate('document.dir || document.documentElement.dir') == d, f'direction is not {d}')
+                check(not leaks, f'untranslated: {sorted(set(leaks))[:8]}')
+        ctx.close()
+
+    @test('verify page answers an unknown reference')
+    def _():
+        pg = b.new_page()
+        r = pg.goto(a.verify + 'GP-00000000-NOTREAL?lang=ar')
+        check(r is not None and r.status < 500, f'status {r.status if r else "none"}')
+        pg.close()
+
+    @test('dashboard signs in')
+    def _():
+        d = b.new_page(viewport={'width': 1280, 'height': 900})
+        watch(d)
+        d.goto(a.dash)
+        d.wait_for_selector('[data-testid=email]', timeout=30000)
+        d.fill('[data-testid=email]', a.email)
+        d.fill('[data-testid=password]', a.password)
+        d.click('[data-testid=sign-in]')
+        d.wait_for_selector('[data-testid=tab-users]', timeout=30000)
+        d.screenshot(path=os.path.join(a.out, 'dashboard.png'))
+        d.close()
+
+    @test('no errors in the browser console')
+    def _():
+        check(not errors, '; '.join(errors[:3]))
+    b.close()
+
+w = max(len(r['test']) for r in results)
+for r in results:
+    print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['test']:{w}}  {r['sec']:6}s  {r['note']}")
+failed = sum(not r['ok'] for r in results)
+print(f'\n{len(results) - failed}/{len(results)} passed')
+json.dump({'results': results, 'console': errors}, open(os.path.join(a.out, 'e2e-results.json'), 'w'), ensure_ascii=False, indent=1)
+sys.exit(1 if failed else 0)

@@ -2,7 +2,8 @@
  * Benchmark @global-proof/core against the global-proof-lab answer keys
  * (same matching rules as global-proof-lab/tools/benchmark.py).
  *
- * Usage: npx tsx test/bench.ts [generated|heldout] [--no-gector] [--json out.json]
+ * Usage: npx tsx test/bench.ts [generated|heldout|/path/to/folder] [--no-gector] [--json out.json]
+ * A folder path scores any set of PDFs with *.key.json answer keys (e.g. the reviewed medical set).
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadPdf, LAB } from './helpers.js';
@@ -34,7 +35,7 @@ const ov = (a: [number, number], b: [number, number]) => a[0] < b[1] + 1 && b[0]
 async function main() {
   const set = process.argv[2] ?? 'heldout';
   const useGector = !process.argv.includes('--no-gector');
-  const dir = `${LAB}/testset/${set}`;
+  const dir = set.includes('/') ? set : `${LAB}/testset/${set}`;
   let caught = 0, total = 0, fa = 0, unloc = 0, words = 0, pages = 0, ms = 0;
   const byLevel: Record<number, [number, number]> = {};
   const fas: string[] = [], misses: string[] = [];

@@ -143,7 +143,11 @@ export class Gector {
   suggestion(tag: string, word: string): string {
     if (tag === '$DELETE') return '';
     if (tag.startsWith('$REPLACE_')) return tag.slice(9);
-    if (tag.startsWith('$APPEND_')) return `${word} ${tag.slice(8)}`;
+    if (tag.startsWith('$APPEND_')) {
+      const add = tag.slice(8);
+      // a clitic or closing mark joins the word ("year" + 's → "year's", not "year 's")
+      return /^(['’][a-z]*|n['’]t|[,.;:!?%)\]])$/i.test(add) ? word + add : `${word} ${add}`;
+    }
     if (tag === '$TRANSFORM_CASE_CAPITAL') return word.charAt(0).toUpperCase() + word.slice(1);
     if (tag === '$TRANSFORM_CASE_LOWER') return word.toLowerCase();
     if (tag === '$TRANSFORM_CASE_UPPER') return word.toUpperCase();
@@ -157,7 +161,9 @@ export class Gector {
   async lint(text: string, keepConfidence = 0.6, onProgress?: (done: number, total: number) => void):
     Promise<Omit<Finding, 'id'>[]> {
     const sents = sentences(text);
-    const tags = await this.tag(sents.map((s) => ['$START', ...s.map((x) => x.t)]), keepConfidence, 16,
+    // one sentence per run: the int8 model sets its activation scale over the whole batch, so a sentence's verdict
+    // changed with the sentences batched beside it ("The patients was followed" was found alone, missed in a paper)
+    const tags = await this.tag(sents.map((s) => ['$START', ...s.map((x) => x.t)]), keepConfidence, 1,
       (d, t) => onProgress?.(d, t));
     const out: Omit<Finding, 'id'>[] = [];
     sents.forEach((toks, si) => {
@@ -168,7 +174,9 @@ export class Gector {
         // "capitalise this word" at the start of a sentence
         if ((tag === '$TRANSFORM_CASE_CAPITAL' || tag === '$TRANSFORM_CASE_UPPER') && i > 1) return;
         const tk = toks[Math.max(0, i - 1)]; // a tag on $START refers to the first token
-        const sug = this.suggestion(tag, tk.t);
+        // an addition tagged on $START goes before the first word
+        const sug = i === 0 && tag.startsWith('$APPEND_') ? `${tag.slice(8)} ${tk.t}` : this.suggestion(tag, tk.t);
+        if (sug === tk.t) return; // a tag that changes nothing (a merge the text already has)
         const c = classifyGector(tag, tk.t, sug);
         out.push({
           start: tk.s, end: tk.e, problem: text.slice(tk.s, tk.e), suggestions: [sug],

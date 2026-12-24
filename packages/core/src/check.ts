@@ -237,7 +237,7 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   // a panel letter in a figure caption is not an article: "(Right groin) A Exposed muscle", "B Iliopubic tract"
   if (f.code === 'harper.miscellaneous' && /^[AB]$/.test(f.problem) && /^\s+[A-Z][a-z]/.test(after) && /[).:]\s*$/.test(before)) return true;
   // a correct word is never split in two: surgeon → "surge on", roadmap → "road map"
-  if (sug && /\s/.test(sug) && !/\s/.test(f.problem) && sug.replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()) return true;
+  if (sug && /\s/.test(sug) && /^[A-Za-z]+$/.test(f.problem) && sug.replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()) return true;
   // a numbered list item may start in lower case: "1. above the pubic bone; 2. medial to …"
   if (f.code === 'harper.capitalization' && /(?:^|\s)\d{1,2}[.)]\s*$/.test(before)) return true;
   // a heading or a short label line has no full stop: "Rule 7: Search for lipoma of the cord"
@@ -654,6 +654,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   if (engines.gector && opt.levels.includes(2)) {
     const g = await engines.gector.lint(text, opt.gectorKeepConfidence ?? devKeep() ?? 0.7,
       (done, total) => onProgress?.({ stage: 'gector', done, total }));
+    trace('gector-raw', g as Raw[], text);
     const accepted = new Set(words.map((w) => w.toLowerCase()));
     // the model splits "it's" into "it" + "'s": a fix "it" → "its" must replace the whole "it's"
     for (const x of g) {
@@ -682,7 +683,9 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   }
   onProgress?.({ stage: 'rules', done: 1, total: 1 });
 
+  trace('before-final', all, text);
   all = finalFilter(doc, text, zones, all, opt, engines.lexicon);
+  trace('final', all, text);
   all.sort((a, b) => a.start - b.start || a.end - b.end);
   const out = all.map((f, i) => ({ ...f, id: `f${i + 1}`, location: locate(doc, f.start, f.end) }));
   onProgress?.({ stage: 'done', done: 1, total: 1 });
