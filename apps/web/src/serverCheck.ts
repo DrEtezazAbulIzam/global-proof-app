@@ -11,6 +11,8 @@ import type { RunProgress } from './engine';
 interface Job { id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: RunProgress; error: string; findings: Finding[]; model: boolean; ahead?: number }
 
 const PENDING = 'globalproof:serverCheck';
+/** a check that nobody started within this time (nothing ahead of it) runs on the device instead */
+const START_WITHIN = 45_000;
 const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 
 async function gzip(text: string): Promise<{ body: BodyInit; gz: boolean }> {
@@ -43,6 +45,9 @@ export async function checkOnServer(doc: DocText, opt: CheckOptions, onProgress:
   try { localStorage.setItem(PENDING, job.id); } catch { /* full */ }
   onProgress({ ...job.progress, server: true } as RunProgress);
   let failures = 0;
+  // the server took the document but nobody started it (its worker not running): check on the device
+  const sent = Date.now();
+  let started = false;
   try {
     for (;;) {
       if (stopped()) { void call(`/check-jobs/${job.id}`, { method: 'DELETE' }).catch(() => {}); return null; }
@@ -67,6 +72,11 @@ export async function checkOnServer(doc: DocText, opt: CheckOptions, onProgress:
         return { findings: j.findings, model: j.model };
       }
       if (j.status === 'error') return null;
+      if (j.status === 'running') started = true;
+      if (!started && !j.ahead && Date.now() - sent > START_WITHIN) {
+        void call(`/check-jobs/${j.id}`, { method: 'DELETE' }).catch(() => {});
+        return null;
+      }
       onProgress({ ...(j.progress?.stage ? j.progress : { stage: 'extract', done: 0, total: 1 }), server: true, ahead: j.ahead } as RunProgress);
     }
   } finally {
