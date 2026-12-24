@@ -116,6 +116,10 @@ export const tr: Catalogue = {
     'consistency.capitalisation': 'Başka yerlerde farklı büyük harfle yazılmış: tutarlı olarak {suggestion} kullanın.',
     'rule.apostrophe': 'İyelik kesme işareti eksik: {suggestion}.',
     'rule.sentenceCapital': 'Cümle büyük harfle başlamalı: {suggestion}.',
+    'rule.headingDot': 'Bölüm numarasından sonra nokta yanlış yerde: {problem} → {suggestion}.',
+    'rule.twoGroups': 'İki grup karşılaştırılırken karşılaştırma derecesi kullanılır: {problem} yerine {suggestion}.',
+    'rule.citation.after': 'Kaynak gösterimi tutarsız: belgenin geri kalanında kaynak noktadan sonra geliyor ({example}); burada önce: {problem}.',
+    'rule.citation.before': 'Kaynak gösterimi tutarsız: belgenin geri kalanında kaynak noktadan önce geliyor ({example}); burada sonra: {problem}.',
   },
 
   report: {

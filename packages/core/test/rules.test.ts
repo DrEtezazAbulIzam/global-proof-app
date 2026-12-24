@@ -161,3 +161,24 @@ describe('plural subject with a singular verb', () => {
     expect(fix('Myers has shown this. Statistics is hard.')).toEqual([]);
   });
 });
+
+describe('heading dot, citation placement, two groups', () => {
+  it('flags "3.1 .Study Design" but not decimals', async () => {
+    const { headingNumberDot } = await import('../src/rules/mechanics.js');
+    expect(headingNumberDot('Intro text.\n3.1 .Study Design\nBody').map((f) => f.params?.problem)).toEqual(['3.1 .']);
+    expect(headingNumberDot('mean was 3.1 . Then')).toEqual([]);
+  });
+  it('flags the minority citation style, ignoring "et al."', async () => {
+    const { citationPlacement } = await import('../src/check.js');
+    const t = 'One fact.[1] Two facts.[2] Three facts.[3] A different one [4]. Smith et al. [5] showed it.';
+    const r = citationPlacement(t);
+    expect(r.map((f) => f.code)).toEqual(['rule.citation.after']);
+    expect(r[0].params?.problem).toBe('one [4].');
+  });
+  it('flags "the highest" only with two groups', async () => {
+    const { twoGroupSuperlative } = await import('../src/rules/mechanics.js');
+    const two = 'Patients were divided into two groups (A and C). The highest infection rate was in group A compared with group C.';
+    expect(twoGroupSuperlative(two).map((f) => f.suggestions[0])).toEqual(['higher']);
+    expect(twoGroupSuperlative('Patients were divided into two groups, then three groups. The highest rate was in group A compared with group C.')).toEqual([]);
+  });
+});

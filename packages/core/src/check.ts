@@ -187,6 +187,34 @@ function frontMatter(doc: DocText): [number, number] | null {
   return [from, abs.index];
 }
 
+/**
+ * Citations placed both after the full stop ("cases.[5]") and before it ("disease [6].") in one document: the less
+ * used placement is reported, so the document follows one style. Brackets read reversed from right-to-left pages
+ * ("]5[") count too. The reference list itself is left out.
+ */
+export function citationPlacement(full: string): Raw[] {
+  const refAt = full.search(/\n[ \t]*(?:references|bibliography)\b/i);
+  const text = refAt > full.length * 0.3 ? full.slice(0, refAt) : full;
+  const CITE = String.raw`(?:\[\s*\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\s*\]|\]\s*\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\s*\[)`;
+  // "et al. [6]", "Fig. [3]": the full stop belongs to an abbreviation, not to the sentence
+  const ABBR = /(?:^|[^A-Za-z])(?:al|etc|e\.g|i\.e|n\.s|vs|cf|Fig|Figs|fig|figs|No|Nos|Ref|Refs|ref|refs|Eq|Eqs|Suppl|ed|eds|Vol|vol|p|pp)$/;
+  const after = [...text.matchAll(new RegExp(String.raw`[A-Za-z)]\s?(\.)\s*${CITE}`, 'g'))]
+    .filter((m) => !ABBR.test(text.slice(Math.max(0, (m.index ?? 0) - 12), (m.index ?? 0) + 1)));
+  const before = [...text.matchAll(new RegExp(String.raw`[A-Za-z)]\s*${CITE}\s*(\.)`, 'g'))];
+  const minority = after.length >= 3 && before.length >= 1 && after.length >= 2 * before.length ? { list: before, style: 'after' }
+    : before.length >= 3 && after.length >= 1 && before.length >= 2 * after.length ? { list: after, style: 'before' } : null;
+  if (!minority) return [];
+  const first = (minority.style === 'after' ? after : before)[0];
+  const example = text.slice(text.slice(0, first.index ?? 0).search(/\S*$/), (first.index ?? 0) + first[0].length).replace(/\s+/g, ' ').trim();
+  return minority.list.map((m) => {
+    const dot = (m.index ?? 0) + m[0].lastIndexOf('.');
+    const from = text.slice(0, m.index ?? 0).search(/\S*$/);
+    const shown = text.slice(from, (m.index ?? 0) + m[0].length).replace(/\s+/g, ' ').trim();
+    return { start: dot, end: dot + 1, problem: '.', suggestions: [], code: `rule.citation.${minority.style}`,
+      params: { problem: shown, example }, source: 'consistency' as const, mqm: 'style/inconsistent' as const, level: 2 as const, severity: 'minor' as const };
+  });
+}
+
 /** The character at `at` is the first of its printed line (the line of the previous letter is another). */
 function startsPrintedLine(doc: DocText, at: number): boolean {
   let k = at - 1;
@@ -723,7 +751,7 @@ function finalFilter(doc: DocText, text: string, zones: [number, number][], all:
     // "(n) 22 25 55" / "Open excision"): not a capital inside a sentence
     && !(f.code === 'consistency.capitalisation' && startsPrintedLine(doc, f.start))
     // figure labels, table cells and other short pieces set apart on the page: only their spelling is checked
-    && !(f.mqm !== 'linguistic/spelling' && doc.labels?.some(([a, b]) => f.start < b && a < f.end))
+    && !(f.mqm !== 'linguistic/spelling' && f.code !== 'rule.headingDot' && doc.labels?.some(([a, b]) => f.start < b && a < f.end))
     // acronyms are not "corrected" in case (CDS → CDs)
     && !(/capitali[sz]ation|casing/.test(f.code) && /^[A-Z]{2,}$/.test(f.problem))
     // en dash suggested inside citation brackets [17-19]
@@ -779,8 +807,10 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   // deterministic level-1 rules fill gaps left by Harper
   for (const x of mechanicsRules(text)) {
     const hit = all.filter((y) => overlaps(x, y));
-    // a clear-cut rule wins over a style remark on the same words ("an another": an error, not redundancy)
-    if (hit.length && hit.every((y) => y.level === 3)) all = all.filter((y) => !hit.includes(y));
+    // a clear-cut rule wins over a style remark on the same words ("an another": an error, not redundancy),
+    // and the heading-number rule over a bare "space before the full stop" on the same spot
+    if (hit.length && (hit.every((y) => y.level === 3) || (x.code === 'rule.headingDot' && hit.every((y) => y.code === 'harper.formatting'))))
+      all = all.filter((y) => !hit.includes(y));
     if (!all.some((y) => overlaps(x, y))) all.push(x);
   }
   trace('after-mechanics', all, text);
@@ -808,6 +838,8 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
       .filter((x) => !(x.code === 'gector.replace' && accepted.has(x.problem.toLowerCase()))));
   }
 
+  // where the citation stands against the full stop: one way through the document (most papers: after or before)
+  if (opt.levels.includes(2)) all.push(...citationPlacement(doc.text).filter((x) => !all.some((y) => overlaps(x, y))));
   onProgress?.({ stage: 'rules', done: 0, total: 1 });
   if (opt.levels.includes(2)) all.push(...patternRules(text, engines.lexicon).filter((x) => !all.some((y) => overlaps(x, y))));
   if (opt.levels.includes(2)) {

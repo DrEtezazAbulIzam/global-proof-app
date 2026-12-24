@@ -114,6 +114,10 @@ export const en = {
     'consistency.capitalisation': 'Capitalised differently elsewhere: use {suggestion} consistently.',
     'rule.apostrophe': 'Missing possessive apostrophe: {suggestion}.',
     'rule.sentenceCapital': 'A sentence should start with a capital letter: {suggestion}.',
+    'rule.headingDot': 'Full stop in the wrong place after the section number: {problem} → {suggestion}.',
+    'rule.twoGroups': 'Two groups are compared with the comparative: {suggestion}, not {problem}.',
+    'rule.citation.after': 'Citation placed inconsistently: elsewhere in this document it follows the full stop ({example}); here it comes before it: {problem}.',
+    'rule.citation.before': 'Citation placed inconsistently: elsewhere in this document it comes before the full stop ({example}); here it follows it: {problem}.',
   },
 
   report: {

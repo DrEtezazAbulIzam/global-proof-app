@@ -116,6 +116,10 @@ export const ar: Catalogue = {
     'consistency.capitalisation': 'الأحرف الكبيرة مختلفة في مواضع أخرى: يُوحَّد الشكل إلى {suggestion}.',
     'rule.apostrophe': 'علامة الملكية (الفاصلة العليا) ناقصة: الصواب {suggestion}.',
     'rule.sentenceCapital': 'يجب أن تبدأ الجملة بحرف كبير: {suggestion}.',
+    'rule.headingDot': 'نقطة في غير موضعها بعد رقم العنوان: {problem} ← {suggestion}.',
+    'rule.twoGroups': 'المقارنة بين مجموعتين تكون بصيغة التفضيل للاثنين: {suggestion} بدلاً من {problem}.',
+    'rule.citation.after': 'موضع المرجع غير موحّد: يأتي المرجع في هذا المستند بعد النقطة ({example})، وهنا قبلها: {problem}.',
+    'rule.citation.before': 'موضع المرجع غير موحّد: يأتي المرجع في هذا المستند قبل النقطة ({example})، وهنا بعدها: {problem}.',
   },
 
   report: {

@@ -294,5 +294,45 @@ export function knownSlips(text: string): Raw[] {
 export function mechanicsRules(text: string): Raw[] {
   return [...lowercaseSentenceStart(text), ...thenThan(text), ...missingApostrophe(text), ...spaceBeforePunct(text),
     ...articleAnother(text), ...possessiveConfusion(text), ...whichForPerson(text), ...objectPronounSubject(text),
-    ...singularSubjectAgreement(text), ...titleCase(text), ...repeatedAcrossComma(text), ...doubledWord(text), ...itsForItIs(text), ...knownSlips(text)];
+    ...singularSubjectAgreement(text), ...titleCase(text), ...repeatedAcrossComma(text), ...doubledWord(text), ...itsForItIs(text), ...knownSlips(text), ...headingNumberDot(text), ...twoGroupSuperlative(text)];
+}
+
+/** "3.1 .Study Design", "4 .Statistical Results": a full stop after the space, before the heading's first word. */
+export function headingNumberDot(text: string): Raw[] {
+  const out: Raw[] = [];
+  // at the start of a line, or a numbered sub-heading (3.1) run into the line before it
+  for (const m of text.matchAll(/(?:(?:^|\n)[ \t]*(\d{1,2}(?:\.\d{1,2})*)|(?<=\s)(\d{1,2}(?:\.\d{1,2})+))([ \t]+\.)(?=[A-Z])/g)) {
+    const num = m[1] ?? m[2], gap = m[3];
+    const s = (m.index ?? 0) + m[0].length - gap.length;
+    out.push({ start: s, end: s + gap.length, problem: gap, suggestions: [' '], code: 'rule.headingDot',
+      params: { problem: `${num}${gap}`, suggestion: `${num} ` }, source: 'rule', mqm: 'linguistic/punctuation', level: 1, severity: 'minor' });
+  }
+  return out;
+}
+
+/**
+ * A study of two groups: "the highest infection rate was recorded in the primary closure group, … compared with …
+ * in the open excision group" compares two, so the comparative is right (higher). Only when the document compares
+ * two groups and the sentence holds the comparison.
+ */
+const COMPARATIVE_OF: Record<string, string> = { highest: 'higher', lowest: 'lower', largest: 'larger', smallest: 'smaller', longest: 'longer',
+  shortest: 'shorter', greatest: 'greater', best: 'better', worst: 'worse', fastest: 'faster', slowest: 'slower' };
+export function twoGroupSuperlative(text: string): Raw[] {
+  if (!/\b(?:two groups|both groups|the two (?:groups|techniques|methods|arms)|two-group|between the two)\b/i.test(text)) return [];
+  if (/\b(?:three|four|five|six|several|multiple) (?:groups|arms|techniques|methods)\b/i.test(text)) return [];
+  const out: Raw[] = [];
+  // sentences end at a full stop before a capital (not the one in "13.64%")
+  for (const m of text.matchAll(/[^\n]+?(?:[.!?](?=\s+[A-Z(\[]|\s*$)|(?=\n)|$)/g)) {
+    const sent = m[0];
+    if (!/\bgroups?\b/i.test(sent) || !/\b(?:compared with|compared to|versus|vs\.?|than)\b/i.test(sent)) continue;
+    // "the highest … in the … group": a superlative naming one group of the two
+    const sup = /\bthe (highest|lowest|largest|smallest|longest|shortest|greatest|best|worst|fastest|slowest)\b/i.exec(sent);
+    if (!sup) continue;
+    const word = sup[1], fix = COMPARATIVE_OF[word.toLowerCase()];
+    const s = (m.index ?? 0) + sup.index + sup[0].length - word.length;
+    const suggestion = word[0] === word[0].toUpperCase() ? fix[0].toUpperCase() + fix.slice(1) : fix;
+    out.push({ start: s, end: s + word.length, problem: word, suggestions: [suggestion], code: 'rule.twoGroups',
+      params: { problem: word, suggestion }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'minor' });
+  }
+  return out;
 }
