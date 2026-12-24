@@ -1,29 +1,52 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Box, IconButton, Stack, Typography } from '@mui/material';
+import { Box, Dialog, IconButton, Stack, Typography } from '@mui/material';
 import ZoomInIcon from '@mui/icons-material/ZoomInRounded';
 import ZoomOutIcon from '@mui/icons-material/ZoomOutRounded';
 import FitIcon from '@mui/icons-material/FitScreenRounded';
+import FullIcon from '@mui/icons-material/OpenInFullRounded';
+import CloseIcon from '@mui/icons-material/CloseRounded';
 
 const A4 = 794; // A4 width in CSS pixels
+const MAX = 4;
 
 /**
  * Shows the report exactly as the exported page (A4 width), scaled down to fit a phone screen:
- * nothing wraps differently on screen and in the file, and there is no sideways scrolling.
- * When printing, the scale is removed.
+ * nothing wraps differently on screen and in the file. When printing, the scale is removed.
+ * `zoomable`: zoom with two fingers (pinch), a double tap, or the buttons, and open the page full screen.
  */
 export default function FitA4({ children, zoomable }: { children: ReactNode; zoomable?: boolean }) {
+  const [full, setFull] = useState(false);
+  if (!zoomable) return <Page>{children}</Page>;
+  return (
+    <Box>
+      <Page zoomable onFull={() => setFull(true)}>{children}</Page>
+      <Dialog fullScreen open={full} onClose={() => setFull(false)} data-testid="report-full"
+        slotProps={{ paper: { sx: { bgcolor: '#E9E4EF' } } }}>
+        <Box sx={{ p: 1, height: '100%', display: 'flex', flexDirection: 'column' }}>
+          <Page zoomable fill onClose={() => setFull(false)}>{children}</Page>
+        </Box>
+      </Dialog>
+    </Box>
+  );
+}
+
+function Page({ children, zoomable, fill, onFull, onClose }: {
+  children: ReactNode; zoomable?: boolean; fill?: boolean; onFull?: () => void; onClose?: () => void;
+}) {
   const outer = useRef<HTMLDivElement>(null);
+  const sizer = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [h, setH] = useState<number | undefined>(undefined);
   const [rtl, setRtl] = useState(false);
-  // zoom over the fitted size (1 = the whole width of the page on screen), for reading small print on a phone
+  // zoom over the fitted size (1 = the whole width of the page on screen)
   const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
   useEffect(() => {
     const measure = () => {
       const w = outer.current?.clientWidth ?? A4;
-      const sc = Math.min(1, w / A4);
-      setScale(sc);
+      setScale(Math.min(1, w / A4));
       // right-to-left pages: the wide box sits against the right edge, so it is scaled from there
       setRtl(!!outer.current && getComputedStyle(outer.current).direction === 'rtl');
       setH(inner.current?.scrollHeight ?? 0); // the page's own height (a transform does not change it)
@@ -39,33 +62,88 @@ export default function FitA4({ children, zoomable }: { children: ReactNode; zoo
     const r = !!outer.current && getComputedStyle(outer.current).direction === 'rtl';
     if (r !== rtl) setRtl(r);
   });
+
+  // two fingers: the page follows the fingers at once (no re-render while moving), kept under the pinch point
+  useEffect(() => {
+    const el = outer.current;
+    if (!zoomable || !el) return;
+    let g: { d0: number; z0: number; z: number; px: number; py: number; sx: number; sy: number } | null = null;
+    let lastTap = 0;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const apply = (z: number) => {
+      const k = scale * z;
+      if (sizer.current) { sizer.current.style.width = `${A4 * k}px`; sizer.current.style.height = `${(h ?? 0) * k}px`; }
+      if (inner.current) inner.current.style.transform = `scale(${k})`;
+    };
+    const start = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const r = el.getBoundingClientRect();
+        const px = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, py = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
+        g = { d0: dist(e.touches), z0: zoomRef.current, z: zoomRef.current, px, py, sx: el.scrollLeft, sy: el.scrollTop };
+        el.style.overflow = 'auto';
+      } else if (e.touches.length === 1) {
+        // double tap: twice the size, or back to the whole page
+        const now = Date.now();
+        if (now - lastTap < 300) { e.preventDefault(); setZoom(zoomRef.current > 1 ? 1 : 2); lastTap = 0; } else lastTap = now;
+      }
+    };
+    const move = (e: TouchEvent) => {
+      if (!g || e.touches.length !== 2) return;
+      e.preventDefault();
+      const z = Math.min(MAX, Math.max(1, (g.z0 * dist(e.touches)) / g.d0));
+      const f = z / g.z;
+      apply(z);
+      // keep the point under the fingers in place (right to left: scrollLeft counts from the right edge, below 0)
+      if (getComputedStyle(el).direction === 'rtl') {
+        const pr = el.clientWidth - g.px;
+        el.scrollLeft = -((-el.scrollLeft + pr) * f - pr);
+      } else el.scrollLeft = (el.scrollLeft + g.px) * f - g.px;
+      el.scrollTop = (el.scrollTop + g.py) * f - g.py;
+      g.z = z;
+    };
+    const end = () => { if (g) { const z = Math.round(g.z * 10) / 10; g = null; setZoom(z); } };
+    el.addEventListener('touchstart', start, { passive: false });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    return () => {
+      el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
+    };
+  }, [zoomable, scale, h]);
+
   const k = scale * zoom;
   const scaled = k !== 1;
-  // the sizer takes the scaled page's size, so a zoomed page scrolls across its whole width and height
   const page = (
-    <Box ref={outer} className="fit-a4" sx={{ width: '100%', overflow: zoom > 1 ? 'auto' : 'hidden', maxHeight: zoom > 1 ? '80vh' : undefined,
+    <Box ref={outer} className="fit-a4" sx={{ width: '100%', overflow: zoom > 1 || fill ? 'auto' : 'hidden', touchAction: zoomable ? 'pan-x pan-y' : undefined,
+      WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', ...(fill ? { flex: 1, minHeight: 0 } : zoom > 1 ? { maxHeight: '80vh' } : {}),
       '@media print': { height: 'auto !important', maxHeight: 'none !important', overflow: 'visible' } }}>
-      <Box sx={{ width: scaled ? A4 * k : '100%', height: scaled && h !== undefined ? h * k : 'auto',
-        '@media print': { width: '100% !important', height: 'auto !important' } }}>
+      {/* the sizer takes the scaled page's size, so a zoomed page scrolls across its whole width and height */}
+      <Box ref={sizer} style={{ width: scaled ? A4 * k : '100%', height: scaled && h !== undefined ? h * k : 'auto' }}
+        sx={{ '@media print': { width: '100% !important', height: 'auto !important' } }}>
         <Box ref={inner}
           // inline on purpose: the right-to-left style plugin would flip 'right' into 'left' again
-          style={{ transformOrigin: rtl ? 'top right' : 'top left' }} sx={{ width: scaled ? A4 : '100%', transform: scaled ? `scale(${k})` : 'none',
-          '@media print': { width: '100% !important', transform: 'none !important' } }}>
+          style={{ transformOrigin: rtl ? 'top right' : 'top left', transform: scaled ? `scale(${k})` : 'none', width: scaled ? A4 : '100%' }}
+          sx={{ willChange: zoomable ? 'transform' : undefined, '@media print': { width: '100% !important', transform: 'none !important' } }}>
           {children}
         </Box>
       </Box>
     </Box>
   );
   if (!zoomable) return page;
+  const btn = { bgcolor: '#fff', border: '1px solid #DCCFE8', '&:hover': { bgcolor: '#F3EDF8' } };
   return (
-    <Box>
-      <Stack direction="row" spacing={0.5} sx={{ justifyContent: 'center', alignItems: 'center', mb: 1, '@media print': { display: 'none' } }} data-testid="zoom">
-        <IconButton size="small" onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} disabled={zoom <= 1} data-testid="zoom-out"><ZoomOutIcon /></IconButton>
-        <Typography sx={{ fontWeight: 800, minWidth: 52, textAlign: 'center' }} data-testid="zoom-level">{Math.round(zoom * 100)}%</Typography>
-        <IconButton size="small" onClick={() => setZoom((z) => Math.min(3, z + 0.5))} disabled={zoom >= 3} data-testid="zoom-in"><ZoomInIcon /></IconButton>
-        <IconButton size="small" onClick={() => setZoom(1)} disabled={zoom === 1} data-testid="zoom-fit"><FitIcon /></IconButton>
+    <>
+      <Stack direction="row" spacing={0.75} sx={{ justifyContent: 'center', alignItems: 'center', mb: 1, '@media print': { display: 'none' } }} data-testid="zoom">
+        <IconButton size="small" sx={btn} onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} disabled={zoom <= 1} data-testid="zoom-out"><ZoomOutIcon /></IconButton>
+        <Typography sx={{ fontWeight: 800, minWidth: 56, textAlign: 'center' }} data-testid="zoom-level">{Math.round(zoom * 100)}%</Typography>
+        <IconButton size="small" sx={btn} onClick={() => setZoom((z) => Math.min(MAX, z + 0.5))} disabled={zoom >= MAX} data-testid="zoom-in"><ZoomInIcon /></IconButton>
+        <IconButton size="small" sx={btn} onClick={() => setZoom(1)} disabled={zoom === 1} data-testid="zoom-fit"><FitIcon /></IconButton>
+        {onFull && <IconButton size="small" sx={btn} onClick={onFull} data-testid="zoom-full"><FullIcon /></IconButton>}
+        {onClose && <IconButton size="small" sx={{ ...btn, color: 'error.main' }} onClick={onClose} data-testid="zoom-close"><CloseIcon /></IconButton>}
       </Stack>
       {page}
-    </Box>
+    </>
   );
 }

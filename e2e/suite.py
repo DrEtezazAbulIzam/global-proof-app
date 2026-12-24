@@ -195,6 +195,27 @@ with sync_playwright() as p:
             pg.screenshot(path=os.path.join(a.out, f'{kind}-zoom.png'))
             pg.click('[data-testid=zoom-fit]')
             pg.wait_for_timeout(300)
+            if kind == 'mobile':
+                # two fingers moving apart (pinch), as on a phone
+                box = pg.locator('.fit-a4').last.bounding_box()
+                cx, cy = box['x'] + box['width'] / 2, box['y'] + 150
+                cdp = pg.context.new_cdp_session(pg)
+                pts = lambda d: [{'x': cx - d, 'y': cy, 'id': 1}, {'x': cx + d, 'y': cy, 'id': 2}]
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': pts(30)})
+                for d in range(40, 130, 10):
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pts(d)})
+                    pg.wait_for_timeout(30)
+                cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                pg.wait_for_timeout(400)
+                pinched = pg.inner_text('[data-testid=zoom-level]')
+                check(int(pinched.rstrip('%')) > 200, f'pinch zoom gave {pinched}')
+                pg.click('[data-testid=zoom-fit]')
+            pg.click('[data-testid=zoom-full]')
+            pg.wait_for_selector('[data-testid=report-full] [data-testid=zoom-close]', timeout=10000)
+            pg.wait_for_timeout(900)
+            pg.screenshot(path=os.path.join(a.out, f'{kind}-report-full.png'))
+            pg.click('[data-testid=report-full] [data-testid=zoom-close]')
+            pg.wait_for_timeout(500)
 
         @test(f'{kind}: report as the template (ERRANT, editing level, Arial)')
         def _():
