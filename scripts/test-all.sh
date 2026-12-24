@@ -3,7 +3,7 @@
 #   1 unit tests (core)            2 API tests (pytest)             3 accuracy on the lab answer keys (bench)
 #   4 PDF reading order            5 GEC benchmarks, ERRANT (--gec)  6 end-to-end, web app + dashboard (--e2e)
 # Usage: bash scripts/test-all.sh [--gec] [--e2e]     (--all = both)
-# Paths: GP_API, GP_LAB (default: sibling folders), GP_GEC_DATA (GEC data, see packages/core/test/gec/README.md)
+# Paths: GP_API, GP_LAB (default: sibling folders), GP_MED (medical set, test/medical/README.md), GP_GEC_DATA (GEC data, see packages/core/test/gec/README.md)
 set -uo pipefail
 APP=$(cd "$(dirname "$0")/.." && pwd)
 API=${GP_API:-$APP/../global-proof-api}
@@ -33,6 +33,14 @@ if [ -d "$LAB/testset" ]; then
       && python3 -c "import json; r=json.load(open('/tmp/bench-$set.json')); print(f\"recall {r['recall']:.3f}  precision {r['precision']:.3f}  ({r['caught']}/{r['total']} errors, {r['falseAlarms']} false alarms)\"); exit(0 if r['recall']>=0.97 and r['precision']>=0.95 else 1)" \
       | tee -a "$OUT"; exit "${PIPESTATUS[0]}"); done_step $?
   done
+fi
+
+MED=${GP_MED:-/tmp/medpmc}
+if [ -d "$MED/injected" ]; then
+  step "3. Accuracy on published medical articles with known errors (PubMed Central)"
+  (cd "$APP/packages/core" && npx tsx test/bench.ts "$MED/injected" --json /tmp/bench-med.json >/dev/null 2>&1 \
+    && python3 -c "import json; r=json.load(open('/tmp/bench-med.json')); print(f\"recall {r['recall']:.3f}  precision {r['precision']:.3f}  ({r['caught']}/{r['total']} errors, {r['falseAlarms']} other findings)\")" \
+    | tee -a "$OUT"; exit "${PIPESTATUS[0]}"); done_step $?
 fi
 
 step "4. PDF reading order (normalized edit distance, as OmniDocBench)"

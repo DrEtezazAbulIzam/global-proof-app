@@ -68,7 +68,8 @@ export function skipZones(text: string): [number, number][] {
   for (const r of referenceEntries(text)) z.push(r);
   add(/\b(?:[A-Z] ){3,}[A-Z]\b/g);
   // tables: cells are read as broken text; from the caption to the abbreviations line (or the next paragraph)
-  for (const t of text.matchAll(/\bTable\s+\d+[:.][^\n]*/g)) {
+  // a caption starts its own line; "as shown in Table 2. We then…" is a sentence of the text, checked like the rest
+  for (const t of text.matchAll(/(?<=^|\n)[ \t]*Table\s+\d+[:.][^\n]*/g)) {
     const from = t.index ?? 0;
     const rest = text.slice(from, from + 8000);
     const abbr = /\bAbbreviations?:[^\n]*/.exec(rest);
@@ -222,6 +223,44 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   // not with the plural after the verb ("was females")
   if (/^(was|is|has)$/i.test(f.problem) && /^(were|are|have)$/i.test(sug ?? '')
     && /\b(most|much|all|some|part|half|majority|rest|remainder|none)\s+of\s+(the|this|that|our|their|its)\s+(sample|group|cohort|population|study|team|staff|class|panel|series|population|total)\s*$/i.test(before)) return true;
+  // what review of 20 published medical articles (PubMed Central) showed to be false alarms:
+  // a figure panel or label letter read as a unit: "Figure 1B" → "byte"
+  if (/^\s*bytes?$/i.test(sug ?? '')) return true;
+  // "complex care needs must", "how baseline amyloid predicts", "time-resolved flow": a noun or a clause, not "needs to"
+  if (f.code === 'harper.wordChoice' && sug && sug.toLowerCase() === `${f.problem.toLowerCase()} to`) return true;
+  // "adherence to prescribed care", "contribute to improved outcomes": an adjective after the preposition "to"
+  if (f.code === 'harper.wordChoice' && /^to [a-z]+ed$/i.test(f.problem) && sug && /^to [a-z]+$/i.test(sug) && /^\s+[a-z]/.test(after)) return true;
+  // a prefixed medical term is not another word: deidentified (≠ unidentified), noninfected, nontolerable
+  if (f.code === 'harper.wordChoice' && /^(non|de|un|in|dis|post|pre|anti|re)[a-z]{4,}$/i.test(f.problem) && sug && /^[a-z]+$/i.test(sug)
+    && sug.slice(-5).toLowerCase() === f.problem.slice(-5).toLowerCase()) return true;
+  // "treatment effect heterogeneity", "the side effect", "no effect": effect as a noun, not the verb affect
+  if (/^effects?$/i.test(f.problem) && /^affects?$/i.test(sug ?? '') && !/\b(?:to|will|would|can|could|may|might|must|should|not|does|did|do|they|we|it|that|which|who)\s*$/i.test(before)) return true;
+  // "all of whom had": whom after a preposition is right
+  if (/^whom$/i.test(f.problem) && /\b(?:of|to|with|for|by|from|among|about|whom)\s*$/i.test(before)) return true;
+  // a capital A or B inside a sentence is a label, not an article: "part A", "Figure 1, A and B", "LSIDS-A", "protein 1A"
+  if (f.code === 'harper.miscellaneous' && /^[AB]$/.test(f.problem) && midSentence(text, f.start)) return true;
+  // the index i in a formula or a list: "node i", "Σ i =1", "i) the European Academy"
+  if (f.code === 'harper.capitalization' && f.problem === 'i' && (/^\s*[)=,.;:]/.test(after) || /\b(?:node|provider|item|subject|participant|patient|study|group|class|unit|index|for|each|of)\s*$/i.test(before) || /[Σ∑=(]\s*$/.test(before))) return true;
+  // the verb after an index letter is not "I am": "node i is part of", "item j is"
+  if (/^(?:is|was|has)$/i.test(f.problem) && /\b[ijkn]\s+$/.test(before) && !/(?:^|[.!?]\s+)[ijkn]\s+$/.test(before)) return true;
+  // a one-letter prefix with a hyphen: p-Chk1, p-value, t-test, z-score
+  if (f.code === 'harper.capitalization' && /^[a-z]$/.test(f.problem) && /^-[A-Za-z0-9]/.test(after)) return true;
+  // AMA style writes "ie," and "eg," without full stops
+  if (f.code === 'harper.formatting' && /^(?:ie|eg),?$/i.test(f.problem)) return true;
+  // a hyphen in a code or a number range when the document writes its ranges with hyphens (house style):
+  // NCT 2014-004223-46, P/N 3910-00, "CSMS 0-6"; an en dash is suggested only where the document uses both
+  if (f.code === 'harper.formatting' && f.problem === '-' && /\d$/.test(before) && /^\d/.test(after)) {
+    const hy = (text.match(/\d-\d/g) ?? []).length, en = (text.match(/\d–\d/g) ?? []).length;
+    if (hy >= 3 * en || /\d{3,}$/.test(before) || /^\d{3,}/.test(after)) return true;
+  }
+  // a comma inside a technical label: "PD ave,q1", "max,std", "Figure 3a,b"
+  if (f.code === 'harper.punctuation' && f.problem === ',' && /(?:^|\s)[A-Za-z0-9]{1,4}$/.test(before) && /^[A-Za-z0-9]{1,4}(?:\s|[),.;]|$)/.test(after)) return true;
+  // "In addition to PET imaging": a preposition, not an opening phrase that takes a comma
+  if (f.code === 'harper.punctuation' && /^in addition$/i.test(f.problem) && /^\s+to\b/i.test(after)) return true;
+  // a word in quotation marks is a label and keeps its capital: the "Significant" results, the "Deafness" case
+  if (f.code === 'consistency.capitalisation' && /["“”']\s*$/.test(before)) return true;
+  // inpatients / outpatients are patients of a kind, not a misspelling of "patients"
+  if (f.source === 'gector' && /^(?:in|out)patients?$/i.test(f.problem)) return true;
   // spelling: a suggestion far from the word means the dictionary lacks a real word (bushfires → backfires,
   // icefloe → inflow); a possessive of another word is never the fix (dinos → din's, floresiensis → florescence's)
   if (f.mqm === 'linguistic/spelling' && f.source === 'harper' && sug) {
@@ -252,7 +291,10 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   if (f.code === 'gector.appendPunct' && /\)$/.test(f.problem)) return true;
   // the species part of a Latin name after its genus (Homo floresiensis, Pan troglodytes troglodytes)
   const first = f.problem.split(/\s+/)[0];
+  // (a capitalised dictionary word opening the sentence is not a genus: "Whereas prevvious work")
+  const prevAt = f.start - before.length + before.lastIndexOf(prevWord);
   if (/^[a-z]{5,}$/.test(first) && /^[A-Z][a-z]{2,}$/.test(prevWord) && LATIN_EPITHET.test(first)
+    && (midSentence(text, prevAt) || !engineKnows?.(prevWord.toLowerCase()))
     && ((f.mqm === 'linguistic/spelling' && !engineKnows?.(first)) || f.code === 'harper.repetition')) return true;
   // repetition on purpose ("really, really", "again and again" is not this): only words that repeat for emphasis
   if (f.code === 'harper.repetition' && /^(really|very|so|much|far|again|more|many),?\s+\1$/i.test(f.problem)) return true;
@@ -315,17 +357,45 @@ export function patternRules(text: string, lexicon?: (w: string) => boolean): Ra
   // Historians has / the participants was: a plural person or thing noun as the subject of a singular verb.
   // Only endings that are almost never surnames (-ians, -ists, -ents, -ants, -ors, -ees, -ives; not -ers: Rogers, Myers)
   const PLURAL_FIX: Record<string, string> = { has: 'have', is: 'are', was: 'were', does: 'do' };
-  for (const m of text.matchAll(/(?:^|[.!?]\s+|\b(?:[Tt]he|[Tt]hese|[Tt]hose|[Mm]any|[Mm]ost|[Aa]ll|[Ss]ome|[Oo]ur|[Tt]heir|[Bb]oth|[Ss]everal|[Oo]ther|[Ss]uch)\s+)([A-Za-z]+(?:ians|ists|ents|ants|ors|ees|ives))\s+(has|is|was|does)\b/gm)) {
+  // the subject opens the sentence or clause, or follows a determiner, a number or an abbreviation:
+  // "Historians has", "Previous studies has", "only 23 participants has", "HS patients has", "stated, participants was"
+  for (const m of text.matchAll(/(?:^|[.!?]\s+(?:[A-Z][a-z]+\s+)?|,\s+|\b\d+\s+|\b[A-Z]{2,5}\s+|\b(?:[Tt]he|[Tt]hese|[Tt]hose|[Mm]any|[Mm]ost|[Aa]ll|[Ss]ome|[Oo]ur|[Tt]heir|[Bb]oth|[Ss]everal|[Oo]ther|[Ss]uch)\s+)([A-Za-z]+(?:ians|ists|ents|ants|ors|ees|ives|dies|gies|pies|ties))\s+(has|is|was|does)\b/gm)) {
     const noun = m[1], lower = noun.toLowerCase();
-    if (!known(lower) || !known(lower.slice(0, -1))) continue;
-    // "the relationship with our parents is": the noun ends a prepositional phrase, the subject is earlier
-    if (/\b(?:of|with|for|to|in|on|from|by|about|among|between|than|like|without|under|over|after|before|during|against|toward|towards|including)\s+$/i
-      .test(text.slice(Math.max(0, (m.index ?? 0) - 25), (m.index ?? 0) + m[0].indexOf(noun)).replace(/\S+\s+$/, (w) => (/^(the|these|those|many|most|all|some|our|their|both|several|other|such)\s+$/i.test(w) ? '' : w)))) continue;
+    const singular = /ies$/.test(lower) ? lower.slice(0, -3) + 'y' : lower.slice(0, -1);
+    if (!known(lower) || !known(singular) || /^(species|series)$/.test(lower)) continue;
+    // "the relationship with our parents is", "between friends and their parents is": the noun ends a prepositional
+    // phrase (a preposition among the few words before it, in the same clause), the subject is earlier
+    const lead = text.slice(Math.max(0, (m.index ?? 0) - 60), (m.index ?? 0) + m[0].indexOf(noun)).split(/[,.;:!?]/).pop() ?? '';
+    if (lead.trim().split(/\s+/).slice(-4).some((w) => /^(?:of|with|for|to|in|on|from|by|about|among|between|than|like|without|under|over|after|before|during|against|toward|towards|including|amongst)$/i.test(w))) continue;
     // a capitalised word that also stands capitalised inside a sentence is a name (Wants, Lyons)
     if (/^[A-Z]/.test(noun) && new RegExp(`[a-z,;]\\s+${noun}\\b`).test(text)) continue;
     const verb = m[2], s = (m.index ?? 0) + m[0].length - verb.length;
     out.push({ start: s, end: s + verb.length, problem: verb, suggestions: [PLURAL_FIX[verb]], code: 'harper.agreement',
       params: { problem: verb, suggestion: PLURAL_FIX[verb] }, source: 'rule', mqm: 'linguistic/agreement', level: 2, severity: 'major' });
+  }
+  // "contributes to it's underdiagnosis": after a preposition only the possessive its can stand
+  for (const m of text.matchAll(/\b(?:to|of|for|with|on|about|by|from|into|regarding|despite)\s+(it['’]s)\s+(?!been\b|not\b|also\b|just\b)[a-z]/gi)) {
+    const s0 = (m.index ?? 0) + m[0].lastIndexOf(m[1]);
+    out.push({ start: s0, end: s0 + m[1].length, problem: m[1], suggestions: ['its'], code: 'harper.miscellaneous',
+      params: { problem: m[1], suggestion: 'its' }, source: 'rule', mqm: 'linguistic/spelling', level: 1, severity: 'major' });
+  }
+  // "regardless of there BMI", "after there robotic revision": after a preposition, there before a noun is their
+  for (const m of text.matchAll(/\b(?:of|after|before|for|with|about|on|from|by|despite|during|regarding)\s+(there)\s+([a-z]+|\d+)/gi)) {
+    if (/^(is|are|was|were|be|being|been|will|would|may|might|can|could|should|must|has|have|had|seems?|appears?|exists?|remains?|and|or|in|at|to|for|as|is)$/i.test(m[2])) continue;
+    const s0 = (m.index ?? 0) + m[0].indexOf(m[1], m[0].length - m[1].length - m[2].length - 2);
+    out.push({ start: s0, end: s0 + 5, problem: m[1], suggestions: [m[1][0] === 'T' ? 'Their' : 'their'], code: 'harper.miscellaneous',
+      params: { problem: m[1], suggestion: 'their' }, source: 'rule', mqm: 'linguistic/spelling', level: 1, severity: 'major' });
+  }
+  // "two group,", "two third (n = 818)", "many dimension involved": a number before a singular noun
+  // (not "both … and …", "multiple regression", "multiple imputation": a pair or a fixed term)
+  for (const m of text.matchAll(/\b(two|three|four|five|six|seven|eight|nine|ten|several|many|few|various)\s+([a-z]{4,})(?=\s*[,.;:)(]|\s+(?:of|in|with|were|that|which|who|from|at|per|for|involved|included|studied|compared)\b)/gi)) {
+    const n = m[2];
+    if (/s$/.test(n) || /^(research|data|evidence|information|staff|personnel|equipment|software|feedback|advice|knowledge|people|children|women|criteria|sheep|fish|hundred|thousand|million|billion|dozen|percent|times|other|others|more|less|such|each|which|those|these|them|then|than|when|where|were|year|years)$/i.test(n)) continue;
+    const plural = /(s|x|z|ch|sh)$/.test(n) ? n + 'es' : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's';
+    if (!known(n) || !known(plural) || /(ing|ed|ly|ive|ous|al|ful|less|able|ible|ic|ent|ant)$/.test(n)) continue;
+    const s0 = (m.index ?? 0) + m[0].length - n.length;
+    out.push({ start: s0, end: s0 + n.length, problem: n, suggestions: [plural], code: 'gector.number',
+      params: { problem: n, suggestion: plural }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'major' });
   }
   // systems that augments / models which performs
   for (const m of text.matchAll(/\b([a-z]{3,}[^s\W'])s\s+(that|which|who)\s+([a-z]{3,}[^s\W]s)\s+([a-z]+)/g)) {
@@ -557,6 +627,9 @@ export function masked(doc: DocText): { zones: [number, number][]; text: string 
 }
 
 /** A spelling finding that is not a slip: a variety's spelling, a name, a hyphenated prefix, a known word… */
+/** WHO International Nonproprietary Names: common stems of drug names (INN stem book) */
+const INN_STEM = /(?:mab|cept|tinib|nib|ciclib|lisib|parib|sertib|degib|zomib|vastatin|pril|sartan|olol|dipine|conazole|azole|mycin|micin|cillin|floxacin|cycline|previr|buvir|asvir|vir|glutide|tide|gliptin|gliflozin|parin|xaban|gatran|platin|taxel|rubicin|tecan|dronate|lukast|setron|tidine|prazole|oxetine|triptan|semide|thiazide|caine|curium|barbital|azepam|zolam|trexate|citabine|fovir)$/i;
+
 function spellingDoubtful(doc: DocText, text: string, f: Raw, freq: Map<string, number>, lexicon?: (w: string) => boolean): boolean {
   if (f.mqm !== 'linguistic/spelling') return false;
   return isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0])
@@ -568,6 +641,14 @@ function spellingDoubtful(doc: DocText, text: string, f: Raw, freq: Map<string, 
     || britishOf(f.problem, f.suggestions[0])
     // a prefix written with a hyphen (socio-economic, intra-individual) or a broken fragment (ng, al)
     || text[f.end] === '-' || /^[a-z]{1,2}$/.test(f.problem)
+    // a unit after a number: 130/85 mmHg, 3.5 kU/L, 50,000/mmc
+    || (f.problem.length <= 5 && /(?:\d\s?|\/)$/.test(text.slice(Math.max(0, f.start - 2), f.start)))
+    // gene, cell and product names with capitals inside: mMDSCs, gMDSC, cBAF, iTero, eGFR, siRNA
+    || /^[a-z]{1,3}[A-Z]/.test(f.problem)
+    // a drug name built on a WHO INN stem: atezolizumab, osimertinib, ceralasertib, olaparib
+    || (!f.suggestions[0] || editDistance(f.problem.toLowerCase(), f.suggestions[0].toLowerCase()) >= 3) && INN_STEM.test(f.problem)
+    // a name with letters of another language: Hørsholm, Müller, Gómez
+    || /[À-ÖØ-öø-ÿĀ-ž]/.test(f.problem)
     // the document's own vocabulary (three times or more) and the dictionaries
     || (freq.get(f.problem.toLowerCase()) ?? 0) >= 3 || !!lexicon?.(f.problem);
 }
@@ -584,7 +665,8 @@ const SHORT_WORDS = new Set(['a', 'an', 'as', 'at', 'be', 'by', 'do', 'go', 'he'
 function spacedHeading(text: string, start: number, end: number): boolean {
   const before = /(?:^|\s)([A-Za-z]{1,2}) $/.exec(text.slice(Math.max(0, start - 4), start));
   const after = /^ ([A-Za-z]{1,2})(?:\s|$)/.exec(text.slice(end, end + 4));
-  const frag = (m: RegExpExecArray | null) => !!m && !SHORT_WORDS.has(m[1].toLowerCase())
+  // two capitals are an abbreviation, a whole word: "HS paitents", "CT scans"
+  const frag = (m: RegExpExecArray | null) => !!m && !SHORT_WORDS.has(m[1].toLowerCase()) && !/^[A-Z]{2}$/.test(m[1])
     && (m.index > 0 || start - 4 <= 0 || /\s/.test(text[start - 4] ?? ' ') || m[0].length === 4);
   return frag(before) || (!!after && !SHORT_WORDS.has(after[1].toLowerCase()));
 }

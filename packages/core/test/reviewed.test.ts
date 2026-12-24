@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { doubledWord, itsForItIs } from '../src/rules/mechanics.js';
+import { doubledWord, itsForItIs, repeatedAcrossComma } from '../src/rules/mechanics.js';
 import { capitalisationRule, dialectRule, variantRule } from '../src/rules/consistency.js';
 
 // Cases from hand review of edited text: each line is a real slip that must be found, or a correct text that
 // must not be flagged.
 describe('reviewed cases', () => {
+  it('a graded scale is not a repetition (very mild, mild, moderate)', () => {
+    expect(repeatedAcrossComma('scores indicate very mild, mild, moderate, and severe dementia').length).toBe(0);
+    expect(repeatedAcrossComma('the patients were seen, seen again').length).toBe(1);
+  });
   it('finds doubled words, not words that repeat on purpose', () => {
     expect(doubledWord('they want to to carefully examine').length).toBe(1);
     expect(doubledWord('Australian and and Canadian scientists').length).toBe(1);

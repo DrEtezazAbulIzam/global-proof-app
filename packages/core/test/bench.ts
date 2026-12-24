@@ -9,6 +9,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { loadPdf, LAB } from './helpers.js';
 import { harperFor, gectorNode, lexiconNode } from './engines.js';
 import { checkDocument } from '../src/check.js';
+import { detectDialect } from '../src/rules/consistency.js';
 import type { Finding } from '../src/types.js';
 
 interface KeyError { left: string; erroneous: string; right: string; type: string; level: number }
@@ -43,9 +44,12 @@ async function main() {
     const key = JSON.parse(readFileSync(`${dir}/${k}`, 'utf8'));
     const doc = await loadPdf(`${dir}/${key.document}`);
     const t0 = performance.now();
+    // "auto": the variety is read from the document, as the app does by default
+    const auto = key.dialect === 'auto';
+    const dialect = auto ? detectDialect(doc.text) : key.dialect;
     const findings: Finding[] = await checkDocument(doc, {
-      harper: await harperFor(key.dialect), gector: useGector ? await gectorNode() : undefined, lexicon: await lexiconNode(),
-    }, { dialect: key.dialect, levels: [1, 2], domains: ['medical'],
+      harper: await harperFor(dialect), gector: useGector ? await gectorNode() : undefined, lexicon: await lexiconNode(),
+    }, { dialect, dialectAuto: auto, levels: [1, 2], domains: ['medical'],
       gectorKeepConfidence: Number(process.env.GLOBAL_PROOF_KEEP ?? 0.7) });
     ms += performance.now() - t0;
     words += doc.words; pages += doc.pages;

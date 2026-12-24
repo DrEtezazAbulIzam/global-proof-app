@@ -242,6 +242,8 @@ export function repeatedAcrossComma(text: string): Raw[] {
     // a capitalised word is a name: "Aleppo, Aleppo" (city, province), "New York, New York" — intended
     if (/^[A-Z]/.test(m[1])) continue;
     const s = m.index ?? 0;
+    // a graded scale: "very mild, mild, moderate", "less severe, severe": the first word is qualified, the second is not
+    if (/\b(?:very|mildly|moderately|extremely|less|more|most|least|slightly|highly|not)\s+$/i.test(text.slice(Math.max(0, s - 14), s))) continue;
     out.push(rawRule(s, s + m[0].length, m[0], m[1], 'harper.repetition', 'linguistic/grammar'));
   }
   return out;
