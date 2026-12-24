@@ -54,7 +54,7 @@ export const saveIndex = (xs: SavedSummary[]) => { save(INDEX, xs.slice(0, LIST)
 
 /** What changes the saved check (server progress ticks do not): used to skip needless saves. */
 export function checkSignature(s: Session): string {
-  return [s.reference, s.findings.length, Object.values(s.status).join(''), JSON.stringify(s.edits), JSON.stringify(s.selection),
+  return [s.reference, s.findings.length, Object.values(s.status).join(''), JSON.stringify(s.edits), JSON.stringify(s.notes ?? {}), JSON.stringify(s.selection),
     JSON.stringify(s.excluded ?? {}), s.server?.status ?? '', s.exports?.length ?? 0].join('|');
 }
 

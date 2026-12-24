@@ -120,7 +120,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
     width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
     rows: [
       new TableRow({ tableHeader: true, children: [head('#', 5, true), head(T.col.page, 9, true), head(T.col.line, 8, true),
-        head(T.col.sentence, 44), head(T.col.fix, 22), head(T.col.level, 12, true)] }),
+        head(T.col.sentence, 36), head(T.col.fix, 16), head(T.col.reason, 18), head(T.col.level, 8, true)] }),
       ...(d.rows.length ? d.rows.map((f, i) => {
         const r = rowParts(f, d.lang);
         return new TableRow({ cantSplit: true, children: [
@@ -130,9 +130,10 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
           // the English sentence keeps its own direction
           c([p([t(r.before, { size: 17 }), t(r.error, { size: 17, bold: true, highlight: HighlightColor.YELLOW }), t(r.after, { size: 17 })], { alignment: AlignmentType.LEFT })]),
           c([p([L(r.fix, { size: 17 })], { bidirectional: rtl && isAr(r.fix), alignment: isAr(r.fix) ? AlignmentType.RIGHT : AlignmentType.LEFT })]),
+          c([p([L(d.reasons[f.id] ?? '', { size: 16 })], { bidirectional: rtl && isAr(d.reasons[f.id] ?? ''), alignment: isAr(d.reasons[f.id] ?? '') ? AlignmentType.RIGHT : AlignmentType.LEFT })]),
           c([C([L(T.severity[f.severity][0], { size: 17 })])]),
         ] });
-      }) : [new TableRow({ children: [c([C([L(T.noRows, { size: 17, color: '777777' })])], { columnSpan: 6 })] })]),
+      }) : [new TableRow({ children: [c([C([L(T.noRows, { size: 17, color: '777777' })])], { columnSpan: 7 })] })]),
     ],
   });
   const reviewer = new Table({

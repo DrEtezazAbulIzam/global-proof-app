@@ -7,6 +7,7 @@
  *   -> level filter -> locate (page, line, rectangles, sentence) -> sort.
  */
 import { runHarper, type HarperLinterLike } from './engines/harper.js';
+import { articleHeader } from './pdf/header.js';
 import type { Gector } from './engines/gector.js';
 import { fromLanguageTool, type LtMatch } from './engines/languagetool.js';
 import { consistencyRules, dialectEvidence, isDialectVariant } from './rules/consistency.js';
@@ -46,7 +47,8 @@ export function skipZones(text: string): [number, number][] {
   add(/[^\n]*\b(?:Received|Accepted|Revised|Published online|Available online|First published)\b\s*:?[^\n]*\b(?:19|20)\d{2}\b[^\n]*/g);
   add(/(?:^|\n)[ \t]*(?:©|\(c\)|Copyright\b|DOI\b|doi:|https?:\/\/doi)[^\n]*/gi);
   // the reference list: from its heading to the end (or to an appendix)
-  const ref = /(?:^|\n)[ \t]*(?:[IVXLC]+\.?|\d+\.?)?[ \t]*(?:references|bibliography|works cited|literature cited|reference list|cited literature)[ \t]*:?[ \t]*(?=\n|$)/gi;
+  // (the heading may share its line with the first entry: "REFERENCES [1] …")
+  const ref = /(?:^|\n)[ \t]*(?:[IVXLC]+\.?|\d+\.?)?[ \t]*(?:references|bibliography|works cited|literature cited|reference list|cited literature)[ \t]*:?[ \t]*(?=\n|$|\[1\]|1\.\s)/gi;
   let m: RegExpExecArray | null; let last: RegExpExecArray | null = null;
   while ((m = ref.exec(text))) last = m;
   if (last && (last.index ?? 0) > text.length * 0.3) {
@@ -166,6 +168,29 @@ function ukUsPair(a: string, b?: string): boolean {
 }
 
 /** A capitalised word in the middle of a sentence is a name ("…College, North Canton"), not "There" at a start. */
+/**
+ * The authors and their affiliations on the first page: from the end of the article's title to the abstract.
+ * Names ("Alaa aldin Etr") and addresses are never corrected.
+ */
+function frontMatter(doc: DocText): [number, number] | null {
+  const { title } = articleHeader(doc);
+  if (!title) return null;
+  const head = doc.text.slice(0, 6000);
+  const t = head.replace(/\s+/g, ' ').indexOf(title) >= 0 ? head.search(new RegExp(title.split(/\s+/).slice(-2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'))) : -1;
+  const abs = /(?:^|\n|\s)(abstract|summary)\b/i.exec(head);
+  if (t < 0 || !abs || abs.index <= t) return null;
+  const from = t + title.split(/\s+/).slice(-2).join(' ').length;
+  return abs.index - from < 2500 ? [from, abs.index] : null;
+}
+
+/** The character at `at` is the first of its printed line (the line of the previous letter is another). */
+function startsPrintedLine(doc: DocText, at: number): boolean {
+  let k = at - 1;
+  while (k >= 0 && /\s/.test(doc.text[k])) k--;
+  if (k < 0) return true;
+  return doc.lines[2 * k] !== doc.lines[2 * at] || doc.lines[2 * k + 1] !== doc.lines[2 * at + 1];
+}
+
 function midSentence(text: string, at: number): boolean {
   const before = text.slice(Math.max(0, at - 4), at);
   return !/(^|[.!?:"“\n]\s*)$/.test(before) && at > 0;
@@ -235,6 +260,9 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
     && sug.slice(-5).toLowerCase() === f.problem.slice(-5).toLowerCase()) return true;
   // "treatment effect heterogeneity", "the side effect", "no effect": effect as a noun, not the verb affect
   if (/^effects?$/i.test(f.problem) && /^affects?$/i.test(sug ?? '') && !/\b(?:to|will|would|can|could|may|might|must|should|not|does|did|do|they|we|it|that|which|who)\s*$/i.test(before)) return true;
+  // "the follow-up period extended for six months": the -ed word is the verb, no "was" is missing
+  if (f.code === 'gector.missingWord' && sug && new RegExp(`^${f.problem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} (?:was|were|is|are)$`, 'i').test(sug)
+    && /^\s+[a-z]+ed\s+(?:for|to|from|over|until|into|across|through|beyond|by|in|throughout)\b/.test(after)) return true;
   // "all of whom had": whom after a preposition is right
   if (/^whom$/i.test(f.problem) && /\b(?:of|to|with|for|by|from|among|about|whom)\s*$/i.test(before)) return true;
   // a capital A or B inside a sentence is a label, not an article: "part A", "Figure 1, A and B", "LSIDS-A", "protein 1A"
@@ -614,7 +642,8 @@ function trace(where: string, all: Raw[], text: string) {
  * on the device and on the server.
  */
 export function masked(doc: DocText): { zones: [number, number][]; text: string } {
-  const zones = skipZones(doc.text).map(([a, b]) => {
+  const fm = frontMatter(doc);
+  const zones = [...skipZones(doc.text), ...(fm ? [fm] : [])].map(([a, b]) => {
     while (a > 0 && /\w/.test(doc.text[a - 1])) a--;
     while (b < doc.text.length && /\w/.test(doc.text[b])) b++;
     return [a, b] as [number, number];
@@ -686,6 +715,9 @@ function finalFilter(doc: DocText, text: string, zones: [number, number][], all:
     && !(f.mqm === 'linguistic/spelling' && /^[a-z]{3,}[A-Z][a-z]{2,}$/.test(f.problem))
     // a capital after a run-in label ("Possible risks include—Return of the hernia", "operation—Your hernia")
     && !(/case|capitali[sz]ation/.test(f.code) && /^[A-Z]/.test(f.problem) && /[—:]\s*$/.test(doc.text.slice(Math.max(0, f.start - 2), f.start)))
+    // a capital that starts a printed line follows a heading or a table cell ("1. Introduction" / "Pilonidal sinus…",
+    // "(n) 22 25 55" / "Open excision"): not a capital inside a sentence
+    && !(f.code === 'consistency.capitalisation' && startsPrintedLine(doc, f.start))
     // figure labels, table cells and other short pieces set apart on the page: only their spelling is checked
     && !(f.mqm !== 'linguistic/spelling' && doc.labels?.some(([a, b]) => f.start < b && a < f.end))
     // acronyms are not "corrected" in case (CDS → CDs)

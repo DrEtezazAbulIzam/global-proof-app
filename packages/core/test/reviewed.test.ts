@@ -7,7 +7,9 @@ import { capitalisationRule, dialectRule, variantRule } from '../src/rules/consi
 describe('reviewed cases', () => {
   it('a graded scale is not a repetition (very mild, mild, moderate)', () => {
     expect(repeatedAcrossComma('scores indicate very mild, mild, moderate, and severe dementia').length).toBe(0);
-    expect(repeatedAcrossComma('the patients were seen, seen again').length).toBe(1);
+    expect(repeatedAcrossComma('the results of the, the study').length).toBe(1);
+    expect(repeatedAcrossComma('wound healing time, time to return to work').length).toBe(0);
+    expect(repeatedAcrossComma('pregnant patients, patients treated using other techniques').length).toBe(0);
   });
   it('finds doubled words, not words that repeat on purpose', () => {
     expect(doubledWord('they want to to carefully examine').length).toBe(1);

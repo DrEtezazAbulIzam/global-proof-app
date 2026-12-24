@@ -212,6 +212,7 @@ export const en = {
     deleteFile: 'Delete file',
     deleteFileText: 'The file and its results are removed from the library and every device. Issued reports stay as they are.',
     issuedReports: 'Issued reports',
+    errorReason: 'Reason for the error',
     viewCards: 'Cards',
     viewTable: 'Table',
     colFile: 'File',

@@ -50,6 +50,8 @@ export interface Session {
   findings: Finding[];
   status: Record<string, Status>;
   edits: Record<string, string>;
+  /** the reviewer's own words for why each finding is an error (in place of the engine's explanation) */
+  notes?: Record<string, string>;
   options: CheckOptions;
   reference: string;
   /** what goes into the report, per level (see selection.ts) */

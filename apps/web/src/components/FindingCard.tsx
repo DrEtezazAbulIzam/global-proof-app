@@ -23,6 +23,9 @@ interface Props {
   onToggleReport: () => void;
   onDismiss: (dismissed: boolean) => void;
   onEdit: (text: string) => void;
+  /** the reason for the error as the report will print it (the reviewer's words, or the explanation when empty) */
+  note?: string;
+  onNote?: (text: string) => void;
   onIgnoreAll: () => void;
   onAddWord?: () => void;
   onShowPage?: () => void;
@@ -46,7 +49,7 @@ export function SentenceWithError({ finding }: { finding: Finding }) {
 }
 
 const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
-  { finding: fi, inReport, dismissed, edit, selected, onSelect, onToggleReport, onDismiss, onEdit, onIgnoreAll, onAddWord, onShowPage }, ref) {
+  { finding: fi, inReport, dismissed, edit, selected, onSelect, onToggleReport, onDismiss, onEdit, onIgnoreAll, onAddWord, onShowPage, note, onNote }, ref) {
   const { c, f, msg } = useI18n();
   const [editing, setEditing] = useState(false);
   const [more, setMore] = useState<HTMLElement | null>(null);
@@ -99,6 +102,12 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
               <Button onClick={() => setEditing(false)}>{c.app.cancel}</Button>
             </Stack>
           </Stack>
+        )}
+
+        {onNote && !dismissed && (
+          <TextField size="small" fullWidth multiline maxRows={4} label={c.app.errorReason} placeholder={msg(fi.code, fi.params)}
+            defaultValue={note ?? ''} onClick={(e) => e.stopPropagation()} onBlur={(e) => { if ((note ?? '') !== e.target.value) onNote(e.target.value.trim()); }}
+            sx={{ mt: 1.5 }} slotProps={{ inputLabel: { shrink: true }, htmlInput: { dir: 'auto', 'data-testid': 'error-reason' } }} />
         )}
 
         <Stack direction="row" spacing={1} sx={{ mt: 1.6, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>

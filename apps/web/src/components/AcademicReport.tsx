@@ -22,6 +22,8 @@ export interface AcademicData {
   depth: 1 | 2 | 3;
   counts: Record<Severity, number>;
   rows: Finding[];
+  /** the reason printed for each finding, by id */
+  reasons: Record<string, string>;
   recommendation: Recommendation;
   /** null: not shown on the report */
   name: string | null;
@@ -132,7 +134,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
           <thead><tr>
             <th style={{ ...head, width: '6%', textAlign: 'center' }}>#</th><th style={{ ...head, width: '8%', textAlign: 'center' }}>{T.col.page}</th>
             <th style={{ ...head, width: '8%', textAlign: 'center' }}>{T.col.line}</th><th style={head}>{T.col.sentence}</th>
-            <th style={{ ...head, width: '22%' }}>{T.col.fix}</th><th style={{ ...head, width: '11%', textAlign: 'center' }}>{T.col.level}</th>
+            <th style={{ ...head, width: '18%' }}>{T.col.fix}</th><th style={{ ...head, width: '20%' }}>{T.col.reason}</th><th style={{ ...head, width: '10%', textAlign: 'center' }}>{T.col.level}</th>
           </tr></thead>
           <tbody>
             {d.rows.map((f, i) => {
@@ -144,11 +146,12 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
                   <td style={{ ...cell, textAlign: 'center' }}>{f.location?.line ?? ''}{f.location?.column ? <div style={{ fontSize: 9, color: '#555' }}>{f.location.column === 1 ? T.col.left : T.col.right}</div> : null}</td>
                   <td style={{ ...cell, textAlign: 'left' }} dir="ltr">{r.before}<mark style={{ background: '#FFFF00', fontWeight: 700, color: '#000', padding: '0 1px', ...exact }}>{r.error}</mark>{r.after}</td>
                   <td style={cell} dir="auto">{r.fix}</td>
+                  <td style={{ ...cell, fontSize: 11 }} dir="auto" data-testid="row-reason">{d.reasons[f.id] ?? ''}</td>
                   <td style={{ ...cell, textAlign: 'center' }}>{T.severity[f.severity][0]}</td>
                 </tr>
               );
             })}
-            {d.rows.length === 0 && <tr><td colSpan={6} style={{ ...cell, textAlign: 'center', color: '#777' }}>{T.noRows}</td></tr>}
+            {d.rows.length === 0 && <tr><td colSpan={7} style={{ ...cell, textAlign: 'center', color: '#777' }}>{T.noRows}</td></tr>}
           </tbody>
         </table>
       </Box>

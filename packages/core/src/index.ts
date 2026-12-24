@@ -1,4 +1,5 @@
 export * from './types.js';
+export { articleHeader } from './pdf/header.js';
 export { extractPdf, type PdfDocLike, type MeasureFn, type ExtractOptions } from './pdf/extract.js';
 export { runHarper, tuneHarper, type HarperLinterLike } from './engines/harper.js';
 export { Gector, sentences, type GectorDeps, type GectorLabels } from './engines/gector.js';

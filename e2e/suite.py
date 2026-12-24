@@ -153,6 +153,15 @@ with sync_playwright() as p:
             bad = [n for n in NEVER if n.split()[0].rstrip(',') in found]
             check(not bad, f'flagged: {bad}')
 
+        @test(f'{kind}: reason for an error recorded by the reviewer')
+        def _():
+            pg.locator('[data-testid=finding]').first.click()
+            pg.wait_for_selector('textarea[data-testid=error-reason]:not([aria-hidden=true])', timeout=15000)
+            box = pg.locator('textarea[data-testid=error-reason]:not([aria-hidden=true])').first
+            box.fill('Reviewer note: wrong verb form')
+            box.blur()
+            pg.wait_for_timeout(500)
+
         @test(f'{kind}: export article with errors (PDF)')
         def _():
             with pg.expect_download(timeout=120000) as d:
@@ -174,6 +183,19 @@ with sync_playwright() as p:
             pg.wait_for_timeout(1500)
             check(len(pg.inner_text('[data-testid=report]')) > 300, 'the report is empty')
 
+        @test(f'{kind}: report preview zooms in and scrolls')
+        def _():
+            pg.click('[data-testid=zoom-in]')
+            pg.wait_for_timeout(500)
+            lvl = pg.inner_text('[data-testid=zoom-level]')
+            box = pg.locator('.fit-a4').last
+            wide = box.evaluate('e => e.scrollWidth > e.clientWidth + 20')
+            check(lvl.startswith('150'), f'zoom level {lvl}')
+            check(wide, 'zoomed page does not scroll sideways')
+            pg.screenshot(path=os.path.join(a.out, f'{kind}-zoom.png'))
+            pg.click('[data-testid=zoom-fit]')
+            pg.wait_for_timeout(300)
+
         @test(f'{kind}: report as the template (ERRANT, editing level, Arial)')
         def _():
             rep = pg.locator('[data-testid=report]').first.inner_text()
@@ -181,6 +203,11 @@ with sync_playwright() as p:
             check(re.search(r'مستوى التحرير|Editing level|Düzenleme düzeyi', rep), 'no editing level row')
             font = pg.locator('[data-testid=report]').first.evaluate('e => getComputedStyle(e.querySelector("table") || e).fontFamily')
             check(font.lower().startswith('arial'), f'font is {font}')
+            reasons = pg.locator('[data-testid=report]').first.locator('[data-testid=row-reason]').all_inner_texts()
+            check(reasons and all(r.strip() for r in reasons), f'reason column empty: {reasons[:3]}')
+            check(any('Reviewer note' in r for r in reasons), 'reviewer note not in the report')
+            for k in ('description', 'department', 'submission'):
+                check(pg.locator(f'[data-testid=info-{k}]').count() == 0, f'{k} field still shown')
 
         @test(f'{kind}: export report (Word)')
         def _():

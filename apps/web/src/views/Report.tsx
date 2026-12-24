@@ -29,6 +29,8 @@ import { useI18n } from '../i18n';
 import ReportDocument from '../components/ReportDocument';
 import FitA4 from '../components/FitA4';
 import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
+import { articleHeader } from '@global-proof/core';
+import { message } from '@global-proof/i18n';
 import AcademicReport, { type AcademicData, type Recommendation } from '../components/AcademicReport';
 import ReportSettingsEditor from '../components/ReportSettingsEditor';
 import { useReportPrefs } from '../reportPrefs';
@@ -60,7 +62,9 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   useEffect(() => { setShowQr(prefs.qr); }, [prefs.qr]);
   const qrOn = prefs.qrAllowUser ? showQr : prefs.qr;
   const [nameText, setNameText] = useState(prefs.displayName || user?.name || '');
-  const [info, setInfo] = useState({ title: session.fileName.replace(/\.pdf$/i, ''), description: '', authors: '', department: prefs.letterhead.unit, submission: '' });
+  // the article's own title and authors, read from its first page (the file name when the page has no title)
+  const header = useMemo(() => articleHeader(session.doc), [session.doc]);
+  const [info, setInfo] = useState({ title: header.title || session.fileName.replace(/\.pdf$/i, ''), description: '', authors: header.authors, department: '', submission: '' });
   const [rec, setRec] = useState<Recommendation | null>(null);
   const [lhOpen, setLhOpen] = useState(false);
   const [pending, setPending] = useState<'pdf' | 'word'>('pdf');
@@ -98,6 +102,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   const recommendation = rec ?? suggested;
   const academic: AcademicData = {
     reference: session.reference, date, lang: reportLang, letterhead: prefs.letterhead, info, counts,
+    reasons: Object.fromEntries(samples.flatMap((x) => x.shown).map((fi) => [fi.id, session.notes?.[fi.id] || message(fi.code, fi.params, reportLang)])),
     depth: (Math.min(3, Math.max(1, session.options.depth ?? 1)) as 1 | 2 | 3),
     rows: samples.flatMap((s) => s.shown), recommendation,
     name: showName ? nameText.trim() : null, signature, qr: reg.state === 'done' && qrOn ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
@@ -217,21 +222,20 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
                   <Button size="small" onClick={() => setLhOpen(true)} data-testid="edit-letterhead">{c.app.editLetterhead}</Button>
                 </Stack>
                 <Stack spacing={1.2}>
-                  {([['title', c.app.articleTitle], ['description', c.app.docDescription], ['authors', c.app.authors],
-                    ['department', c.app.department], ['submission', c.app.submissionDate]] as [keyof typeof info, string][]).map(([k, label]) => (
+                  {([['title', c.app.articleTitle], ['authors', c.app.authors]] as [keyof typeof info, string][]).map(([k, label]) => (
                     <TextField key={k} size="small" label={label} value={info[k]} onChange={(e) => setInfo({ ...info, [k]: e.target.value })}
                       slotProps={{ htmlInput: { dir: 'auto', 'data-testid': `info-${k}` } }} />
                   ))}
                 </Stack>
                 <TextField select size="small" fullWidth label={c.app.recommendation} value={recommendation} sx={{ mt: 2 }}
-                  onChange={(e) => setRec(e.target.value as Recommendation)} helperText={rec ? undefined : c.app.recSuggested}
+                  onChange={(e) => setRec(e.target.value as Recommendation)}
                   slotProps={{ htmlInput: { 'data-testid': 'recommendation' } }}>
                   <MenuItem value="accepted">{c.app.recAccepted}</MenuItem>
                   <MenuItem value="minor">{c.app.recMinor}</MenuItem>
                   <MenuItem value="major">{c.app.recMajor}</MenuItem>
                 </TextField>
                 <TextField select size="small" fullWidth label={c.app.reportLanguage} value={reportLang} sx={{ mt: 2 }}
-                  helperText={c.app.reportLanguageNote} slotProps={{ htmlInput: { 'data-testid': 'report-lang' } }}
+                  slotProps={{ htmlInput: { 'data-testid': 'report-lang' } }}
                   onChange={(e) => { const v = e.target.value as typeof reportLang; setReportLang(v); savePrefs({ language: v }).catch(() => {}); }}>
                   <MenuItem value="en">{c.app.reportLangEn}</MenuItem>
                   <MenuItem value="ar">{c.app.reportLangAr}</MenuItem>
@@ -330,8 +334,8 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
 
         {/* the report itself (this is what gets printed) */}
         <Box className="print-root" sx={{ flex: 1, minWidth: 0, width: '100%' }}>
-          {/* on a phone: the A4 page itself, scaled to the screen (same as the exported file) */}
-          <FitA4>
+          {/* on a phone: the A4 page itself, scaled to the screen (same as the exported file), with zoom */}
+          <FitA4 zoomable>
           {template === 'academic'
             ? <AcademicReport d={academic} />
             : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'}

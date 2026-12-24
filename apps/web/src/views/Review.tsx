@@ -303,6 +303,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
                   onToggleReport={() => onChange({ ...session, selection: toggleFinding(session, level, fi.id) })}
                   onDismiss={(d) => setStatus([fi.id], d ? 'rejected' : 'pending')}
                   onEdit={(t) => onChange({ ...session, edits: { ...session.edits, [fi.id]: t } })}
+                  note={session.notes?.[fi.id]} onNote={(t) => onChange({ ...session, notes: { ...(session.notes ?? {}), [fi.id]: t } })}
                   onIgnoreAll={() => setStatus(session.findings.filter((x) => x.code === fi.code && x.problem.toLowerCase() === fi.problem.toLowerCase()).map((x) => x.id), 'rejected')}
                   onAddWord={fi.mqm === 'linguistic/spelling' && categoryOf(fi) === 'spelling' ? () => {
                     const dict = load<string[]>('dictionary', []);

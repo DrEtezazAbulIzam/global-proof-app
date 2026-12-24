@@ -214,6 +214,7 @@ export const ar: Catalogue = {
     deleteFile: 'حذف الملف',
     deleteFileText: 'يُحذف الملف ونتائج فحصه من المكتبة ومن كل الأجهزة. أما التقارير الصادرة فتبقى كما هي.',
     issuedReports: 'التقارير الصادرة',
+    errorReason: 'سبب الخطأ',
     viewCards: 'بطاقات',
     viewTable: 'جدول',
     colFile: 'الملف',

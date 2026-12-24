@@ -214,6 +214,7 @@ export const tr: Catalogue = {
     deleteFile: 'Dosyayı sil',
     deleteFileText: 'Dosya ve sonuçları kütüphaneden ve tüm cihazlardan silinir. Verilen raporlar olduğu gibi kalır.',
     issuedReports: 'Yayımlanan raporlar',
+    errorReason: 'Hatanın nedeni',
     viewCards: 'Kartlar',
     viewTable: 'Tablo',
     colFile: 'Dosya',

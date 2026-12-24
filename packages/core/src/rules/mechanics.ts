@@ -237,8 +237,10 @@ export function itsForItIs(text: string): Raw[] {
 /** The same word twice with only a comma between: "delivery, delivery". */
 export function repeatedAcrossComma(text: string): Raw[] {
   const out: Raw[] = [];
-  for (const m of text.matchAll(/\b([A-Za-z]{3,}), \1\b/gi)) {
-    if (/^(very|many|more|again|no|yes|bye|now|so)$/i.test(m[1])) continue;
+  // only small words: "the, the", "and, and". A noun repeated across a comma starts the next item of a list
+  // ("wound healing time, time to return to work"; "pregnant patients, patients treated with other techniques")
+  for (const m of text.matchAll(/\b([A-Za-z]{2,}), \1\b/gi)) {
+    if (!/^(the|and|of|to|in|on|for|with|that|this|is|was|are|were|an|or|by|as|at|from|which)$/i.test(m[1])) continue;
     // a capitalised word is a name: "Aleppo, Aleppo" (city, province), "New York, New York" — intended
     if (/^[A-Z]/.test(m[1])) continue;
     const s = m.index ?? 0;
