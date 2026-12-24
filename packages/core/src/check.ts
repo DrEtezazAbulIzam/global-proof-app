@@ -177,10 +177,14 @@ function frontMatter(doc: DocText): [number, number] | null {
   if (!title) return null;
   const head = doc.text.slice(0, 6000);
   const t = head.replace(/\s+/g, ' ').indexOf(title) >= 0 ? head.search(new RegExp(title.split(/\s+/).slice(-2).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+'))) : -1;
-  const abs = /(?:^|\n|\s)(abstract|summary)\b/i.exec(head);
+  // the heading itself: "ABSTRACT", "Abstract:", "Summary" on its own line, not the word inside a sentence
+  const abs = /(?:^|\n)[ \t]*(?:abstract|summary)[ \t]*(?::|\.|\n|$|\s(?=[A-Z]))/i.exec(head);
   if (t < 0 || !abs || abs.index <= t) return null;
   const from = t + title.split(/\s+/).slice(-2).join(' ').length;
-  return abs.index - from < 2500 ? [from, abs.index] : null;
+  const between = head.slice(from, abs.index);
+  // names and addresses, not prose: few full sentences in between
+  if (abs.index - from > 2500 || (between.match(/[a-z]{3,}\. [A-Z]/g)?.length ?? 0) > 2) return null;
+  return [from, abs.index];
 }
 
 /** The character at `at` is the first of its printed line (the line of the previous letter is another). */
