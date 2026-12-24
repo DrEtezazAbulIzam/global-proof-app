@@ -174,7 +174,7 @@ export interface RunProgress extends Progress {
 }
 
 export async function runCheckHere(doc: DocText, opt: CheckOptions, onProgress: (p: RunProgress) => void): Promise<Finding[]> {
-  const needGector = opt.levels.includes(2);
+  const needGector = opt.levels.includes(2) && !(opt as { withoutModel?: boolean }).withoutModel;
   const [harper, gector, lex] = await Promise.all([
     harperFor(opt.dialect),
     // without a connection and without the model on the device, the check goes on without it (never stops)

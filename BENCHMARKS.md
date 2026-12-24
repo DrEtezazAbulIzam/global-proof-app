@@ -52,6 +52,15 @@ What the first run showed and what was changed:
 The 168 other findings include slips the journals let through ("in order obtain", "potential alleviate",
 "analyisis", "lenght", "a RCT", "et al..").
 
+## Without the GECToR model ("check now without downloading")
+
+| Set | With the model | Without the model |
+|---|---|---|
+| Medical articles, known errors found (of 240) | 233 (0.971) | 202 (0.842) |
+| Lab heldout set, recall | 1.000 | 0.904 |
+
+The figures shown in the app's question (97% / 84%) are the medical set's.
+
 ## Lab answer keys (PDF, medical/academic/business, level 1–2)
 
 | Set | Recall | Precision |

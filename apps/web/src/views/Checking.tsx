@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ServerState } from '../serverLevels';
 import StopIcon from '@mui/icons-material/StopCircleRounded';
 import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Box, Card, CardContent, CircularProgress, Container, Stack, Typography } from '@mui/material';
@@ -26,6 +26,13 @@ export function etaText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof
   return f(c.app.etaMinutes, { n: Math.ceil((left + 15) / 60) });
 }
 
+/** "about 3 min", "less than a minute", "about 1 h 20 min" */
+export function durationText(c: ReturnType<typeof useI18n>['c'], f: ReturnType<typeof useI18n>['f'], secs: number): string {
+  if (secs < 45) return c.app.estUnderMinute;
+  if (secs < 5400) return f(c.app.estMinutes, { n: Math.ceil(secs / 60) });
+  return f(c.app.estHours, { h: Math.floor(secs / 3600), m: Math.round((secs % 3600) / 60) });
+}
+
 export default function Checking({ progress, fileName, startedAt, onStop, server, serverStartedAt, queue = [] }: {
   progress: RunProgress; fileName?: string; startedAt: number; onStop: () => void; server?: ServerState | null; serverStartedAt?: number; queue?: QueueItem[];
 }) {
@@ -36,6 +43,16 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
   const { c, f } = useI18n();
   const pct = wholePercent(progress, server, startedAt, serverStartedAt);
   const dl = progress.download && progress.download.got < progress.download.total ? progress.download : null;
+  // the download's own speed: megabytes so far and the time left, so a slow connection never looks like a freeze
+  const dl0 = useRef<{ got: number; t: number } | null>(null);
+  if (dl && !dl0.current) dl0.current = { got: dl.got, t: Date.now() };
+  const mb = (b: number) => (b / 1048576).toFixed(0);
+  const dlLeft = (() => {
+    if (!dl || !dl0.current) return null;
+    const secs = (Date.now() - dl0.current.t) / 1000, got = dl.got - dl0.current.got;
+    if (secs < 3 || got <= 0) return null;
+    return durationText(c, f, (dl.total - dl.got) / (got / secs));
+  })();
 
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }} className="tq-page">
@@ -56,9 +73,10 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
           <Typography variant="h5" sx={{ mb: 1 }}>{c.app.checkingFile}</Typography>
           {fileName && <Typography dir="ltr" color="text.secondary" noWrap sx={{ mb: 1 }}>{fileName}</Typography>}
           {!progress.download && <Typography sx={{ fontWeight: 800, color: '#D9730D', mb: 1 }} data-testid="eta">{etaText(c, f, progress, server, serverStartedAt)}</Typography>}
-          {dl && <Typography variant="body2" color="text.secondary">
-            {f(c.app.firstTimeDownload, { p: Math.round((dl.got / Math.max(1, dl.total)) * 100) })}
-          </Typography>}
+          {dl && <Box data-testid="download-progress">
+            <Typography sx={{ fontWeight: 700 }}>{f(c.app.downloadProgress, { got: mb(dl.got), total: mb(dl.total) })}</Typography>
+            <Typography sx={{ fontWeight: 800, color: '#D9730D' }}>{f(c.app.downloadLeft, { eta: dlLeft ?? c.app.etaEstimating })}</Typography>
+          </Box>}
           {/* a wrong file or wrong choices: stop, nothing is kept */}
           <Button color="error" variant="outlined" startIcon={<StopIcon />} onClick={() => setAsking(true)} data-testid="stop-check"
             sx={{ mt: 3, borderRadius: 99, px: 3, fontWeight: 800 }}>{c.app.stopCheck}</Button>

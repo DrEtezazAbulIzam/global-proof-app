@@ -23,6 +23,7 @@ import { BRAND } from '../theme';
 import { load, save } from '../storage';
 import Serial from '../components/Serial';
 import { estimateSeconds } from '../eta';
+import { durationText } from './Checking';
 import DeleteIcon from '@mui/icons-material/DeleteOutlineRounded';
 
 /** One step: choose the PDF and the check starts. Options keep sensible defaults behind "Settings". */
@@ -70,8 +71,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
   const loading = !!picked?.some((x) => !x.pdf && !x.error);
   const pages = ready.reduce((a, x) => a + (x.pdf?.numPages ?? 0), 0);
   const est = pages ? estimateSeconds(pages, depth, online) : 0;
-  const estText = est < 5400 ? f(c.app.estMinutes, { n: Math.max(1, Math.ceil(est / 60)) })
-    : f(c.app.estHours, { h: Math.floor(est / 3600), m: Math.round((est % 3600) / 60) });
+  const estText = durationText(c, f, est);
   const confirm = () => {
     if (!ready.length || loading) return;
     onStart(ready.map((x) => ({ file: x.file, pages: x.pdf!.numPages })), { dialect: dialect as Dialect, levels: [1, 2], depth, domains: medical ? ['medical'] : [] }, queue);

@@ -74,10 +74,21 @@ def fresh(pg, lang):
     pg.wait_for_selector('[data-testid=start]', timeout=30000)
 
 
-def run_check(pg):
+def answer_model(pg, choice='download'):
+    """the checker not on this device yet: the app asks first (download, or check without it)"""
+    try:
+        pg.wait_for_selector('[data-testid=model-ask]', timeout=4000)
+    except Exception:
+        return False
+    pg.click(f'[data-testid=model-{choice}]')
+    return True
+
+
+def run_check(pg, choice='download'):
     pg.set_input_files('[data-testid=file-input]', PDF)
     pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
     pg.click('[data-testid=confirm-file]')
+    answer_model(pg, choice)
     pg.wait_for_selector('[data-testid=summary]', timeout=600000)
 
 
@@ -107,6 +118,18 @@ with sync_playwright() as p:
             t = pg.inner_text('[data-testid=estimate]')
             pg.click('[data-testid=cancel-file]')
             return ' '.join(t.split())
+
+        @test(f'{kind}: asked before the checker is downloaded; check without it works')
+        def _():
+            pg.set_input_files('[data-testid=file-input]', PDF)
+            pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
+            pg.click('[data-testid=confirm-file]')
+            check(answer_model(pg, 'without'), 'no question before the download')
+            pg.wait_for_selector('[data-testid=summary]', timeout=300000)
+            n = pg.locator('[data-testid=total-in-report]').inner_text()
+            pg.goto(a.app)
+            pg.wait_for_selector('[data-testid=start]', timeout=30000)
+            return ' '.join(n.split())
 
         @test(f'{kind}: Light check finishes')
         def _():
@@ -255,6 +278,7 @@ with sync_playwright() as p:
             check(pg.locator('[data-testid=estimate]').count() == 1, 'no expected time')
             pg.screenshot(path=os.path.join(a.out, f'{kind}-queue-picked.png'), full_page=True)
             pg.click('[data-testid=confirm-file]')
+            answer_model(pg)
             pg.wait_for_selector('[data-testid=queue-row]', timeout=60000)
             pg.wait_for_selector('[data-testid=queue-row][data-status=done]', timeout=300000)
             pg.screenshot(path=os.path.join(a.out, f'{kind}-queue-running.png'), full_page=True)

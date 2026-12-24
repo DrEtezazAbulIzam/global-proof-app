@@ -65,14 +65,16 @@ export async function runCheck(doc: DocText, opt: CheckOptions, onProgress: (p: 
   // phones: the model lives in the app's own files; downloaded there once (with progress), then read offline
   let local: string | undefined;
   const files = await import('./modelFiles');
-  if (files.nativeFiles() && opt.levels.includes(2)) {
+  // "check now without downloading": no model, no download
+  const useModel = opt.levels.includes(2) && !(opt as { withoutModel?: boolean }).withoutModel;
+  if (files.nativeFiles() && useModel) {
     local = await files.localModelRoot();
     if (!local && navigator.onLine) {
       await files.saveModelToDevice((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })).catch(() => {});
       local = await files.localModelRoot();
     }
   }
-  if (!files.nativeFiles() && opt.levels.includes(2) && navigator.onLine && !(await modelCached())) {
+  if (!files.nativeFiles() && useModel && navigator.onLine && !(await modelCached())) {
     await prefetchModel((got, total) => onProgress({ stage: 'extract', done: 0, total: 1, download: { got, total } })).catch(() => {});
   }
   const w = getWorker();

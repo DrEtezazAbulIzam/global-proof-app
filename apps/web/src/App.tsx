@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, Snackbar } from '@mui/material';
+import { Alert, Box, Button, ButtonBase, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material';
+import { durationText } from './views/Checking';
+import { modelCached } from './engine';
 import type { CheckOptions, DocText, Finding, Level } from '@global-proof/core';
 import TopBar from './components/TopBar';
 import Home, { type QueueOptions } from './views/Home';
@@ -126,6 +128,9 @@ export default function App() {
   // several files: checked one after another; each goes into the library as soon as it is done
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const batchRun = useRef(0);
+  // the checker not on this device yet: ask once per check whether to download it (about 150 MB) or check without it
+  const [modelAsk, setModelAsk] = useState<((v: 'download' | 'without' | null) => void) | null>(null);
+  const askModel = () => new Promise<'download' | 'without' | null>((ok) => setModelAsk(() => ok));
   const [fileName, setFileName] = useState<string>('');
   const fileNameRef = useRef('');
   const startedAt = useRef(Date.now());
@@ -378,6 +383,12 @@ export default function App() {
 
   /** One file: as before. Several: one after another in the chosen order, each into the library when done. */
   async function startMany(files: { file: File; pages: number }[], options: CheckOptions, q: QueueOptions) {
+    if (navigator.onLine && options.levels.includes(2) && !(await modelCached())) {
+      const choice = await askModel();
+      setModelAsk(null);
+      if (!choice) return;
+      if (choice === 'without') options = { ...options, withoutModel: true } as CheckOptions;
+    }
     if (files.length === 1) { setQueue([]); await start(files[0].file, options); return; }
     const items: QueueItem[] = files.map((x) => ({ name: x.file.name, pages: x.pages, status: 'waiting' as const, file: x.file }));
     if (q.order === 'short') items.sort((a, b) => a.pages - b.pages);
@@ -467,6 +478,28 @@ export default function App() {
           {doneMsg}
         </Alert>
       </Snackbar>
+      <Dialog open={!!modelAsk} onClose={() => modelAsk?.(null)} maxWidth="xs" fullWidth data-testid="model-ask">
+        <DialogTitle sx={{ fontWeight: 800 }}>{c.app.modelAskTitle}</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontWeight: 700 }}>{c.app.modelAskSize}</Typography>
+          {(() => {
+            // the connection's own estimate (Chrome on Android): megabits per second
+            const mbps = (navigator as { connection?: { downlink?: number } }).connection?.downlink;
+            return mbps ? <Typography sx={{ fontWeight: 700, color: '#0091FF' }}>{f(c.app.modelAskTime, { eta: durationText(c, f, (150 * 8) / mbps) })}</Typography> : null;
+          })()}
+          {([['download', c.app.modelAskDownload, c.app.modelAskDownloadSub, '#703E98'],
+            ['without', c.app.modelAskWithout, f(c.app.modelAskWithoutSub, { pct: 84, full: 97 }), '#D9730D']] as const).map(([k, title, sub, col]) => (
+            <ButtonBase key={k} onClick={() => modelAsk?.(k)} data-testid={`model-${k}`}
+              sx={{ display: 'block', width: '100%', textAlign: 'start', mt: 1.5, p: 1.5, borderRadius: '16px', border: `2px solid ${col}`, borderInlineStartWidth: 6 }}>
+              <Typography sx={{ fontWeight: 800, color: col }}>{title}</Typography>
+              <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{sub}</Typography>
+            </ButtonBase>
+          ))}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button color="inherit" onClick={() => modelAsk?.(null)}>{c.app.cancel}</Button>
+        </DialogActions>
+      </Dialog>
       <UpdateChecker />
       <ModelPrefetch active={!embedded && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
