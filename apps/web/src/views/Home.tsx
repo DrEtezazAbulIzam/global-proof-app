@@ -1,5 +1,6 @@
 import LevelIcon from '../components/LevelIcon';
 import FileViewer from '../components/FileViewer';
+import { useBackStep } from '../back';
 import { openPdf, type PdfDocument } from '../engine';
 import PdfIcon from '@mui/icons-material/PictureAsPdfRounded';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
@@ -52,17 +53,24 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
   // the chosen files wait here, with their names, until the person confirms (no check starts by mistake)
   const [picked, setPicked] = useState<Picked[] | null>(null);
   const [viewing, setViewing] = useState(false);
+  // a choice cancelled (Cancel, or Back) while its files are still opening: the opening stops, the choice stays gone
+  const pickRun = useRef(0);
+  const clearPicked = () => { pickRun.current++; setPicked(null); };
+  // Back with files chosen: back to choosing (nothing starts, nothing is lost but the choice)
+  useBackStep(!!picked, clearPicked);
   const [queue, setQueue] = useState<QueueOptions>(() => load('queueOptions', { order: 'picked', notify: 'end', after: 'library' } as QueueOptions));
   const setQ = (q: Partial<QueueOptions>) => { const n = { ...queue, ...q }; setQueue(n); save('queueOptions', n); };
   const go = async (list?: FileList | File[] | null) => {
     const files = [...(list ?? [])].filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
     if (!files.length) return;
+    const me = ++pickRun.current;
     let items: Picked[] = files.map((file) => ({ file, pdf: null }));
     setPicked(items);
     for (const [i, file] of files.entries()) {
       let one: Picked;
       try { one = { file, pdf: await openPdf(new Uint8Array(await file.arrayBuffer())) }; }
       catch { one = { file, pdf: null, error: c.app.fileUnreadable }; }
+      if (me !== pickRun.current) return;
       items = items.map((x, k) => (k === i ? one : x));
       setPicked(items);
     }
@@ -149,7 +157,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                     <Button fullWidth variant="outlined" color="inherit" onClick={() => input.current?.click()} data-testid="change-file"
                       startIcon={<SwapIcon />} sx={{ borderRadius: 99 }}>{picked.length > 1 ? c.app.addFiles : c.app.changeFile}</Button>
                   </Stack>
-                  <Button color="error" onClick={() => setPicked(null)} data-testid="cancel-file">{c.app.cancel}</Button>
+                  <Button color="error" onClick={clearPicked} data-testid="cancel-file">{c.app.cancel}</Button>
                 </Stack>
                 <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden data-testid="file-input"
                   onChange={(e) => { go(e.target.files); e.target.value = ''; }} />

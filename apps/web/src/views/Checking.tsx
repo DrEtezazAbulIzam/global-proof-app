@@ -4,6 +4,7 @@ import StopIcon from '@mui/icons-material/StopCircleRounded';
 import { Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Box, Card, CardContent, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import Serial from '../components/Serial';
 import { go } from '../route';
+import { useBackStep } from '../back';
 import FactCheckIcon from '@mui/icons-material/FactCheckRounded';
 import { useI18n } from '../i18n';
 import type { RunProgress } from '../engine';
@@ -40,6 +41,8 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(t); }, []);
   const [asking, setAsking] = useState(false);
+  // Back never loses a running check: it asks first (Back again, or "Keep checking", carries on)
+  useBackStep(true, () => setAsking(true), { keep: true });
   const { c, f } = useI18n();
   const pct = wholePercent(progress, server, startedAt, serverStartedAt);
   const dl = progress.download && progress.download.got < progress.download.total ? progress.download : null;

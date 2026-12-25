@@ -461,6 +461,127 @@ with sync_playwright() as p:
                 check(not leaks, f'untranslated: {sorted(set(leaks))[:8]}')
         ctx.close()
 
+    # Back: the browser's Back behaves as the Android back button (both go through history), at phone size
+    ctx = b.new_context(viewport={'width': 360, 'height': 800}, is_mobile=True, has_touch=True)
+    pg = ctx.new_page()
+    watch(pg)
+
+    def back(wait=700):
+        pg.go_back()
+        pg.wait_for_timeout(wait)
+
+    def shown(sel):
+        return pg.locator(sel).count() > 0 and pg.locator(sel).first.is_visible()
+
+    @test('phone 360: Back closes the open menu, the page stays')
+    def _():
+        fresh(pg, 'ar')
+        url = pg.url
+        pg.click('[data-testid=account-menu]')
+        pg.wait_for_selector('[role=menu]', timeout=10000)
+        back()
+        check(pg.locator('[role=menu]').count() == 0, 'menu still open')
+        check(pg.url == url and shown('[data-testid=start]'), f'left the page: {pg.url}')
+
+    @test('phone 360: Back closes a dialog; a dialog closed by hand needs no extra Back')
+    def _():
+        pg.click('[data-testid=settings]')
+        pg.wait_for_selector('[role=dialog]', timeout=10000)
+        back()
+        check(pg.locator('[role=dialog]').count() == 0, 'dialog still open')
+        check(shown('[data-testid=start]'), 'not on Home')
+        # on the library: a menu closed with Escape, then one Back goes straight to Home
+        pg.click('[data-testid=nav-history]')
+        pg.wait_for_url(re.compile(r'#/history'), timeout=10000)
+        pg.wait_for_timeout(800)
+        pg.click('[data-testid=account-menu]')
+        pg.wait_for_selector('[role=menu]', timeout=10000)
+        pg.keyboard.press('Escape')
+        pg.wait_for_timeout(900)
+        back()
+        check(not re.search(r'#/history', pg.url) and shown('[data-testid=start]'), f'not back on Home: {pg.url}')
+        # Forward: the library again, nothing reopened, no loop
+        pg.go_forward()
+        pg.wait_for_timeout(900)
+        check(re.search(r'#/history', pg.url) and pg.locator('[role=menu]').count() == 0, f'forward: {pg.url}')
+        back()
+        check(shown('[data-testid=start]'), 'Back after Forward did not return Home')
+
+    @test('phone 360: Back with a chosen file returns to choosing')
+    def _():
+        pg.set_input_files('[data-testid=file-input]', PDF)
+        pg.wait_for_selector('[data-testid=picked]', timeout=30000)
+        back()
+        check(pg.locator('[data-testid=picked]').count() == 0 and shown('[data-testid=drop]'), 'the chosen file is still shown')
+
+    @test('phone 360: Back during a check asks before stopping; Back again keeps checking')
+    def _():
+        # the results are held back (no connection) so the checking screen stays while Back is pressed
+        cut = {'on': False}
+        def poll(route):
+            if cut['on'] and route.request.method == 'GET':
+                route.abort('internetdisconnected')
+            else:
+                route.continue_()
+        rx = re.compile(r'.*/api/check-jobs/[0-9a-f]+$')
+        pg.route(rx, poll)
+        hook = lambda r: cut.update(on=True) if r.url.endswith('/api/check-jobs') and r.status == 201 else None
+        pg.on('response', hook)
+        try:
+            pg.set_input_files('[data-testid=file-input]', PDF)
+            pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=30000)
+            pg.click('[data-testid=confirm-file]')
+            answer_model(pg, 'without')
+            pg.wait_for_selector('[data-testid=stop-check]', timeout=30000)
+            back()
+            pg.wait_for_selector('[data-testid=stop-confirm]', timeout=10000)
+            check(shown('[data-testid=stop-check]'), 'the checking screen is gone')
+            back()
+            check(pg.locator('[data-testid=stop-confirm]').count() == 0, 'stop dialog still open')
+            check(shown('[data-testid=stop-check]'), 'the check stopped')
+            back()  # asks again, never leaves
+            pg.wait_for_selector('[data-testid=stop-confirm]', timeout=10000)
+            pg.click('text=/متابعة التدقيق|Keep checking/')
+            pg.wait_for_timeout(600)
+        finally:
+            cut['on'] = False
+            pg.remove_listener('response', hook)
+        pg.wait_for_selector('[data-testid=summary]', timeout=300000)
+        pg.unroute(rx)
+
+    @test('phone 360: Back closes the file viewer, the review stays')
+    def _():
+        pg.click('[data-testid=open-checked-file]')
+        pg.wait_for_selector('[data-testid=file-viewer]', timeout=10000)
+        back(900)
+        check(pg.locator('[data-testid=file-viewer]').count() == 0, 'file viewer still open')
+        check(shown('[data-testid=summary]'), 'left the review')
+
+    @test('phone 360: Back goes report → review → Home')
+    def _():
+        pg.click('[data-testid=to-report]')
+        pg.wait_for_selector('[data-testid=report]', timeout=30000)
+        back()
+        pg.wait_for_selector('[data-testid=summary]', timeout=10000)
+        check(pg.locator('[data-testid=close-report]').count() == 0, 'report still shown')
+        back()
+        pg.wait_for_selector('[data-testid=start]', timeout=10000)
+        check(pg.locator('[data-testid=summary]').count() == 0, 'review still shown')
+
+    @test('phone 360: a report opened from the library: Back → review → library')
+    def _():
+        pg.click('[data-testid=nav-history]')
+        pg.wait_for_selector('[data-testid=open-report]', timeout=30000)
+        pg.locator('[data-testid=open-report]').first.click()
+        pg.wait_for_selector('[data-testid=close-report]', timeout=30000)
+        back()
+        pg.wait_for_selector('[data-testid=summary]', timeout=10000)
+        back(1200)
+        check(re.search(r'#/history', pg.url) and pg.locator('[data-testid=saved-check]').count() > 0, f'not in the library: {pg.url}')
+        back()
+        check(shown('[data-testid=start]'), f'Back from the library did not return Home: {pg.url}')
+    ctx.close()
+
     @test('verify page answers an unknown reference')
     def _():
         pg = b.new_page()

@@ -298,6 +298,7 @@ export const ar: Catalogue = {
     stopCheckTitle: 'إيقاف التدقيق؟',
     stopCheckText: 'يتوقف التدقيق الآن ولا يُحفظ شيء من هذا الملف، ويمكن اختيار ملف آخر بعدها.',
     continueCheck: 'متابعة التدقيق',
+    backToExit: 'الرجوع مرة أخرى للخروج',
     lineN: 'السطر {n}',
     setAside: 'استبعدها المساعد الذكي (ليست أخطاء)',
     dialectAuto: 'حسب المقالة (تلقائي)',

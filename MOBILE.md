@@ -55,5 +55,8 @@ The **iOS app** workflow on GitHub checks on every tag that the iPhone project s
 
 - Checking levels 1 and 2 runs on the phone; the grammar model (about 130 MB) downloads once on first use.
 - After changing the web app, run `npm run build:native && npx cap sync` in `apps/web` (the workflows do this).
+- The Back button (`apps/web/src/back.ts`, with `@capacitor/app`): it closes the open dialog or menu first, then goes
+  one screen back (report → review → Home or the library); a running check asks before stopping; on Home a first Back
+  shows a short message and a second one within 2 seconds closes the app. The browser's Back works the same way.
 - The server must allow the app's origins (`https://localhost` for Android, `capacitor://localhost` for iPhone);
   this is the default of `CORS_ORIGINS` in `global-proof-api`.
