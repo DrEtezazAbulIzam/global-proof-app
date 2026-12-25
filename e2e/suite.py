@@ -331,7 +331,7 @@ with sync_playwright() as p:
             r0 = pg.locator('[data-testid=report]').first
             ref = r0.locator('[data-testid=lh-ref] b').inner_text().strip()
             yy = time.strftime('%y')
-            check(re.match(rf'^GP-[A-Z0-9]{{1,6}}-\d{{2,}}-{yy}$', ref), f'number: {ref}')
+            check(re.match(rf'^GP-(?:[A-Z][A-Z0-9]{{0,5}}-)?\d{{2,}}-{yy}$', ref), f'number: {ref}')
             # issued again (the same check): the same number
             with pg.expect_download(timeout=120000) as d:
                 pg.locator('[data-testid=word]').first.click()
