@@ -64,7 +64,7 @@ export default function UpdateChecker() {
           {VERSION_NAME} → {latest.version_name} · {(latest.size / 1048576).toFixed(0)} MB
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 3, flexDirection: 'column', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 3, flexDirection: 'column', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
         <Button fullWidth size="large" variant="contained" data-testid="update-now"
           onClick={() => { setOpen(false); window.location.href = latest.url; }}>{c.app.updateNow}</Button>
         <Button fullWidth color="inherit" onClick={() => { save('updateLater', { v: latest.version_code, at: Date.now() }); setOpen(false); }}>{c.app.updateLater}</Button>

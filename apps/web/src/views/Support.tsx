@@ -46,7 +46,7 @@ export default function Support() {
   const theme = useTheme();
 
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
+    <Container maxWidth="sm" sx={{ py: { xs: 2.5, md: 4 } }}>
       <PageHeader icon={<SupportIcon />} title={c.acct.supportTitle} />
 
       <Card className="tq-accent" sx={{ mb: 2 }}>

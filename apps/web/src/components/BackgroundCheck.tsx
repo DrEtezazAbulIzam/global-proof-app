@@ -2,7 +2,7 @@ import { Box, ButtonBase, CircularProgress, Typography } from '@mui/material';
 import ArrowIcon from '@mui/icons-material/ChevronLeftRounded';
 import { useI18n } from '../i18n';
 import { BOTTOM_NAV_HEIGHT } from './BottomNav';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 
 /**
  * While a file is being checked (or levels 3-4 run on the server) and the person is on another page,
@@ -22,8 +22,8 @@ export default function BackgroundCheck({ label, sub, pct, aboveNav, onOpen }: {
         {pct ? <Typography sx={{ position: 'absolute', fontSize: 10, fontWeight: 800 }}>{pct}%</Typography> : null}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0, textAlign: 'start' }}>
-        <Typography noWrap sx={{ fontWeight: 700, fontSize: 14 }}>{label}</Typography>
-        {sub && <Typography noWrap sx={{ fontSize: 12.5, color: BRAND.lime, fontWeight: 700 }}>{sub}</Typography>}
+        <Typography noWrap sx={{ fontWeight: 700, fontSize: FS.text }}>{label}</Typography>
+        {sub && <Typography noWrap sx={{ fontSize: FS.tiny, color: BRAND.lime, fontWeight: 700 }}>{sub}</Typography>}
       </Box>
       <ArrowIcon sx={{ transform: dir === 'rtl' ? 'none' : 'rotate(180deg)', opacity: 0.85 }} />
     </ButtonBase>

@@ -1,3 +1,4 @@
+import { FS } from '../theme';
 import Serial from '../components/Serial';
 import { DataTable, ViewToggle, useView, type Column } from '../components/DataTable';
 import { useEffect, useState } from 'react';
@@ -68,7 +69,7 @@ export default function History() {
   const reportCols: Column<ReportRecord>[] = [
     { key: 'file', label: c.app.colFile, sort: (r) => r.file_name.toLowerCase(),
       render: (r) => <Box dir="ltr" sx={{ fontWeight: 700, textAlign: 'start', wordBreak: 'break-word', minWidth: 140 }}>{r.file_name}</Box> },
-    { key: 'ref', label: c.report.reference, sort: (r) => r.reference, nowrap: true, render: (r) => <Box dir="ltr" sx={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 12.5 }}>{r.reference}</Box> },
+    { key: 'ref', label: c.report.reference, sort: (r) => r.reference, nowrap: true, render: (r) => <Box dir="ltr" sx={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: FS.tiny }}>{r.reference}</Box> },
     { key: 'date', label: c.app.colDate, sort: (r) => r.report_date, nowrap: true, render: (r) => <bdi>{r.report_date}</bdi> },
     { key: 'reviewer', label: c.report.reviewer, sort: (r) => r.reviewer_name ?? '', render: (r) => r.reviewer_name },
     { key: 'score', label: c.report.qualityScore, sort: (r) => r.score, render: (r) => <Box component="span" sx={{ fontWeight: 800, color: r.passed ? '#5E7A00' : '#703E98' }}>{r.score}</Box> },
@@ -96,7 +97,7 @@ export default function History() {
   }, [q]);
 
   return (
-    <Container maxWidth={view === 'table' ? 'lg' : 'md'} sx={{ py: 4 }}>
+    <Container maxWidth={view === 'table' ? 'lg' : 'md'} sx={{ py: { xs: 2.5, md: 4 } }}>
       <PageHeader icon={<HistoryIcon />} title={c.acct.history} />
       <TextField fullWidth size="small" placeholder={c.acct.search} value={q} onChange={(e) => setQ(e.target.value)} sx={{ mb: 2 }}
         slotProps={{ input: { startAdornment: <InputAdornment position="start"><SearchIcon /></InputAdornment> } }} />
@@ -116,7 +117,7 @@ export default function History() {
             <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
               <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
                 <Serial n={i + 1} />
-                <Box sx={{ width: 44, height: 44, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: '#EFE8F5', color: 'primary.main', flexShrink: 0 }}><FileIcon /></Box>
+                <Box sx={{ width: 44, height: 44, borderRadius: '14px', display: { xs: 'none', sm: 'grid' }, placeItems: 'center', bgcolor: '#EFE8F5', color: 'primary.main', flexShrink: 0 }}><FileIcon /></Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.fileName}</Typography>
                   <Typography variant="body2" color="text.secondary"><bdi>{when(x.savedAt)}</bdi></Typography>
@@ -193,8 +194,8 @@ export default function History() {
 
       <Dialog open={!!delFile} onClose={() => setDelFile(null)} maxWidth="xs">
         <DialogTitle sx={{ fontWeight: 800 }}>{c.app.deleteFile}</DialogTitle>
-        <DialogContent><Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>{c.app.deleteFileText}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <DialogContent><Typography sx={{ lineHeight: 1.8 }}>{c.app.deleteFileText}</Typography></DialogContent>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2.5, gap: 1 }}>
           <Button color="inherit" onClick={() => setDelFile(null)}>{c.app.cancel}</Button>
           <Button variant="contained" color="error" onClick={async () => {
             const x = delFile!; setDelFile(null);
@@ -206,8 +207,8 @@ export default function History() {
       {/* cancelling keeps the report; only its verification page changes */}
       <Dialog open={!!confirm} onClose={() => setConfirm(null)} maxWidth="xs">
         <DialogTitle sx={{ fontWeight: 800 }}>{c.acct.withdrawTitle}</DialogTitle>
-        <DialogContent><Typography color="text.secondary" sx={{ lineHeight: 1.8 }}>{c.acct.withdrawText}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <DialogContent><Typography sx={{ lineHeight: 1.8 }}>{c.acct.withdrawText}</Typography></DialogContent>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2.5, gap: 1 }}>
           <Button color="inherit" onClick={() => setConfirm(null)}>{c.acct.keepReport}</Button>
           <Button variant="contained" color="error" data-testid="confirm-withdraw" onClick={async () => {
             const r = confirm!; setConfirm(null);

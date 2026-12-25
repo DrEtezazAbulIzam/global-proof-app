@@ -9,7 +9,7 @@ import EditIcon from '@mui/icons-material/EditOutlined';
 import UndoIcon from '@mui/icons-material/UndoRounded';
 import { categoryOf, type Finding } from '@global-proof/core';
 import { useI18n } from '../i18n';
-import { BRAND, typeColor } from '../theme';
+import { BRAND, typeColor, FS } from '../theme';
 import { SEV_COLOR } from './Stats';
 import ErrorMark, { suggestionText } from './ErrorMark';
 
@@ -40,7 +40,7 @@ export function SentenceWithError({ finding }: { finding: Finding }) {
   const len = finding.problem.replace(/\s+/g, ' ').length || 1;
   const col = typeColor(categoryOf(finding));
   return (
-    <Typography dir="ltr" component="div" sx={{ fontSize: 15.5, lineHeight: 1.85, textAlign: 'start' }}>
+    <Typography dir="ltr" component="div" sx={{ fontSize: FS.body, lineHeight: 1.85, textAlign: 'start' }}>
       {s.slice(0, a)}
       <ErrorMark text={s.slice(a, a + len) || ' '} color={col} />
       {s.slice(a + len)}
@@ -66,21 +66,21 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
         transition: 'box-shadow .25s ease, opacity .25s ease, border-color .25s',
         '&::before': { content: '""', position: 'absolute', insetBlock: 0, insetInlineStart: 0, width: 5, bgcolor: col },
       }}>
-      <CardContent sx={{ p: { xs: '16px 18px 14px', sm: '18px 22px 16px' }, '&:last-child': { pb: { xs: 1.75, sm: 2 } } }}>
+      <CardContent sx={{ p: { xs: '14px 14px 12px 16px', sm: '18px 22px 16px' }, '&:last-child': { pb: { xs: 1.75, sm: 2 } } }}>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.2 }}>
-          <Box sx={{ px: 1.3, py: 0.3, borderRadius: 99, bgcolor: alpha(col, 0.12), color: col, fontWeight: 800, fontSize: 13 }}>
+          <Box sx={{ px: 1.3, py: 0.3, borderRadius: 99, bgcolor: alpha(col, 0.12), color: col, fontWeight: 800, fontSize: FS.small }}>
             {c.cat[categoryOf(fi)]}
           </Box>
-          <Typography variant="caption" sx={{ color: SEV_COLOR[fi.severity], fontWeight: 700 }}>{c.severity[fi.severity].name}</Typography>
-          <Box sx={{ flex: 1 }} />
-          {fi.location && (
-            <Typography variant="caption" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-              {f(c.app.pageLine, { page: fi.location.page, line: fi.location.line })}{fi.location.column ? ` · ${fi.location.column === 1 ? c.report.colLeft : c.report.colRight}` : ''}
-            </Typography>
-          )}
+          <Typography variant="caption" sx={{ color: SEV_COLOR[fi.severity], fontWeight: 800 }}>{c.severity[fi.severity].name}</Typography>
         </Stack>
+        {/* where it is, on its own line */}
+        {fi.location && (
+          <Typography variant="caption" sx={{ display: 'block', color: 'text.secondary', fontWeight: 600, mt: -0.4, mb: 1 }}>
+            {f(c.app.pageLine, { page: fi.location.page, line: fi.location.line })}{fi.location.column ? ` · ${fi.location.column === 1 ? c.report.colLeft : c.report.colRight}` : ''}
+          </Typography>
+        )}
 
-        <Typography sx={{ fontWeight: 700, fontSize: 15, lineHeight: 1.7, mb: 1.2 }}>{msg(fi.code, fi.params)}</Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: FS.body, lineHeight: 1.7, mb: 1.2 }}>{msg(fi.code, fi.params)}</Typography>
 
         <Box sx={{ p: 1.5, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'), bgcolor: (t) => t.palette.mode === 'dark' ? alpha('#fff', 0.04) : alpha(BRAND.violetSoft, 0.7) }}>
           <SentenceWithError finding={fi} />
@@ -88,8 +88,8 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
 
         {suggestion !== undefined && !editing && (
           <Stack direction="row" spacing={1} sx={{ mt: 1.2, alignItems: 'center' }}>
-            <Typography variant="caption" color="text.secondary">{c.report.suggestion}</Typography>
-            <Box dir="ltr" sx={{ px: 1.3, py: 0.4, borderRadius: 2, bgcolor: alpha(BRAND.lime, 0.55), color: BRAND.ink, fontWeight: 800, fontSize: 14.5 }}>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 700 }}>{c.report.suggestion}</Typography>
+            <Box dir="ltr" sx={{ px: 1.3, py: 0.4, borderRadius: 2, bgcolor: alpha(BRAND.lime, 0.55), color: BRAND.ink, fontWeight: 800, fontSize: FS.text }}>
               {suggestionText(fi.problem, suggestion, c.app)}
             </Box>
           </Stack>
@@ -107,7 +107,8 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
         {onNote && !dismissed && (
           <TextField size="small" fullWidth multiline maxRows={4} label={c.app.errorReason} placeholder={msg(fi.code, fi.params)}
             defaultValue={note ?? ''} onClick={(e) => e.stopPropagation()} onBlur={(e) => { if ((note ?? '') !== e.target.value) onNote(e.target.value.trim()); }}
-            sx={{ mt: 1.5 }} slotProps={{ inputLabel: { shrink: true }, htmlInput: { dir: 'auto', 'data-testid': 'error-reason' } }} />
+            sx={{ mt: 1.5, '& textarea::-webkit-input-placeholder': { color: 'text.primary', opacity: 1 }, '& textarea::-moz-placeholder': { color: 'text.primary', opacity: 1 } }}
+            slotProps={{ inputLabel: { shrink: true, sx: { fontWeight: 700, color: 'text.primary' } }, htmlInput: { dir: 'auto', 'data-testid': 'error-reason' } }} />
         )}
 
         <Stack direction="row" spacing={1} sx={{ mt: 1.6, alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
@@ -116,7 +117,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
           ) : (
             <Box component="button" type="button" onClick={onToggleReport} data-testid="in-report" aria-pressed={inReport}
               sx={(t) => ({
-                display: 'inline-flex', alignItems: 'center', gap: 0.8, font: 'inherit', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+                display: 'inline-flex', alignItems: 'center', gap: 0.8, font: 'inherit', fontWeight: 700, fontSize: FS.text, cursor: 'pointer',
                 px: 1.6, py: 0.8, borderRadius: 99, border: 1.5,
                 borderColor: inReport ? t.palette.primary.main : t.palette.divider,
                 bgcolor: inReport ? t.palette.primary.main : 'transparent',
@@ -133,7 +134,7 @@ const FindingCard = forwardRef<HTMLDivElement, Props>(function FindingCard(
           )}
           <IconButton size="small" aria-label={c.app.more} onClick={(e) => setMore(e.currentTarget)}><MoreIcon /></IconButton>
           <Menu anchorEl={more} open={!!more} onClose={() => setMore(null)} onClick={(e) => e.stopPropagation()}>
-            <MenuItem disabled sx={{ opacity: '1 !important', fontSize: 13 }}>
+            <MenuItem disabled sx={{ opacity: '1 !important', fontSize: FS.small }}>
               {c.level[fi.level].name} · {c.severity[fi.severity].name}
             </MenuItem>
             {!dismissed && <MenuItem onClick={() => { setMore(null); onDismiss(true); }}><CloseIcon fontSize="small" sx={{ mr: 1.5 }} />{c.app.notError}</MenuItem>}

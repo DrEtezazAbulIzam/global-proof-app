@@ -2,7 +2,7 @@ import { Box, ButtonBase, Checkbox, Stack, Typography, alpha } from '@mui/materi
 import ExpandIcon from '@mui/icons-material/ExpandMoreRounded';
 import { categoryOf, type Finding } from '@global-proof/core';
 import { useI18n } from '../i18n';
-import { BRAND, typeColor } from '../theme';
+import { BRAND, typeColor, FS } from '../theme';
 import ErrorMark, { suggestionText } from './ErrorMark';
 import { sideBySide } from '../wordDiff';
 
@@ -42,12 +42,12 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
         )}
                 {sug && rewording ? (
           // a reworded sentence: only what changes is marked, in the sentence and in the suggestion
-          <Typography component="div" dir="ltr" sx={{ fontSize: 15, lineHeight: 1.7, textAlign: 'start', wordBreak: 'break-word' }} data-testid="diff">
-            <span style={{ opacity: 0.75 }}>{before}</span>
+          <Typography component="div" dir="ltr" sx={{ fontSize: FS.body, lineHeight: 1.7, textAlign: 'start', wordBreak: 'break-word' }} data-testid="diff">
+            <Box component="span" sx={{ color: 'text.secondary' }}>{before}</Box>
             {rewording.before.map((p, k) => p.changed
               ? <Box key={k} component="span" sx={{ color: '#C62828', textDecoration: 'line-through', bgcolor: alpha('#E53935', 0.1), borderRadius: 0.5 }}>{p.s}</Box>
               : <span key={k}>{p.s}</span>)}
-            <span style={{ opacity: 0.75 }}>{after}</span>
+            <Box component="span" sx={{ color: 'text.secondary' }}>{after}</Box>
             <Box component="span" sx={{ display: 'block', mt: 0.6 }}>
               → {rewording.after.map((p, k) => p.changed
                 ? <Box key={k} component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.75), px: 0.3, borderRadius: 1, fontWeight: 800, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{p.s}</Box>
@@ -55,12 +55,12 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
             </Box>
           </Typography>
         ) : fi.level >= 4 ? (
-          <Typography sx={{ fontSize: 14.5, lineHeight: 1.7 }}>{msg(fi.code, fi.params)}</Typography>
+          <Typography sx={{ fontSize: FS.text, lineHeight: 1.7 }}>{msg(fi.code, fi.params)}</Typography>
         ) : (
-          <Typography dir="ltr" sx={{ fontSize: 15, lineHeight: 1.7, textAlign: 'start', wordBreak: 'break-word' }}>
-            <span style={{ color: 'inherit', opacity: 0.75 }}>{before}</span>
+          <Typography dir="ltr" sx={{ fontSize: FS.body, lineHeight: 1.7, textAlign: 'start', wordBreak: 'break-word' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>{before}</Box>
             <ErrorMark text={s.slice(a, a + len) || ' '} color={col} />
-            <span style={{ opacity: 0.75 }}>{after}</span>
+            <Box component="span" sx={{ color: 'text.secondary' }}>{after}</Box>
             {sug !== undefined && (sug.length > 18 ? (
               // a long rewording goes on its own line and wraps
               <Box component="span" sx={{ display: 'block', mt: 0.6 }}>

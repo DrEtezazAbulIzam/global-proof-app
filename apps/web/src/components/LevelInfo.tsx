@@ -52,7 +52,7 @@ export default function LevelInfo({ level }: { level: Level }) {
       <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="xs" onClick={(e) => e.stopPropagation()}>
         <DialogTitle sx={{ fontWeight: 800 }}>{c.level[level].name}</DialogTitle>
         <DialogContent><LevelExplain level={level} /></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, justifyContent: 'space-between' }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2.5, justifyContent: 'space-between' }}>
           <Button onClick={() => { setOpen(false); go('/standards'); }}>{c.std.title}</Button>
           <Button variant="contained" onClick={() => setOpen(false)}>{c.app.done}</Button>
         </DialogActions>

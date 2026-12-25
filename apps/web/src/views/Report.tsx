@@ -39,7 +39,7 @@ import type { Severity } from '@global-proof/core';
 import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
 import { isExcluded, reportSamples } from '../selection';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 
 export const VERIFY_BASE = 'https://global-proof.elcdt.com/verify/';
 const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
@@ -222,7 +222,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
                         : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'} signature={signature} date={date} qr="" verifyUrl={VERIFY_BASE + reference} reference={reference} />}
                     </FitA4>
                   </Box>
-                  <Typography sx={{ fontWeight: 800, fontSize: 14, px: 1.25, py: 0.9, display: 'flex', alignItems: 'center', gap: 0.75,
+                  <Typography sx={{ fontWeight: 800, fontSize: FS.text, px: 1.25, py: 0.9, display: 'flex', alignItems: 'center', gap: 0.75,
                     color: template === t ? 'primary.main' : 'text.primary' }}>
                     {template === t && <CheckCircleIcon sx={{ fontSize: 18 }} />}
                     {t === 'academic' ? c.app.templateAcademic : c.app.templateStandard}
@@ -390,8 +390,8 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.2, fontWeight: 800 }}>
           <DrawIcon color="primary" />{c.app.noSignatureTitle}
         </DialogTitle>
-        <DialogContent><Typography color="text.secondary">{c.app.noSignatureText}</Typography></DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
+        <DialogContent><Typography>{c.app.noSignatureText}</Typography></DialogContent>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2.5, gap: 1, flexWrap: 'wrap' }}>
           <Button color="inherit" onClick={() => { setAskSign(false); approve(); }}>{c.app.printAnyway}</Button>
           <Button variant="contained" onClick={() => { setAskSign(false); setSignOpen(true); }}>{c.app.signNow}</Button>
         </DialogActions>

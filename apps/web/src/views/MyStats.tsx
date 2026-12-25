@@ -10,7 +10,7 @@ import PrecisionCard from '../components/PrecisionCard';
 import { duration } from '../duration';
 import { SEV_COLOR } from '../components/Stats';
 import { useI18n } from '../i18n';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 import { useErrorText } from './Auth';
 
 const LEVEL_COLOR: Record<string, string> = { 1: BRAND.violet, 2: BRAND.violetMid, 3: '#B57BD8', 4: '#8A9A00' };
@@ -41,9 +41,9 @@ export default function MyStats() {
   // each number in its own colour, so they read apart at a glance
   const tile = (label: string, value: string | number, col: string, sub?: string) => (
     <Box key={label} sx={{ flex: '1 1 140px', p: 2, borderRadius: '16px', border: `1.5px solid ${alpha(col, 0.45)}`, bgcolor: alpha(col, 0.08) }}>
-      <Typography sx={{ fontSize: 13, fontWeight: 600 }}>{label}</Typography>
+      <Typography sx={{ fontSize: FS.small, fontWeight: 700 }}>{label}</Typography>
       <Typography sx={{ fontSize: 28, fontWeight: 800, lineHeight: 1.3, color: col }}>{value}</Typography>
-      {sub && <Typography sx={{ fontSize: 12, opacity: 0.75 }}>{sub}</Typography>}
+      {sub && <Typography sx={{ fontSize: FS.tiny, color: 'text.secondary' }}>{sub}</Typography>}
     </Box>
   );
   const bars = (rows: { label: string; n: number; color: string }[]) => {
@@ -53,7 +53,7 @@ export default function MyStats() {
         {rows.map((r) => (
           <Box key={r.label}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.4 }}>
-              <Typography sx={{ fontSize: 14 }}>{r.label}</Typography><Typography sx={{ fontSize: 14, fontWeight: 800 }}>{nf(r.n)}</Typography>
+              <Typography sx={{ fontSize: FS.text }}>{r.label}</Typography><Typography sx={{ fontSize: FS.text, fontWeight: 800 }}>{nf(r.n)}</Typography>
             </Stack>
             <Box sx={{ height: 10, borderRadius: 99, bgcolor: (t) => alpha(t.palette.primary.main, 0.07), overflow: 'hidden' }}>
               <Box sx={{ height: '100%', width: `${(r.n / max) * 100}%`, minWidth: r.n ? 8 : 0, bgcolor: r.color, borderRadius: 99, transition: 'width .6s' }} />
@@ -65,7 +65,7 @@ export default function MyStats() {
   };
 
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
+    <Container maxWidth="sm" sx={{ py: { xs: 2.5, md: 4 } }} className="tq-page">
       <PageHeader icon={<InsightsIcon />} title={c.app.myStats} />
       {error && <Alert severity="warning">{error}</Alert>}
       {offlineNote && <Alert severity="info" icon={false} sx={{ border: '1.5px solid #B8A3CF' }} data-testid="offline-note">{offlineNote}</Alert>}
@@ -132,9 +132,9 @@ export default function MyStats() {
                 const max = Math.max(1, ...s.months.map((x) => x.reports));
                 return (
                   <Stack key={m.month} sx={{ flex: 1, alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
-                    <Typography sx={{ fontSize: 12, fontWeight: 800 }}>{m.reports}</Typography>
+                    <Typography sx={{ fontSize: FS.tiny, fontWeight: 800 }}>{m.reports}</Typography>
                     <Box sx={{ width: '100%', maxWidth: 40, height: `${(m.reports / max) * 100}%`, minHeight: 4, bgcolor: BRAND.violetMid, borderRadius: '6px 6px 0 0' }} />
-                    <Typography sx={{ fontSize: 11, mt: 0.5, whiteSpace: 'nowrap' }}>{monthName(m.month)}</Typography>
+                    <Typography sx={{ fontSize: FS.tiny, mt: 0.5, whiteSpace: 'nowrap' }}>{monthName(m.month)}</Typography>
                   </Stack>
                 );
               })}

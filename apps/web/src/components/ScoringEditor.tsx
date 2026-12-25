@@ -1,3 +1,5 @@
+import Serial from './Serial';
+import { FS } from '../theme';
 import { useEffect, useState } from 'react';
 import { Alert, Box, Button, Chip, Collapse, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import HistoryIcon from '@mui/icons-material/HistoryRounded';
@@ -12,9 +14,9 @@ const SEVS: Severity[] = ['critical', 'major', 'minor', 'neutral'];
 export function ScoringSummary({ scoring }: { scoring: Scoring }) {
   const { c, f } = useI18n();
   return (
-    <Box sx={{ fontSize: 13.5 }}>
+    <Box sx={{ fontSize: FS.small }}>
       <Typography sx={{ fontSize: 'inherit' }}>{f(c.app.weightsShort, scoring.weights)}</Typography>
-      <Typography sx={{ fontSize: 'inherit', opacity: 0.8 }}>
+      <Typography sx={{ fontSize: 'inherit', color: 'text.secondary' }}>
         {f(c.app.formula, { per: scoring.per })} · {c.report.threshold}: {scoring.passScore}
       </Typography>
     </Box>
@@ -90,11 +92,17 @@ export default function ScoringEditor({ compact = false }: { compact?: boolean }
           <Collapse in={showHistory}>
             <Stack spacing={1} sx={{ mt: 1 }} data-testid="scoring-history">
               {history?.length === 0 && <Typography variant="body2" color="text.secondary">{c.acct.noHistory}</Typography>}
-              {history?.map((h) => (
-                <Box key={h.id} sx={{ p: 1.2, borderRadius: '12px', bgcolor: 'action.hover' }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                    <bdi>{new Date(h.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</bdi> · {h.action === 'reset' ? c.acct.histReset : c.acct.histSet}
-                  </Typography>
+              {history?.map((h, i) => (
+                <Box key={h.id} sx={{ p: 1.2, borderRadius: '12px', bgcolor: 'action.hover', border: '1px solid #DCCFE8' }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5 }}>
+                    <Serial n={i + 1} />
+                    <Box>
+                      <Typography variant="caption" sx={{ display: 'block', fontWeight: 800 }}>{h.action === 'reset' ? c.acct.histReset : c.acct.histSet}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        <bdi>{new Date(h.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</bdi>
+                      </Typography>
+                    </Box>
+                  </Stack>
                   {h.value && <ScoringSummary scoring={h.value} />}
                   {h.value && allowUser && (
                     <Button size="small" sx={{ mt: 0.5, minHeight: 30 }} onClick={() => setDraft(h.value!)}>{c.app.restoreThis}</Button>

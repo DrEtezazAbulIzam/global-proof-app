@@ -74,7 +74,7 @@ export function ViewToggle({ value, onChange, labels }: { value: 'cards' | 'tabl
     <Box>
       <ToggleButtonGroup size="small" exclusive value={value} onChange={(_, v) => v && onChange(v)}
         sx={{ bgcolor: '#fff', borderRadius: '12px',
-          '& .MuiToggleButton-root': { gap: 0.75, px: 1.75, fontWeight: 700, color: '#2D1B3D', opacity: 1, bgcolor: '#fff',
+          '& .MuiToggleButton-root': { gap: 0.75, px: 1.75, fontWeight: 700, fontSize: '1rem', color: '#2D1B3D', opacity: 1, bgcolor: '#fff',
             borderColor: 'rgba(112,62,152,0.45)', textTransform: 'none', fontFamily: 'inherit' },
           '& .MuiToggleButton-root.Mui-selected': { bgcolor: '#703E98', color: '#fff' },
           '& .MuiToggleButton-root.Mui-selected:hover': { bgcolor: '#5E3282' } }}>

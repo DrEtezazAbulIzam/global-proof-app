@@ -3,6 +3,7 @@
   "appName": "Global-Proof",
   "webDir": "dist-native",
   "backgroundColor": "#311B42",
+  "zoomEnabled": true,
   "android": { "allowMixedContent": false },
   "ios": { "contentInset": "never" },
   "plugins": {
