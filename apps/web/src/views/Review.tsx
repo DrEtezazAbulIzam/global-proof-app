@@ -238,6 +238,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   const n = usable.length;
   const nErr = usable.length - notes;
   const nSug = n - nErr;
+  const modelErr = level >= 2 ? usable.filter((x) => x.severity !== 'neutral' && !x.params?.optIn).length : 0;
 
   const setStatus = (idList: string[], s: 'pending' | 'rejected') => {
     const next = { ...session.status };
@@ -262,7 +263,11 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
-            : n ? <>{level >= 2 ? c.app.suggestionsCount : c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
+            : n ? <>{level >= 2 ? <>
+              {/* medium and up: the errors the model found inside sentences, and the rewordings, each on its own line */}
+              {modelErr > 0 && <Box component="span" sx={{ display: 'block', mb: 0.5 }} data-testid={`model-errors-${level}`}>{c.app.modelErrors}: <Box component="span" sx={{ color: '#C62828', fontWeight: 800, fontSize: 16 }}>{modelErr}</Box></Box>}
+              {c.app.suggestionsCount}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr - modelErr}</Box>
+            </> : <>{c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box></>}
 {notes > 0 && <Box component="span" sx={{ display: 'block', mt: 0.5 }} data-testid="notes-count">{c.app.notesCount}: <Box component="span" sx={{ color: '#0E8A7E', fontWeight: 800, fontSize: 16 }}>{notes}</Box></Box>}
 </> : level >= 2 ? c.app.noSuggestionsLevel : c.app.noErrorsLevel}
         </Typography>

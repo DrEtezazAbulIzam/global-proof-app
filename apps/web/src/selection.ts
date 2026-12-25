@@ -77,7 +77,9 @@ export function checkedLevels(session: Session): Level[] {
  * the model's notes on unclear sentences are medium, style rewrites and structure notes are heavy.
  */
 export function shownLevel<T extends { level: Level; code?: string }>(f: T): T {
-  const tier = f.code?.startsWith('llm.clarity') ? 2 : f.level >= 3 ? 3 : 1;
+  // the model's work at the medium level stays with the medium level, errors it found inside sentences included:
+  // the light level gives the same result whatever depth is chosen
+  const tier = /^llm\.(clarity|fix|grammar)/.test(f.code ?? '') ? 2 : f.level >= 3 ? 3 : 1;
   return f.level === tier ? f : { ...f, level: tier as Level };
 }
 /** the depth chosen for a check (older checks: from their levels) */

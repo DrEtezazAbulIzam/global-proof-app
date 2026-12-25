@@ -211,6 +211,7 @@ export const tr: Catalogue = {
     viewerShowStyle: 'Önerileri göster (orta ve ağır)',
     downloadCorrected: 'Düzeltmeleriyle dosyayı indir',
     suggestionsCount: 'Öneri sayısı',
+    modelErrors: 'Orta düzeyin bulduğu dil hataları',
     noSuggestionsLevel: 'Öneri yok: cümleler açık',
     myFiles: 'Denetlenen dosyalar',
     myFilesHint: 'Denetlenen tüm dosyalar sonuçlarıyla bu cihazda ve kütüphanede; aynı hesapla girilen her cihazda görünür. Bir dosyayı açıp rapor seçimlerini değiştirebilir ve yeniden denetlemeden tekrar dışa aktarabilirsiniz.',

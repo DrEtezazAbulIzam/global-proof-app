@@ -10,7 +10,7 @@ import { sideBySide } from '../wordDiff';
 export default function FindingRow({ finding: fi, inReport, dismissed, edit, open, onToggle, onOpen }: {
   finding: Finding; inReport: boolean; dismissed: boolean; edit?: string; open?: boolean; onToggle: () => void; onOpen: () => void;
 }) {
-  const { c, msg } = useI18n();
+  const { c, msg, dir } = useI18n();
   const col = typeColor(categoryOf(fi));
   const loc = fi.location;
   const s = loc?.sentence ?? fi.problem;
@@ -26,9 +26,9 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
     ? sideBySide(s.slice(a, a + len), sug) : undefined;
 
   return (
-    <Stack direction="row" sx={{ alignItems: 'center', opacity: dismissed ? 0.5 : 1, transition: 'opacity .2s' }} data-testid="finding">
+    <Stack direction="row" sx={{ alignItems: 'flex-start', opacity: dismissed ? 0.5 : 1, transition: 'opacity .2s' }} data-testid="finding">
       <Checkbox checked={inReport && !dismissed} disabled={dismissed} onChange={onToggle} data-testid="in-report"
-        slotProps={{ input: { 'aria-label': c.app.inReport } }} sx={{ p: 1.2 }} />
+        slotProps={{ input: { 'aria-label': c.app.inReport } }} sx={{ p: 1.2, mt: 0.6 }} />
       <ButtonBase onClick={onOpen} sx={{ flex: 1, minWidth: 0, textAlign: 'start', display: 'block', py: 1.4, pr: 0.5, borderRadius: 2 }}>
         <Typography variant="caption" sx={{ color: col, fontWeight: 800, display: 'block', lineHeight: 1.5 }}>
           {c.cat[categoryOf(fi)]}
@@ -48,8 +48,10 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
               ? <Box key={k} component="span" sx={{ color: '#C62828', textDecoration: 'line-through', bgcolor: alpha('#E53935', 0.1), borderRadius: 0.5 }}>{p.s}</Box>
               : <span key={k}>{p.s}</span>)}
             <Box component="span" sx={{ color: 'text.secondary' }}>{after}</Box>
-            <Box component="span" sx={{ display: 'block', mt: 0.6 }}>
-              → {rewording.after.map((p, k) => p.changed
+            {/* the suggested wording in its own box, clearly apart from the original sentence */}
+            <Box component="span" sx={{ display: 'block', mt: 1.2, p: 1.2, borderRadius: '12px', border: `1.5px solid ${alpha(BRAND.lime, 0.9)}`, bgcolor: alpha(BRAND.lime, 0.12) }} data-testid="row-suggestion">
+              <Box component="span" dir={dir} sx={{ display: 'block', fontSize: FS.small, fontWeight: 800, color: '#5B6B00', mb: 0.4 }}>{c.report.suggestion}</Box>
+              {rewording.after.map((p, k) => p.changed
                 ? <Box key={k} component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.75), px: 0.3, borderRadius: 1, fontWeight: 800, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{p.s}</Box>
                 : <span key={k}>{p.s}</span>)}
             </Box>
@@ -63,8 +65,9 @@ export default function FindingRow({ finding: fi, inReport, dismissed, edit, ope
             <Box component="span" sx={{ color: 'text.secondary' }}>{after}</Box>
             {sug !== undefined && (sug.length > 18 ? (
               // a long rewording goes on its own line and wraps
-              <Box component="span" sx={{ display: 'block', mt: 0.6 }}>
-                → <Box component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.55), px: 0.6, borderRadius: 1, fontWeight: 700, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{suggestionText(fi.problem, sug, c.app)}</Box>
+              <Box component="span" sx={{ display: 'block', mt: 1.2, p: 1.2, borderRadius: '12px', border: `1.5px solid ${alpha(BRAND.lime, 0.9)}`, bgcolor: alpha(BRAND.lime, 0.12) }} data-testid="row-suggestion">
+                <Box component="span" dir={dir} sx={{ display: 'block', fontSize: FS.small, fontWeight: 800, color: '#5B6B00', mb: 0.4 }}>{c.report.suggestion}</Box>
+                <Box component="b" sx={{ bgcolor: alpha(BRAND.lime, 0.55), px: 0.6, borderRadius: 1, fontWeight: 700, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' }}>{suggestionText(fi.problem, sug, c.app)}</Box>
               </Box>
             ) : (
               <Box component="span" sx={{ whiteSpace: 'nowrap', ml: 0.8 }}>

@@ -209,6 +209,7 @@ export const en = {
     viewerShowStyle: 'Show the suggestions (medium and heavy)',
     downloadCorrected: 'Download the file with the corrections',
     suggestionsCount: 'Suggestions',
+    modelErrors: 'Language errors found by the medium level',
     noSuggestionsLevel: 'No suggestions: the sentences are clear',
     myFiles: 'Checked files',
     myFilesHint: 'Every checked file with its results, on this device and in the library, so it shows on any device signed in to the same account. Open a file to change the report choices and export again without checking again.',
