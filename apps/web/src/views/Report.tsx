@@ -40,6 +40,7 @@ import SignatureEditor from '../components/SignatureEditor';
 import { exportMarkedPdf } from '../exportPdf';
 import { isExcluded, reportSamples } from '../selection';
 import { BRAND } from '../theme';
+import { baseName } from '../word';
 
 export const VERIFY_BASE = 'https://global-proof.elcdt.com/verify/';
 const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
@@ -64,7 +65,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   const [nameText, setNameText] = useState(prefs.displayName || user?.name || '');
   // the article's own title and authors, read from its first page (the file name when the page has no title)
   const header = useMemo(() => articleHeader(session.doc), [session.doc]);
-  const [info, setInfo] = useState({ title: header.title || session.fileName.replace(/\.pdf$/i, ''), description: '', authors: header.authors, department: '', submission: '' });
+  const [info, setInfo] = useState({ title: header.title || baseName(session.fileName), description: '', authors: header.authors, department: '', submission: '' });
   const [rec, setRec] = useState<Recommendation | null>(null);
   const [lhOpen, setLhOpen] = useState(false);
   const [pending, setPending] = useState<'pdf' | 'word'>('pdf');
@@ -134,7 +135,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
         levelCounts[fi.level][fi.severity] = (levelCounts[fi.level][fi.severity] ?? 0) + 1;
       }
       const payload = {
-        reference: session.reference, trial, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
+        reference: session.reference, trial, file_name: session.fileName, file_sha256: session.sourceSha256 ?? await sha256Hex(session.bytes),
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
         reviewer_name: reviewer.split('\n')[0].slice(0, 160), report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts: levelCounts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
@@ -166,7 +167,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
       setNum(ref); setQr(code);
       setReg({ state: 'done', queued });
       onExported?.(kind);
-      const base = `${ref} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
+      const base = `${ref} - ${info.title || baseName(session.fileName)}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
       if (kind === 'pdf') { setTimeout(() => { printPage(`Global-Proof ${ref}`).catch(() => {}); }, 400); return; } // let the number and QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
       const done = template === 'academic'

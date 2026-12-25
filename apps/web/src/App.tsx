@@ -38,6 +38,7 @@ import { useUser } from './useUser';
 import { api, currentUser, isEmbedded, isImpersonated, type StyleResult } from './api';
 import type { Selection } from './selection';
 import { startServerLevels, toFindings, type ServerState } from './serverLevels';
+import { wordSha256 } from './word';
 
 export type Status = 'pending' | 'accepted' | 'rejected';
 
@@ -46,6 +47,8 @@ export interface Session {
   zones?: Zones | null;
   fileName: string;
   bytes: Uint8Array;
+  /** a Word file converted to PDF on the server: the original's fingerprint (the report records it) */
+  sourceSha256?: string;
   pdf: PdfDocument;
   doc: DocText;
   findings: Finding[];
@@ -370,7 +373,7 @@ export default function App() {
       if (me !== run.current) return null;
       const reference = newReference();
       recordCheck(reference, doc, findings, { check: checkSeconds });
-      const next: Session = { zones, fileName: file.name, bytes, pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
+      const next: Session = { zones, fileName: file.name, bytes, sourceSha256: wordSha256(file), pdf, doc, findings, status, edits: {}, options: opts, reference, selection: {}, server, textlessPages: textless(doc),
         timing: { check: checkSeconds, platform: platformName(), serverStartedAt: server ? Date.now() : undefined } };
       if (!batch) setSession(next);
       // into the library at once (with the server's job): if the connection drops now, the server still finishes,

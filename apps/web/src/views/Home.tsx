@@ -2,6 +2,8 @@ import LevelIcon from '../components/LevelIcon';
 import FileViewer from '../components/FileViewer';
 import { openPdf, type PdfDocument } from '../engine';
 import PdfIcon from '@mui/icons-material/PictureAsPdfRounded';
+import WordIcon from '@mui/icons-material/DescriptionRounded';
+import { ACCEPT, WordError, isPdf, isWord, wordToPdf } from '../word';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import SwapIcon from '@mui/icons-material/SwapHorizRounded';
 import { useEffect, useRef, useState } from 'react';
@@ -31,7 +33,8 @@ const LEVEL_COL: Record<number, string> = { 1: '#311B42', 2: '#703E98', 3: '#009
 
 /** how several files are checked: one after another, in this order, with these notifications */
 export interface QueueOptions { order: 'picked' | 'short' | 'long'; notify: 'each' | 'end'; after: 'library' | 'last' }
-interface Picked { file: File; pdf: PdfDocument | null; error?: string }
+/** a Word file is converted to PDF on the server first (`converting`); `file` is then that PDF, under the original name */
+interface Picked { file: File; size: number; word?: boolean; converting?: boolean; pdf: PdfDocument | null; error?: string }
 
 export default function Home({ onStart }: { onStart: (files: { file: File; pages: number }[], o: CheckOptions, q: QueueOptions) => void }) {
   const { c, f } = useI18n();
@@ -55,16 +58,22 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
   const [queue, setQueue] = useState<QueueOptions>(() => load('queueOptions', { order: 'picked', notify: 'end', after: 'library' } as QueueOptions));
   const setQ = (q: Partial<QueueOptions>) => { const n = { ...queue, ...q }; setQueue(n); save('queueOptions', n); };
   const go = async (list?: FileList | File[] | null) => {
-    const files = [...(list ?? [])].filter((f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+    const files = [...(list ?? [])].filter((f) => isPdf(f) || isWord(f));
     if (!files.length) return;
-    let items: Picked[] = files.map((file) => ({ file, pdf: null }));
+    let items: Picked[] = files.map((file) => ({ file, size: file.size, word: !isPdf(file) && isWord(file), pdf: null }));
     setPicked(items);
-    for (const [i, file] of files.entries()) {
-      let one: Picked;
-      try { one = { file, pdf: await openPdf(new Uint8Array(await file.arrayBuffer())) }; }
-      catch { one = { file, pdf: null, error: c.app.fileUnreadable }; }
-      items = items.map((x, k) => (k === i ? one : x));
-      setPicked(items);
+    const put = (i: number, one: Partial<Picked>) => { items = items.map((x, k) => (k === i ? { ...x, ...one } : x)); setPicked(items); };
+    const wordError = { offline: c.app.wordOffline, signin: c.app.wordSignIn, too_large: c.app.wordTooLarge, unavailable: c.app.wordUnavailable, failed: c.app.wordFailed };
+    for (const [i, src] of files.entries()) {
+      let file = src;
+      if (items[i].word) {
+        put(i, { converting: true });
+        try { file = await wordToPdf(src); }
+        catch (e) { put(i, { converting: false, error: wordError[e instanceof WordError ? e.code : 'failed'] }); continue; }
+        put(i, { converting: false, file });
+      }
+      try { put(i, { pdf: await openPdf(new Uint8Array(await file.arrayBuffer())) }); }
+      catch { put(i, { error: c.app.fileUnreadable }); }
     }
   };
   const ready = picked?.filter((x) => x.pdf) ?? [];
@@ -108,12 +117,13 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                       data-testid={picked.length > 1 ? 'picked-row' : undefined}>
                       {picked.length > 1 && <Serial n={i + 1} />}
                       <Box sx={{ width: picked.length > 1 ? 40 : 52, height: picked.length > 1 ? 40 : 52, borderRadius: '14px', display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink, flexShrink: 0 }}>
-                        <PdfIcon />
+                        {x.word ? <WordIcon /> : <PdfIcon />}
                       </Box>
                       <Box sx={{ minWidth: 0, flex: 1 }}>
                         <Typography dir="ltr" data-testid="picked-name" sx={{ fontWeight: 700, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6, textAlign: 'start' }}>{x.file.name}</Typography>
                         {x.pdf && <Typography sx={{ fontSize: 14 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pdf.numPages}</Box></Typography>}
-                        <Typography sx={{ fontSize: 14 }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(x.file.size / 1048576).toFixed(1)} MB</Box></Typography>
+                        <Typography sx={{ fontSize: 14 }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(x.size / 1048576).toFixed(1)} MB</Box></Typography>
+                        {x.converting && <Typography sx={{ fontSize: 14, mt: 1, color: '#0091FF', fontWeight: 700 }} data-testid="converting">{c.app.wordConverting}</Typography>}
                         {!x.pdf && !x.error && <CircularProgress size={18} sx={{ mt: 1 }} />}
                         {x.error && <Alert severity="error" sx={{ mt: 1 }}>{x.error}</Alert>}
                       </Box>
@@ -151,7 +161,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                   </Stack>
                   <Button color="error" onClick={() => setPicked(null)} data-testid="cancel-file">{c.app.cancel}</Button>
                 </Stack>
-                <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden data-testid="file-input"
+                <input ref={input} type="file" accept={ACCEPT} multiple hidden data-testid="file-input"
                   onChange={(e) => { go(e.target.files); e.target.value = ''; }} />
                 {picked.length === 1 && <FileViewer pdf={picked[0].pdf} fileName={picked[0].file.name} open={viewing} onClose={() => setViewing(false)} />}
               </Box>
@@ -169,7 +179,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                 borderRadius: '20px', py: { xs: 5, md: 6 }, px: 2, textAlign: 'center', cursor: 'pointer',
                 transition: 'all .15s ease', '&:hover': { bgcolor: alpha(t.palette.primary.main, 0.07) },
               })}>
-              <input ref={input} type="file" accept="application/pdf,.pdf" multiple hidden data-testid="file-input"
+              <input ref={input} type="file" accept={ACCEPT} multiple hidden data-testid="file-input"
                 onChange={(e) => { go(e.target.files); e.target.value = ''; }} />
               <Box sx={{ width: 72, height: 72, borderRadius: '22px', mx: 'auto', mb: 2, display: 'grid', placeItems: 'center',
                 bgcolor: BRAND.lime, color: BRAND.ink }}>
