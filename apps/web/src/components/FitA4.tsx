@@ -15,23 +15,25 @@ const MAX = 4;
  * `zoomable`: zoom with two fingers (pinch), a double tap, or the buttons, and open the page full screen.
  */
 export default function FitA4({ children, zoomable }: { children: ReactNode; zoomable?: boolean }) {
-  const [full, setFull] = useState(false);
+  // 0: closed; otherwise the full-screen view, opened at this zoom
+  const [full, setFull] = useState(0);
   if (!zoomable) return <Page>{children}</Page>;
   return (
     <Box>
-      <Page zoomable onFull={() => setFull(true)}>{children}</Page>
-      <Dialog fullScreen open={full} onClose={() => setFull(false)} data-testid="report-full"
+      {/* zooming in the page itself opens the full-screen view: a zoomed page inside the screen got stuck at its bottom */}
+      <Page zoomable onFull={(z) => setFull(z)}>{children}</Page>
+      <Dialog fullScreen open={full > 0} onClose={() => setFull(0)} data-testid="report-full"
         slotProps={{ paper: { sx: { bgcolor: '#E9E4EF' } } }}>
         <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-          <Page zoomable fill onClose={() => setFull(false)}>{children}</Page>
+          <Page zoomable fill initialZoom={full} onClose={() => setFull(0)}>{children}</Page>
         </Box>
       </Dialog>
     </Box>
   );
 }
 
-function Page({ children, zoomable, fill, onFull, onClose }: {
-  children: ReactNode; zoomable?: boolean; fill?: boolean; onFull?: () => void; onClose?: () => void;
+function Page({ children, zoomable, fill, initialZoom = 1, onFull, onClose }: {
+  children: ReactNode; zoomable?: boolean; fill?: boolean; initialZoom?: number; onFull?: (zoom: number) => void; onClose?: () => void;
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const sizer = useRef<HTMLDivElement>(null);
@@ -40,7 +42,13 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
   const [h, setH] = useState<number | undefined>(undefined);
   const [rtl, setRtl] = useState(false);
   // zoom over the fitted size (1 = the whole width of the page on screen)
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoomRaw] = useState(initialZoom);
+  // in the page itself (not full screen), any zoom opens the full-screen view at that zoom
+  const setZoom = (v: number | ((z: number) => number)) => {
+    const z = typeof v === 'function' ? v(zoomRef.current) : v;
+    if (onFull && z > 1) { onFull(z); return; }
+    setZoomRaw(z);
+  };
   const zoomRef = useRef(1);
   zoomRef.current = zoom;
   useEffect(() => {
@@ -111,7 +119,13 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
       el.scrollTop = (el.scrollTop + g.py) * f - g.py;
       g.z = z;
     };
-    const end = () => { if (g) { const z = Math.round(g.z * 10) / 10; g = null; setZoom(z); } };
+    const end = () => {
+      if (!g) return;
+      const z = Math.round(g.z * 10) / 10; g = null;
+      // in the page itself: put it back as it was, the full-screen view opens at this zoom
+      if (onFull && z > 1) { apply(1); el.scrollTop = 0; el.scrollLeft = 0; }
+      setZoom(z);
+    };
     // passive: scrolling with one finger is never held back waiting for this code (it froze the page on Android);
     // the browser's own pinch is already off here (touch-action), so nothing needs preventing
     el.addEventListener('touchstart', start, { passive: true });
@@ -128,7 +142,7 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
   const scaled = k !== 1;
   const page = (
     <Box ref={outer} className="fit-a4" sx={{ width: '100%', overflow: zoom > 1 || fill ? 'auto' : 'hidden', touchAction: zoomable ? 'pan-x pan-y' : undefined,
-      WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', ...(fill ? { flex: 1, minHeight: 0, p: 1, pb: 'calc(8px + env(safe-area-inset-bottom, 0px))' } : zoom > 1 ? { maxHeight: '80vh' } : {}),
+      WebkitOverflowScrolling: 'touch', overscrollBehavior: fill ? 'contain' : 'auto', ...(fill ? { flex: 1, minHeight: 0, p: 1, pb: 'calc(8px + env(safe-area-inset-bottom, 0px))' } : zoom > 1 ? { maxHeight: '80vh' } : {}),
       '@media print': { height: 'auto !important', maxHeight: 'none !important', overflow: 'visible' } }}>
       {/* the sizer takes the scaled page's size, so a zoomed page scrolls across its whole width and height */}
       <Box ref={sizer} style={{ width: scaled ? A4 * k : '100%', height: scaled && h !== undefined ? h * k : 'auto' }}
@@ -156,7 +170,7 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
         <Typography sx={{ fontWeight: 800, fontSize: 17, minWidth: 60, textAlign: 'center', color: fill ? '#fff' : 'text.primary' }} data-testid="zoom-level">{Math.round(zoom * 100)}%</Typography>
         <IconButton size="small" sx={btn} onClick={() => setZoom((z) => Math.min(MAX, z + 0.5))} disabled={zoom >= MAX} data-testid="zoom-in"><ZoomInIcon /></IconButton>
         <IconButton size="small" sx={btn} onClick={() => setZoom(1)} disabled={zoom === 1} data-testid="zoom-fit"><FitIcon /></IconButton>
-        {onFull && <IconButton size="small" sx={btn} onClick={onFull} data-testid="zoom-full"><FullIcon /></IconButton>}
+        {onFull && <IconButton size="small" sx={btn} onClick={() => onFull(1)} data-testid="zoom-full"><FullIcon /></IconButton>}
         {onClose && <IconButton size="small" sx={{ ...btn, bgcolor: '#E4F23A', borderColor: '#E4F23A', '&:hover': { bgcolor: '#D6E42C' } }} onClick={onClose} data-testid="zoom-close"><CloseIcon /></IconButton>}
       </Stack>
       {page}

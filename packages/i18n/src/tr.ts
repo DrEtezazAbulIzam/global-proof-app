@@ -539,6 +539,7 @@ export const tr: Catalogue = {
     reportLangTr: 'Türkçe',
     showQr: 'Doğrulama QR kodunu göster',
     trialReport: 'Deneme raporu',
+    showEditingLevel: 'Düzenleme düzeyini göster',
     qrLocked: 'Yönetim tarafından belirlenir',
     restoreThis: 'Bu değerleri kullan',
     scoringTitle: 'Puanın hesaplanması',

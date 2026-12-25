@@ -20,6 +20,8 @@ export interface AcademicData {
   info: { title: string; description: string; authors: string; department: string; submission: string };
   /** the editing depth of the check: 1 light, 2 medium, 3 heavy */
   depth: 1 | 2 | 3;
+  /** the editing level printed on the report (off by default) */
+  showLevel?: boolean;
   counts: Record<Severity, number>;
   rows: Finding[];
   /** the reason printed for each finding, by id */
@@ -83,7 +85,9 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
   const lh = d.letterhead;
   const T = ACADEMIC[d.lang];
   const rtl = d.lang === 'ar';
-  const hasInfo = true; // the editing level is always known
+  // without any information the numbering starts at the summary
+  const hasInfo = !!(d.showLevel || d.info.title || d.info.description || d.info.authors || d.info.department || d.info.submission);
+  const off = hasInfo ? 0 : 1;
   const footer = `@media print { @page { size: A4; margin: 14mm 16mm 16mm; @bottom-center { content: "${T.footer}  |  ${T.page} " counter(page) " ${T.of} " counter(pages); font: 8pt Arial, Tajawal, Tahoma, sans-serif; color: #999; } } }`;
   return (
     <>
@@ -105,7 +109,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
       {hasInfo && <table>
         <tbody>
           {([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
-            [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, T.levels[d.depth - 1]]] as [string, string][]).filter(([, v]) => v.trim()).map(([k, v]) => (
+            [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, d.showLevel ? T.levels[d.depth - 1] : '']] as [string, string][]).filter(([, v]) => v.trim()).map(([k, v]) => (
             <tr key={k}>
               <td style={{ ...cell, width: '30%', fontWeight: 700, background: SOFT, ...exact }}>{k}</td>
               <td style={{ ...cell, textAlign: rtl ? 'right' : 'left' }} dir="auto" data-testid="info-value">{v}</td>
@@ -114,7 +118,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
         </tbody>
       </table>}
 
-      <Section n={2} title={T.sec.summary} />
+      <Section n={2 - off} title={T.sec.summary} />
       <table data-testid="summary-table">
         <thead><tr><th style={{ ...head, width: '22%' }}>{T.sevLevel}</th><th style={head}>{T.definition}</th><th style={{ ...head, width: '18%', textAlign: 'center' }}>{T.count}</th></tr></thead>
         <tbody>
@@ -125,7 +129,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
         </tbody>
       </table>
 
-      <Section n={3} title={T.sec.details} />
+      <Section n={3 - off} title={T.sec.details} />
       {/* fixed layout: the table always fits the page width (no sideways scrolling), long sentences wrap */}
       <Box>
         <table style={{ tableLayout: 'fixed', width: '100%', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
@@ -154,7 +158,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
         </table>
       </Box>
 
-      <Section n={4} title={T.sec.recommendation} />
+      <Section n={4 - off} title={T.sec.recommendation} />
       <Box className="avoid-break">
         {REC_ORDER.map((k) => (
           <Box key={k} sx={{ display: 'flex', gap: 1, alignItems: 'center', lineHeight: 1.8 }}>
@@ -163,7 +167,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
         ))}
       </Box>
 
-      <Section n={5} title={T.sec.reviewer} />
+      <Section n={5 - off} title={T.sec.reviewer} />
       <Box className="avoid-break" sx={{ display: 'grid', gridTemplateColumns: d.qr ? '1.3fr 1fr 0.8fr auto' : '1.3fr 1fr 0.8fr', gap: 2, alignItems: 'start' }}>
         <Box><b>{T.name}</b><Box dir="auto" sx={{ whiteSpace: 'pre-line', mt: 0.5, minHeight: 40 }} style={{ textAlign: rtl ? 'right' : 'left' }} data-testid="reviewer-name">{d.name ?? ''}</Box></Box>
         <Box><b>{T.signature}</b><Box sx={{ mt: 0.5, height: 60 }}>{d.signature && <img src={d.signature} alt="" style={{ maxHeight: 58, maxWidth: '100%' }} />}</Box></Box>

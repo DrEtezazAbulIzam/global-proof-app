@@ -537,6 +537,7 @@ export const en = {
     reportLangTr: 'Turkish',
     showQr: 'Show verification QR code',
     trialReport: 'Test report',
+    showEditingLevel: 'Show editing level',
     qrLocked: 'Set by the administration',
     restoreThis: 'Use these values',
     scoringTitle: 'How the score is computed',

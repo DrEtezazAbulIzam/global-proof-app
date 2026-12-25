@@ -91,7 +91,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
   });
   // only what was filled in: an empty field is left out of the report
   const infoRows = ([[T.info.title, d.info.title], [T.info.description, d.info.description], [T.info.authors, d.info.authors],
-    [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, T.levels[d.depth - 1]]] as [string, string][]).filter(([, v]) => v.trim());
+    [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, d.showLevel ? T.levels[d.depth - 1] : '']] as [string, string][]).filter(([, v]) => v.trim());
   const info = infoRows.length ? new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
     rows: infoRows.map(([k, v]) => new TableRow({ children: [
@@ -155,11 +155,11 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
         p([], { border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: V, space: 1 } } }),
         C([L(T.title, { bold: true, color: V, size: 36 })], { spacing: { before: 200, after: 40 } }),
         ...(info ? [sec(1, T.sec.info), info] : []),
-        sec(2, T.sec.summary), summary,
-        sec(3, T.sec.details), details,
-        sec(4, T.sec.recommendation),
+        sec(2 - (info ? 0 : 1), T.sec.summary), summary,
+        sec(3 - (info ? 0 : 1), T.sec.details), details,
+        sec(4 - (info ? 0 : 1), T.sec.recommendation),
         ...REC_ORDER.map((k) => P([L(`${d.recommendation === k ? '☒' : '☐'}  ${T.rec[k]}`)])),
-        sec(5, T.sec.reviewer), reviewer,
+        sec(5 - (info ? 0 : 1), T.sec.reviewer), reviewer,
       ],
     }],
   });

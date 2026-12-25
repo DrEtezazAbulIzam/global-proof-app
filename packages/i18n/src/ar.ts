@@ -539,6 +539,7 @@ export const ar: Catalogue = {
     reportLangTr: 'التركية',
     showQr: 'إظهار رمز التحقق (QR)',
     trialReport: 'تقرير تجريبي',
+    showEditingLevel: 'إظهار مستوى التحرير',
     qrLocked: 'تحدده الإدارة',
     restoreThis: 'استخدام هذه القيم',
     scoringTitle: 'طريقة حساب الدرجة',

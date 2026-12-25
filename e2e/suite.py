@@ -292,8 +292,11 @@ with sync_playwright() as p:
         @test(f'{kind}: report as the template (editing level, Arial, letterhead and values in the report language)')
         def _():
             r0 = pg.locator('[data-testid=report]').first
+            check(not re.search(r'مستوى التحرير|Editing level|Düzenleme düzeyi', r0.inner_text()), 'editing level shown by default')
+            pg.locator('[data-testid=show-level]').first.click(); pg.wait_for_timeout(400)
             rep = r0.inner_text()
-            check(re.search(r'مستوى التحرير|Editing level|Düzenleme düzeyi', rep), 'no editing level row')
+            pg.locator('[data-testid=show-level]').first.click(); pg.wait_for_timeout(200)
+            check(re.search(r'مستوى التحرير|Editing level|Düzenleme düzeyi', rep), 'no editing level row when chosen')
             check('(Medium)' not in rep and '(Light)' not in rep, 'editing level not in the report language only')
             for gone in ('ERRANT', 'عيّنة تمثيلية', 'مراجعة لغوية للمادة'):
                 check(gone not in rep, f'still in the report: {gone}')

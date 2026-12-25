@@ -12,6 +12,7 @@ import PrintIcon from '@mui/icons-material/TaskAltRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
+import { load, save as store } from '../storage';
 import DrawIcon from '@mui/icons-material/DrawRounded';
 import EventIcon from '@mui/icons-material/EventRounded';
 import TuneIcon from '@mui/icons-material/TuneRounded';
@@ -81,6 +82,8 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   // the report number (GP-EA-01-26) comes from the server: the one this check's report already has, or the next
   // one (shown in the preview, given when the report is issued); offline, the check's own id
   const [trial, setTrial] = useState(false);
+  // the editing level on the report: off unless chosen (kept on this device)
+  const [showLevel, setShowLevel] = useState(() => load<boolean>('reportShowLevel', false));
   const [num, setNum] = useState<string | null>(null);
   const reference = num ?? session.reference;
   const qrOf = (ref: string) => QRCode.toDataURL(VERIFY_BASE + ref, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } });
@@ -115,6 +118,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
     reference, date, lang: reportLang, letterhead: prefs.letterhead, info, counts,
     reasons: Object.fromEntries(samples.flatMap((x) => x.shown).map((fi) => [fi.id, session.notes?.[fi.id] || message(fi.code, fi.params, reportLang)])),
     depth: (Math.min(3, Math.max(1, session.options.depth ?? 1)) as 1 | 2 | 3),
+    showLevel,
     rows: samples.flatMap((s) => s.shown), recommendation,
     name: showName ? nameText.trim() : null, signature, qr: qrOn ? qr : '', verifyUrl: VERIFY_BASE + reference,
   };
@@ -268,6 +272,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
                 <FormControlLabel control={<Switch checked={showQr} onChange={(e) => setShowQr(e.target.checked)} data-testid="show-qr" />} label={c.app.showQr} />
               )}
               {/* a test report: numbered apart (GP-T-…), said plainly on the verification page; the real sequence is untouched */}
+              <FormControlLabel control={<Switch checked={showLevel} onChange={(e) => { setShowLevel(e.target.checked); store('reportShowLevel', e.target.checked); }} data-testid="show-level" />} label={c.app.showEditingLevel} />
               <FormControlLabel control={<Switch checked={trial} onChange={(e) => setTrial(e.target.checked)} disabled={reg.state === 'busy'} data-testid="trial" />} label={c.app.trialReport} />
             </Stack>
             {showName && (
