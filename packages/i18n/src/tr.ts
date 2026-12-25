@@ -454,6 +454,8 @@ export const tr: Catalogue = {
     exportArticleMarked: 'Makaleyi hatalarla dışa aktar',
     barReport: 'Rapor',
     barArticle: 'İşaretli makale',
+    articleErrorsOnly: 'Yalnızca hatalar',
+    articleWithSuggestions: 'Hatalar ve öneriler',
     closeReport: 'Raporu kapat',
     exportMarked: 'İşaretli dosya',
     settings: 'Ayarlar',

@@ -603,7 +603,7 @@ function printedLine(doc: DocText, page: number, line: number): { line: number; 
  * Proper names in this document: words always written with a capital (never in lower case anywhere in it) that
  * no dictionary knows as an ordinary word, or that stand capitalised mid-sentence more than once.
  */
-export function properNames(text: string, lexicon?: (w: string) => boolean): Set<string> {
+export function properNames(text: string, lexicon?: (w: string) => boolean, live = false): Set<string> {
   const lower = new Set<string>(), capMid = new Map<string, number>(), caps = new Set<string>();
   for (const m of text.matchAll(/[A-Za-z][A-Za-z'’]*[A-Za-z]/g)) {
     const w = m[0];
@@ -622,7 +622,8 @@ export function properNames(text: string, lexicon?: (w: string) => boolean): Set
     // an ordinary word in a title ("Across Centres") is not a name: a dictionary word needs to stand
     // capitalised mid-sentence more than once; a word no dictionary knows needs no more
     const known = lexicon ? lexicon(w.toLowerCase()) : true;
-    if (!known || (capMid.get(w) ?? 0) >= 2) names.add(w);
+    // typed text: an unknown word with a capital only at the start of a sentence ("Hellok how are you") is a typo
+    if ((!known && (!live || (capMid.get(w) ?? 0) >= 1)) || (capMid.get(w) ?? 0) >= 2) names.add(w);
   }
   return names;
 }
@@ -704,9 +705,9 @@ export function masked(doc: DocText): { zones: [number, number][]; text: string 
 /** WHO International Nonproprietary Names: common stems of drug names (INN stem book) */
 const INN_STEM = /(?:mab|cept|tinib|nib|ciclib|lisib|parib|sertib|degib|zomib|vastatin|pril|sartan|olol|dipine|conazole|azole|mycin|micin|cillin|floxacin|cycline|previr|buvir|asvir|vir|glutide|tide|gliptin|gliflozin|parin|xaban|gatran|platin|taxel|rubicin|tecan|dronate|lukast|setron|tidine|prazole|oxetine|triptan|semide|thiazide|caine|curium|barbital|azepam|zolam|trexate|citabine|fovir)$/i;
 
-function spellingDoubtful(doc: DocText, text: string, f: Raw, freq: Map<string, number>, lexicon?: (w: string) => boolean): boolean {
+function spellingDoubtful(doc: DocText, text: string, f: Raw, freq: Map<string, number>, lexicon?: (w: string) => boolean, live = false): boolean {
   if (f.mqm !== 'linguistic/spelling') return false;
-  return isDialectVariant(f.problem) || nameLike(f.problem) || ukUsPair(f.problem, f.suggestions[0])
+  return isDialectVariant(f.problem) || (nameLike(f.problem) && !(live && /^[A-Z][a-z]+$/.test(f.problem) && !midSentence(text, f.start))) || ukUsPair(f.problem, f.suggestions[0])
     // a correct word with 's ("telehealth's"): the checker only suggests the bare word
     || f.suggestions[0]?.toLowerCase() === f.problem.toLowerCase().replace(/['’]s$/, '')
     // both spellings are in use: pre-processing / preprocessing
@@ -781,7 +782,7 @@ function finalFilter(doc: DocText, text: string, zones: [number, number][], all:
     if (Math.max(ev.uk, ev.us) < 3) all = all.filter((f) => f.code !== 'consistency.dialect');
   }
   // a person's or place's name is never "corrected" by any engine (Abdulkader, Alsaleh, Josiah)
-  const names = properNames(doc.text, lexicon);
+  const names = properNames(doc.text, lexicon, opt.live);
   return all.filter((f) => !touchesName(f, names));
 }
 
@@ -807,7 +808,15 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   const { zones, text } = masked(doc);
 
   onProgress?.({ stage: 'harper', done: 0, total: 1 });
-  const harper = await runHarper(engines.harper, text);
+  const harper = await runHarper(engines.harper, text, opt.live);
+  // typed text: a word with no suggestion left gets the word one extra letter away from it ("youm" → "you")
+  if (opt.live && engines.lexicon) for (const f of harper) {
+    if (f.suggestions.length || !/^[A-Za-z]{3,}$/.test(f.problem)) continue;
+    for (let i = f.problem.length - 1; i >= 0; i--) {
+      const w = f.problem.slice(0, i) + f.problem.slice(i + 1);
+      if (engines.lexicon(w.toLowerCase())) { f.suggestions = [w]; f.params = { ...f.params, problem: f.problem, suggestion: w }; break; }
+    }
+  }
   onProgress?.({ stage: 'harper', done: 1, total: 1 });
 
   // British / American spellings are correct words: the consistency rules report them (level 2) with the right
@@ -815,7 +824,7 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   const freq = vocabulary(text);
   trace('harper-raw', harper, text);
   harper.forEach(fixCase);
-  let all: Raw[] = harper.filter((f) => !spellingDoubtful(doc, text, f, freq, engines.lexicon)
+  let all: Raw[] = harper.filter((f) => !spellingDoubtful(doc, text, f, freq, engines.lexicon, opt.live)
     // a letter label in brackets is not an article: "Figure (A) AI"
     && !(f.code === 'harper.miscellaneous' && /^a$/i.test(f.problem) && doc.text[f.start - 1] === '('));
   // deterministic level-1 rules fill gaps left by Harper

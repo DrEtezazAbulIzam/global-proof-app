@@ -454,6 +454,8 @@ export const ar: Catalogue = {
     exportArticleMarked: 'تصدير المقالة مع الأخطاء',
     barReport: 'التقرير',
     barArticle: 'المقالة مع الأخطاء',
+    articleErrorsOnly: 'الأخطاء فقط',
+    articleWithSuggestions: 'الأخطاء والمقترحات',
     closeReport: 'إغلاق التقرير',
     exportMarked: 'الملف مع الأخطاء معلَّمة',
     settings: 'الإعدادات',

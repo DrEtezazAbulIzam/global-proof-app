@@ -31,7 +31,7 @@ export async function tuneHarper(linter: { getLintConfig(): Promise<Record<strin
   } catch { /* an older Harper: keep its defaults */ }
 }
 
-export async function runHarper(linter: HarperLinterLike, text: string): Promise<Omit<Finding, 'id'>[]> {
+export async function runHarper(linter: HarperLinterLike, text: string, live = false): Promise<Omit<Finding, 'id'>[]> {
   const lints = await linter.lint(text);
   return lints.map((l) => {
     const { start, end } = l.span();
@@ -62,6 +62,13 @@ export async function runHarper(linter: HarperLinterLike, text: string): Promise
     // a lower-case title ("dr. Hansen") is a capitalisation matter, handled by the rules, not a misspelling
     .filter((f) => !(f.code === 'harper.spelling' && /^(dr|mr|mrs|ms|prof)$/i.test(f.problem)))
     // a word is never split in two by the fix ("surgeon" → "surge on", "splitted" → "split ted"): the rules handle real slips
+    // (typed text: the word is still marked, without that split)
+    .map((f) => {
+      if (!live || !/^[A-Za-z]+$/.test(f.problem)) return f;
+      const keep = f.suggestions.filter((x) => !(/\s/.test(x) && x.replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()));
+      return keep.length === f.suggestions.length ? f : { ...f, suggestions: keep, code: 'harper.spelling', mqm: 'linguistic/spelling' as const,
+        params: { ...f.params, problem: f.problem, suggestion: keep[0] ?? '' } };
+    })
     .filter((f) => !(f.suggestions[0] && /\s/.test(f.suggestions[0]) && /^[A-Za-z]+$/.test(f.problem)
       && f.suggestions[0].replace(/\s+/g, '').toLowerCase() === f.problem.toLowerCase()))
     // a vague "possible error" with nothing to suggest helps nobody: leave it out

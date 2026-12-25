@@ -452,6 +452,8 @@ export const en = {
     exportArticleMarked: 'Export the article with errors',
     barReport: 'Report',
     barArticle: 'Marked article',
+    articleErrorsOnly: 'Errors only',
+    articleWithSuggestions: 'Errors and suggestions',
     closeReport: 'Close the report',
     exportMarked: 'Marked file',
     settings: 'Settings',

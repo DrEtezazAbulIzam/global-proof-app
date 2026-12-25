@@ -37,7 +37,7 @@ export default function Write() {
       setBusy(true);
       try {
         const res = await runCheck(textDoc(text), {
-          dialect: load('dialect', 'us'), levels: [1, 2], domains: load('medical', true) ? ['medical'] : [], dictionary: load<string[]>('dictionary', []),
+          dialect: load('dialect', 'us'), levels: [1, 2], domains: load('medical', true) ? ['medical'] : [], dictionary: load<string[]>('dictionary', []), live: true,
         }, () => {});
         if (id === run.current) { setFindings(res.sort((a, b) => a.start - b.start)); setChecked(text); }
       } finally { if (id === run.current) setBusy(false); }
@@ -64,7 +64,7 @@ export default function Write() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }} className="tq-page">
-      <PageHeader icon={<EditNoteIcon />} title={c.app.writeTitle} subtitle={c.app.writeHint} />
+      <PageHeader icon={<EditNoteIcon />} title={c.app.writeTitle} />
       <Card className="tq-accent" sx={{ mb: 2 }}>
         <CardContent>
           <TextField fullWidth multiline minRows={7} value={text} onChange={(e) => setText(e.target.value)}

@@ -6,7 +6,7 @@ import FileViewer from '../components/FileViewer';
 import VisibilityIcon from '@mui/icons-material/VisibilityRounded';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Alert, Box, Button, ButtonBase, Card, CardContent, CircularProgress, Collapse, Container, Divider, IconButton, Stack, Typography, alpha,
+  Alert, Box, Button, ButtonBase, Card, CardContent, CircularProgress, Collapse, Container, Divider, IconButton, Menu, MenuItem, Stack, Typography, alpha,
 } from '@mui/material';
 import ArrowForwardIcon from '@mui/icons-material/ArrowForwardRounded';
 import ArrowBackIcon from '@mui/icons-material/ArrowBackRounded';
@@ -59,6 +59,12 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [exportMenu, setExportMenu] = useState<HTMLElement | null>(null);
+  const hasSuggestions = session.findings.some((x) => x.level >= 2 && session.status[x.id] !== 'rejected' && !x.params?.optIn);
+  const exportArticle = async (suggestions: boolean) => {
+    setExportMenu(null); setExporting(true);
+    try { await exportMarkedPdf(session, { suggestions }); } finally { setExporting(false); }
+  };
   // opened from the library on the file itself ('plain') or on the file with its corrections ('file')
   const [viewFile, setViewFile] = useState(!!firstView);
   const [plain, setPlain] = useState(firstView === 'plain');
@@ -95,7 +101,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           <Typography dir="ltr" color="text.secondary" sx={{ mb: 1, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6 }}>{session.fileName}</Typography>
           <FileViewer pdf={session.pdf} fileName={session.fileName} open={viewFile} onClose={() => { setViewFile(false); setPlain(false); }}
             findings={plain ? [] : session.findings.filter((x) => session.status[x.id] !== 'rejected')} edits={plain ? {} : session.edits}
-            onDownload={(levels) => exportMarkedPdf(session, levels)} />
+            onDownload={(levels) => exportMarkedPdf(session, { suggestions: levels.length > 1 })} />
           {/* one big number, then three small facts side by side */}
           <Typography data-testid="summary" aria-label={total ? f(c.app.foundErrors, { n: total }) : c.app.noErrorsFound}
             sx={{ fontSize: total ? 56 : 24, fontWeight: 800, lineHeight: 1.1 }}>
@@ -184,10 +190,17 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
             </Button>
             <Button fullWidth variant="contained" startIcon={<DownloadIcon />} data-testid="export-article"
               sx={{ height: 50, minHeight: 50, borderRadius: '14px', fontSize: 15, lineHeight: 1.2, whiteSpace: 'nowrap', px: 1.5, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }} disabled={exporting}
-              onClick={async () => { setExporting(true); try { await exportMarkedPdf(session); } finally { setExporting(false); } }}>
+              onClick={(e) => { if (hasSuggestions) setExportMenu(e.currentTarget); else void exportArticle(false); }}>
               {c.app.barArticle}
             </Button>
           </Stack>
+          {/* with suggestions to offer, the article comes with the errors only, or with the suggestions too */}
+          <Menu anchorEl={exportMenu} open={!!exportMenu} onClose={() => setExportMenu(null)}
+            anchorOrigin={{ vertical: 'top', horizontal: 'center' }} transformOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+            slotProps={{ paper: { sx: { borderRadius: '14px', border: '1.5px solid #B8A3CF' } } }}>
+            <MenuItem data-testid="export-errors" sx={{ minHeight: 52, fontWeight: 700 }} onClick={() => void exportArticle(false)}>1. {c.app.articleErrorsOnly}</MenuItem>
+            <MenuItem data-testid="export-suggestions" sx={{ minHeight: 52, fontWeight: 700 }} onClick={() => void exportArticle(true)}>2. {c.app.articleWithSuggestions}</MenuItem>
+          </Menu>
         </Container>
       </Box>
     </Container>

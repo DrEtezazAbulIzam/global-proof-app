@@ -105,6 +105,8 @@ export interface CheckOptions {
   depth?: 1 | 2 | 3;
   /** Words to accept (personal dictionary). */
   dictionary?: string[];
+  /** Text typed in the app (the writing screen), not a paper: a capital at the start of a sentence is no sign of a name. */
+  live?: boolean;
   /** Built-in domain word lists to load, e.g. ['medical']. */
   domains?: string[];
   /** GECToR bias towards "no change". 0.7 for the WASM int8 engine (global-proof-lab: 0.6 in Python; WASM differs on ~1% of tags). */
