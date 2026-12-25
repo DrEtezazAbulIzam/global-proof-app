@@ -22,8 +22,8 @@ stop() {
   pkill -f "uvicorn app.main:app --host 127.0.0.1 --port 8000" 2>/dev/null || true
   pkill -f "gp-e2e-worker" 2>/dev/null || true
   pkill -f "e2e/fakellm.py" 2>/dev/null || true
-  pkill -f "gp-e2e-checkworker" 2>/dev/null || true
-  pkill -f "gp-e2e-checker" 2>/dev/null || true
+  pkill -f "app.checks" 2>/dev/null || true
+  pkill -f "node server.mjs" 2>/dev/null || true
 }
 if [ "${1:-}" = "--stop" ]; then stop; echo stopped; exit 0; fi
 stop
@@ -66,10 +66,10 @@ nginx -c "$WORK/nginx.conf" </dev/null >/dev/null 2>&1
 setsid nohup $PY "$APP/e2e/fakellm.py" </dev/null >"$WORK/fakellm.log" 2>&1 &
 (cd "$API" && env "${ENVV[@]}" setsid nohup $PY -m uvicorn app.main:app --host 127.0.0.1 --port 8000 >"$WORK/api.log" 2>&1 &)
 (cd "$API" && env "${ENVV[@]}" setsid nohup $PY -c "import sys; sys.argv[0]='gp-e2e-worker'; from app.style import run_worker; run_worker()" >"$WORK/worker.log" 2>&1 &)
-# the checker reads the model from the same folder the site serves (verb-form-vocab.txt linked in above)
-(cd "$WORK/checker" && MODEL_DIR="$WORK/site/models/v1/gector-roberta-base-5k" DICT_DIR="$WORK/checker/dict" PORT=8090 \
-  setsid nohup node server.mjs gp-e2e-checker </dev/null >"$WORK/checker.log" 2>&1 &)
-(cd "$API" && env "${ENVV[@]}" setsid nohup $PY -c "import sys; sys.argv[0]='gp-e2e-checkworker'; from app.checks import run_worker; run_worker()" >"$WORK/checkworker.log" 2>&1 &)
+# the checker and its jobs' loop, started by the same script as in the API container
+(cd "$API" && env "${ENVV[@]}" CHECKER_DIR="${CHECKER_DIR:-$WORK/checker}" MODEL_DIR="${MODEL_DIR:-$WORK/site/models/v1/gector-roberta-base-5k}" \
+  CHECKER_LOG="$WORK/checker.log" CHECK_WORKER_LOG="$WORK/checkworker.log" PYTHON="$PY" \
+  setsid sh ./start-checker.sh </dev/null >/dev/null 2>&1)
 for i in $(seq 1 60); do curl -sf http://127.0.0.1:8090/health | grep -q '"model":true' && break; sleep 1; done
 for i in $(seq 1 30); do curl -sf http://127.0.0.1:18080/api/health >/dev/null && break; sleep 1; done
 curl -sf http://127.0.0.1:18080/api/health && echo && echo "stack up (logs in $WORK)"
