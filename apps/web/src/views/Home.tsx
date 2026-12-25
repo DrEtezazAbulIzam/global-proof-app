@@ -218,7 +218,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                       textAlign: 'start', color: 'text.primary', border: `2px solid ${on ? col : alpha(col, 0.3)}`,
                       bgcolor: on ? alpha(col, 0.1) : 'transparent', opacity: needsNet && !online ? 0.55 : 1, transition: 'all .15s',
                     }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0,
+                    <Box sx={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 15, flexShrink: 0,
                       bgcolor: on ? col : alpha(col, 0.15), color: on ? '#fff' : col }}>
                       {on ? <CheckIcon sx={{ fontSize: 17 }} /> : <LevelIcon level={l} size={16} />}
                     </Box>

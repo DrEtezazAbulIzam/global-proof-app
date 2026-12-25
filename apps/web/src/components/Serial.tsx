@@ -4,7 +4,7 @@ import { Box } from '@mui/material';
 export default function Serial({ n }: { n: number }) {
   return (
     <Box data-testid="serial" sx={{ minWidth: 28, height: 28, px: 0.75, borderRadius: '14px', display: 'grid', placeItems: 'center',
-      bgcolor: 'primary.main', color: '#fff', fontWeight: 800, fontSize: 13.5, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
+      bgcolor: 'primary.main', color: '#fff', fontWeight: 800, fontSize: 15, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>
       {n}
     </Box>
   );

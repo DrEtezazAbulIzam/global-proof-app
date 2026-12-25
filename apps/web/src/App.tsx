@@ -1,4 +1,5 @@
 import { FS } from './theme';
+import { shareSaved } from './saveFile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, ButtonBase, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material';
 import { durationText } from './views/Checking';
@@ -487,6 +488,13 @@ export default function App() {
   useBackStep(onMain && !!session && stage === 'report', () => setStage('review'));
   // Android, on the first screen with nothing open: a first Back says so, a second one within 2 s closes the app
   const [exitHint, setExitHint] = useState(false);
+  // a file saved into Documents/Global-Proof (app): where it went, and sharing it from there
+  const [saved, setSaved] = useState<{ name: string; uri: string } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setSaved((e as CustomEvent<{ name: string; uri: string }>).detail);
+    window.addEventListener('gp-saved', on);
+    return () => window.removeEventListener('gp-saved', on);
+  }, []);
   useHardwareBack(() => routeRef.current === '/' && !backOpen(), () => setExitHint(true));
 
   return (
@@ -546,6 +554,14 @@ export default function App() {
       </Dialog>
       <UpdateChecker />
       <ModelPrefetch active={!embedded && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
+      <Snackbar open={!!saved} autoHideDuration={7000} onClose={() => setSaved(null)} data-testid="saved-file"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 12}px + env(safe-area-inset-bottom, 0px)) !important` : undefined }}>
+        <Alert severity="success" variant="filled" sx={{ borderRadius: 3, alignItems: 'center', fontWeight: 700 }}
+          action={saved ? <Button color="inherit" size="small" sx={{ fontWeight: 800 }} onClick={() => { const s = saved; setSaved(null); shareSaved(s.uri, s.name).catch(() => {}); }}>{c.app.shareFile}</Button> : undefined}>
+          {saved ? f(c.app.savedTo, { name: saved.name }) : ''}
+        </Alert>
+      </Snackbar>
       <Snackbar open={exitHint} autoHideDuration={2000} onClose={() => setExitHint(false)} data-testid="exit-hint"
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
         sx={{ bottom: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 12}px + env(safe-area-inset-bottom, 0px)) !important` : undefined }}>

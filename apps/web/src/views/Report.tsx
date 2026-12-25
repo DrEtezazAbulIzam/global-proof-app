@@ -172,7 +172,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
       setReg({ state: 'done', queued });
       onExported?.(kind);
       const base = `${ref} - ${info.title || baseName(session.fileName)}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
-      if (kind === 'pdf') { setTimeout(() => { printPage(`Global-Proof ${ref}`).catch(() => {}); }, 400); return; } // let the number and QR code render first
+      if (kind === 'pdf') { setTimeout(() => { fitForPrint(); printPage(`Global-Proof ${ref}`).catch(() => {}); }, 400); return; } // let the number and QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
       const done = template === 'academic'
         ? academicDocx({ ...academic, reference: ref, verifyUrl: VERIFY_BASE + ref, qr: qrOn ? code : '' })
@@ -405,4 +405,27 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
       </Dialog>
     </Container>
   );
+}
+
+/**
+ * Printing ("Save PDF"): the report keeps the width it has on screen (A4, nothing wraps differently) and is
+ * scaled to the printable width; when it is only a little longer than one page (up to 30 %), it is scaled down
+ * to fit on one page, otherwise it runs on to more pages. Nothing outside the report prints a background.
+ */
+function fitForPrint() {
+  const rep = document.querySelector<HTMLElement>('[data-testid=report]');
+  if (!rep) return;
+  const MM = 96 / 25.4;
+  const PW = (210 - 32) * MM, PH = (297 - 30) * MM - 4; // A4 inside the page margins (see AcademicReport)
+  const W = 794;
+  const h = rep.offsetHeight * (W / Math.max(1, rep.offsetWidth)); // its height at A4 width
+  let z = PW / W;
+  if (h * z > PH && h * z <= PH * 1.3) z = PH / h;
+  let el = document.getElementById('print-fit') as HTMLStyleElement | null;
+  if (!el) { el = document.createElement('style'); el.id = 'print-fit'; document.head.appendChild(el); }
+  el.textContent = `@media print {
+  html, body { background: #fff !important; background-image: none !important; }
+  body *:not([data-testid=report]):not([data-testid=report] *) { background: transparent !important; background-image: none !important; box-shadow: none !important; border-color: transparent !important; }
+  .fit-a4 > div > div { width: ${W}px !important; zoom: ${z.toFixed(4)}; transform: none !important; }
+}`;
 }

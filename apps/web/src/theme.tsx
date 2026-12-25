@@ -32,10 +32,10 @@ export const INK = { primary: BRAND.ink, secondary: '#4A4157', muted: '#5E5368' 
 
 /** Font sizes for text set by hand (sx fontSize), larger on phones: body, text, small, tiny. */
 export const FS = {
-  body: { xs: 17, sm: 16 },
-  text: { xs: 16, sm: 15 },
-  small: { xs: 15, sm: 14 },
-  tiny: { xs: 14, sm: 13 },
+  body: { xs: 19, sm: 16 },
+  text: { xs: 18, sm: 15 },
+  small: { xs: 17, sm: 14 },
+  tiny: { xs: 16, sm: 13 },
 } as const;
 
 /** Phones (below the sm breakpoint). */
@@ -91,7 +91,8 @@ export function AppTheme({ children }: { children: ReactNode }) {
       components: {
         MuiCssBaseline: {
           styleOverrides: {
-            html: { WebkitTextSizeAdjust: '100%', scrollBehavior: 'smooth', WebkitTapHighlightColor: 'transparent' },
+            // phones: every size in rem (text, buttons, fields, menus) a fifth larger than on a computer
+            html: { WebkitTextSizeAdjust: '100%', scrollBehavior: 'smooth', WebkitTapHighlightColor: 'transparent', [PHONE]: { fontSize: '118.75%' } },
             '@keyframes tqIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
             // backwards, not both: once it has played the page keeps no transform, so bars fixed to the screen stay at the screen's bottom
             '.tq-page': { animation: 'tqIn .45s cubic-bezier(.2,.8,.2,1) backwards' },
@@ -126,6 +127,9 @@ export function AppTheme({ children }: { children: ReactNode }) {
             root: {
               // large enough to read and press on a phone (the label, the icon and the button itself)
               borderRadius: 999, paddingInline: 24, minHeight: 48, fontSize: '1rem',
+              // phones: narrower side padding, so a label stays on one line in a half-width button
+              [PHONE]: { paddingInline: 12, lineHeight: 1.3 },
+              '& .MuiButton-startIcon': { [PHONE]: { marginInlineEnd: 6 } },
               '& .MuiButton-startIcon > *:nth-of-type(1), & .MuiButton-endIcon > *:nth-of-type(1)': { fontSize: 24 },
               '&.MuiButton-sizeSmall': { minHeight: 40, fontSize: '0.9375rem', paddingInline: 16 },
               '&.MuiButton-containedPrimary': dark ? {} : {
@@ -195,7 +199,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
               '&.Mui-disabled .MuiOutlinedInput-notchedOutline': { borderColor: dark ? alpha(BRAND.violetLight, 0.3) : alpha(BRAND.violetMid, 0.3) },
             },
             input: {
-              fontSize: 16, [PHONE]: { fontSize: 17 }, // 16px and up stops iOS zooming into fields
+              fontSize: 16, [PHONE]: { fontSize: 19 }, // 16px and up stops iOS zooming into fields
               // (the prefixed names, as MUI writes them: a plain ::placeholder breaks the right-to-left stylesheet)
               '&::-webkit-input-placeholder': { color: dark ? '#D9C6EA' : INK.secondary, opacity: 1 },
               '&::-moz-placeholder': { color: dark ? '#D9C6EA' : INK.secondary, opacity: 1 },

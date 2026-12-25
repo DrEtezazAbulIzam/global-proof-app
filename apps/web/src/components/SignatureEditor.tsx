@@ -18,7 +18,6 @@ export default function SignatureEditor({ onSaved }: { onSaved?: () => void }) {
 
   return (
     <Stack spacing={1.5}>
-      <Typography variant="body2" color="text.secondary">{c.app.signatureHint}</Typography>
       <SignaturePad value={draft} onChange={(v) => { setDraft(v); setState(null); }} label={false} />
       {state && <Alert severity={state.ok ? 'success' : 'error'}>{state.text}</Alert>}
       <Button variant="contained" disabled={!changed || busy} data-testid="save-signature"

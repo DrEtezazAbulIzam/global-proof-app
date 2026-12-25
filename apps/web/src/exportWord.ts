@@ -5,7 +5,7 @@ import { saveFile } from './saveFile';
  * written in the interface language (right to left for Arabic).
  */
 import {
-  AlignmentType, BorderStyle, Document, Footer, HighlightColor, ImageRun, Packer, PageNumber, Paragraph, ShadingType,
+  AlignmentType, BorderStyle, Document, VerticalAlign, Footer, HighlightColor, ImageRun, Packer, PageNumber, Paragraph, ShadingType,
   Table, TableCell, TableRow, TextRun, WidthType, type IParagraphOptions,
 } from 'docx';
 import type { Finding, LevelSample, Severity } from '@global-proof/core';
@@ -77,16 +77,19 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
     { spacing: { before: 260, after: 100 }, border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: LIME, space: 2 } } });
   const pct = (n: number) => ({ width: { size: n, type: WidthType.PERCENTAGE } });
 
+  // the logo, the name and the number/date share one middle line (vertically centred, no spacing that pushes one down)
+  const mid = { verticalAlign: VerticalAlign.CENTER };
+  const tight = { spacing: { before: 0, after: 0 } };
   const header = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE }, borders: noBorders, visuallyRightToLeft: rtl,
     rows: [new TableRow({ children: [
-      c([C(img(logo, 80, 80))], pct(16)),
+      c([C(img(logo, 80, 80), tight)], { ...pct(16), ...mid }),
       c([
-        ...letterheadNames(lh, d.lang).map((n, i) => C([L(n, { bold: true, color: V, size: i ? 34 : 40, rightToLeft: isAr(n) })])),
-        ...((lh.unit || d.info.department) ? [C([L(`${T.unit}: ${lh.unit || d.info.department}`, { size: 18, color: '555555' })])] : []),
-      ], pct(62)),
-      c([P([L(`${T.reportNo}: `, { size: 16, color: '555555' }), t(d.reference, { size: 16, bold: true })]),
-        P([L(`${T.date}: `, { size: 16, color: '555555' }), t(fmtDate(d.date), { size: 16, bold: true })])], pct(22)),
+        ...letterheadNames(lh, d.lang).map((n, i) => C([L(n, { bold: true, color: V, size: i ? 34 : 40, rightToLeft: isAr(n) })], tight)),
+        ...((lh.unit || d.info.department) ? [C([L(`${T.unit}: ${lh.unit || d.info.department}`, { size: 18, color: '555555' })], tight)] : []),
+      ], { ...pct(62), ...mid }),
+      c([P([L(`${T.reportNo}: `, { size: 16, color: '555555' }), t(d.reference, { size: 16, bold: true })], tight),
+        P([L(`${T.date}: `, { size: 16, color: '555555' }), t(fmtDate(d.date), { size: 16, bold: true })], tight)], { ...pct(22), ...mid }),
     ] })],
   });
   // only what was filled in: an empty field is left out of the report
