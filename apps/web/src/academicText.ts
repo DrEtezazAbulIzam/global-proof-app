@@ -6,7 +6,7 @@
 import type { Severity } from '@global-proof/core';
 
 export type ReportLang = 'en' | 'ar' | 'tr';
-export type Recommendation = 'accepted' | 'minor' | 'major';
+export type Recommendation = 'accepted' | 'minor' | 'major' | 'rejected';
 
 export interface AcademicText {
   footer: string; page: string; of: string;
@@ -43,7 +43,7 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
     sampleNote: 'Errors listed below are a representative sample selected across the entire document.',
     col: { page: 'Page', line: 'Line', sentence: 'Sentence (error highlighted)', fix: 'Suggested correction', reason: 'Reason', level: 'Error type', left: 'left col.', right: 'right col.' },
     noRows: 'No errors selected for the report.',
-    rec: { accepted: 'Accepted as submitted', minor: 'Minor language revision required', major: 'Major language revision required' },
+    rec: { accepted: 'Accepted as submitted', minor: 'Minor revision, no re-check required', major: 'Major revision, re-check required', rejected: 'Not acceptable in its current form' },
     name: 'Name', signature: 'Signature', verify: 'Verify this report',
   },
   ar: {
@@ -64,7 +64,7 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
     sampleNote: 'الأخطاء المدرجة أدناه عيّنة تمثيلية مختارة من الوثيقة كاملةً.',
     col: { page: 'الصفحة', line: 'السطر', sentence: 'الجملة (مع تظليل الخطأ)', fix: 'التصحيح المقترح', reason: 'سبب الخطأ', level: 'نوع الخطأ', left: 'العمود الأيسر', right: 'العمود الأيمن' },
     noRows: 'لم يُختر أي خطأ لهذا التقرير.',
-    rec: { accepted: 'مقبول كما قُدِّم', minor: 'يتطلب مراجعة لغوية طفيفة', major: 'يتطلب مراجعة لغوية جوهرية' },
+    rec: { accepted: 'مقبولة لغوياً', minor: 'مقبولة بعد تعديلات طفيفة دون إعادة تدقيق', major: 'تعديلات جوهرية مع إعادة التدقيق', rejected: 'غير مقبولة لغوياً بصيغتها الحالية' },
     name: 'الاسم', signature: 'التوقيع', verify: 'تحقّق من هذا التقرير',
   },
   tr: {
@@ -85,13 +85,13 @@ export const ACADEMIC: Record<ReportLang, AcademicText> = {
     sampleNote: 'Aşağıdaki hatalar, belgenin tamamından seçilmiş temsili bir örnektir.',
     col: { page: 'Sayfa', line: 'Satır', sentence: 'Cümle (hata vurgulanmış)', fix: 'Önerilen düzeltme', reason: 'Neden', level: 'Hata türü', left: 'sol sütun', right: 'sağ sütun' },
     noRows: 'Rapor için hata seçilmedi.',
-    rec: { accepted: 'Sunulduğu haliyle kabul', minor: 'Küçük dil düzeltmesi gerekli', major: 'Kapsamlı dil düzeltmesi gerekli' },
+    rec: { accepted: 'Dil açısından kabul edildi', minor: 'Küçük düzeltmelerle kabul, yeniden inceleme gerekmez', major: 'Kapsamlı düzeltme, yeniden inceleme gerekli', rejected: 'Mevcut haliyle dil açısından kabul edilemez' },
     name: 'Ad Soyad', signature: 'İmza', verify: 'Bu raporu doğrulayın',
   },
 };
 
 export const SEVERITY_ORDER: Severity[] = ['critical', 'major', 'minor', 'neutral'];
-export const REC_ORDER: Recommendation[] = ['accepted', 'minor', 'major'];
+export const REC_ORDER: Recommendation[] = ['accepted', 'minor', 'major', 'rejected'];
 
 /** The letterhead's names in the report's language: with an Arabic and a non-Arabic name, the Arabic report shows
  *  the Arabic one and the others the other one; a single name is always shown. */

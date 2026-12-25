@@ -251,9 +251,10 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
                 <TextField select size="small" fullWidth label={c.app.recommendation} value={recommendation} sx={{ mt: 2 }}
                   onChange={(e) => setRec(e.target.value as Recommendation)}
                   slotProps={{ htmlInput: { 'data-testid': 'recommendation' } }}>
-                  <MenuItem value="accepted">{c.app.recAccepted}</MenuItem>
-                  <MenuItem value="minor">{c.app.recMinor}</MenuItem>
-                  <MenuItem value="major">{c.app.recMajor}</MenuItem>
+                  <MenuItem value="accepted">1. {c.app.recAccepted}</MenuItem>
+                  <MenuItem value="minor">2. {c.app.recMinor}</MenuItem>
+                  <MenuItem value="major">3. {c.app.recMajor}</MenuItem>
+                  <MenuItem value="rejected">4. {c.app.recRejected}</MenuItem>
                 </TextField>
                 <TextField select size="small" fullWidth label={c.app.reportLanguage} value={reportLang} sx={{ mt: 2 }}
                   slotProps={{ htmlInput: { 'data-testid': 'report-lang' } }}
