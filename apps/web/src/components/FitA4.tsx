@@ -55,12 +55,23 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
     const ro = new ResizeObserver(measure);
     if (outer.current) ro.observe(outer.current);
     if (inner.current) ro.observe(inner.current);
-    return () => ro.disconnect();
+    // the page grows after it is first shown (rows, the signature and logo images, fonts): its content is watched
+    // too, or the box keeps the first, shorter height and the end of the page (the name, the signature) is cut off
+    const watch = () => { for (const c of Array.from(inner.current?.children ?? [])) ro.observe(c); };
+    watch();
+    const mo = new MutationObserver(() => { watch(); measure(); });
+    if (inner.current) mo.observe(inner.current, { childList: true, subtree: true, characterData: true });
+    const imgs = () => inner.current?.querySelectorAll('img').forEach((im) => { if (!im.complete) im.addEventListener('load', measure, { once: true }); });
+    imgs();
+    document.fonts?.ready.then(measure).catch(() => {});
+    return () => { ro.disconnect(); mo.disconnect(); };
   }, []);
-  // the page direction can be set after this mounts (language): checked after every render
+  // the page direction can be set after this mounts (language), and its height can change: checked after every render
   useEffect(() => {
     const r = !!outer.current && getComputedStyle(outer.current).direction === 'rtl';
     if (r !== rtl) setRtl(r);
+    const nh = inner.current?.scrollHeight;
+    if (nh !== undefined && nh !== h) setH(nh);
   });
 
   // two fingers: the page follows the fingers at once (no re-render while moving), kept under the pinch point

@@ -75,7 +75,8 @@ export function AppTheme({ children }: { children: ReactNode }) {
           styleOverrides: {
             html: { WebkitTextSizeAdjust: '100%', scrollBehavior: 'smooth', WebkitTapHighlightColor: 'transparent' },
             '@keyframes tqIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
-            '.tq-page': { animation: 'tqIn .45s cubic-bezier(.2,.8,.2,1) both' },
+            // backwards, not both: once it has played the page keeps no transform, so bars fixed to the screen stay at the screen's bottom
+            '.tq-page': { animation: 'tqIn .45s cubic-bezier(.2,.8,.2,1) backwards' },
             '@media (prefers-reduced-motion: reduce)': {
               html: { scrollBehavior: 'auto' },
               '*, *::before, *::after': { animationDuration: '0.01ms !important', transitionDuration: '0.01ms !important' },
@@ -105,7 +106,10 @@ export function AppTheme({ children }: { children: ReactNode }) {
           defaultProps: { disableElevation: true },
           styleOverrides: {
             root: {
-              borderRadius: 999, paddingInline: 20, minHeight: 42,
+              // large enough to read and press on a phone (the label, the icon and the button itself)
+              borderRadius: 999, paddingInline: 24, minHeight: 48, fontSize: '1rem',
+              '& .MuiButton-startIcon > *:nth-of-type(1), & .MuiButton-endIcon > *:nth-of-type(1)': { fontSize: 24 },
+              '&.MuiButton-sizeSmall': { minHeight: 40, fontSize: '0.9375rem', paddingInline: 16 },
               '&.MuiButton-containedPrimary': dark ? {} : {
                 backgroundImage: `linear-gradient(135deg, ${BRAND.violet}, ${BRAND.violetMid})`,
                 boxShadow: `0 8px 20px -8px ${alpha(BRAND.violet, 0.6)}`,
@@ -113,7 +117,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
               },
               '&.MuiButton-containedSecondary': { boxShadow: `0 8px 20px -10px ${alpha('#9AA800', 0.8)}`, '&:hover': { backgroundColor: '#D4E22A' } },
               '&.Mui-disabled': { backgroundImage: 'none', boxShadow: 'none' },
-              '&.MuiButton-sizeLarge': { minHeight: 50, fontSize: '1rem' },
+              '&.MuiButton-sizeLarge': { minHeight: 56, fontSize: '1.0625rem', paddingInline: 28 },
             },
           },
         },

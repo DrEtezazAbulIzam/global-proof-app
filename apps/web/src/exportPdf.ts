@@ -41,11 +41,10 @@ export async function exportMarkedPdf(session: Session, levels: number[] = [1]) 
       page.drawLine({ start: { x: r.x0 - 0.5, y: y + lh * 0.45 }, end: { x: r.x1 + 0.5, y: y + lh * 0.45 }, thickness: 1.1, color: red });
       page.drawLine({ start: { x: r.x0 - 0.5, y: y - 1 }, end: { x: r.x1 + 0.5, y: y - 1 }, thickness: 0.8, color: red });
       // the correction above them (once, over the first piece)
-      if (k === 0 && fix) {
-        const size = Math.max(5.5, Math.min(8, lh * 0.75));
-        const w = font.widthOfTextAtSize(fix, size);
-        page.drawRectangle({ x: r.x0 - 1, y: y + lh + 0.3, width: w + 2, height: size + 1.5, color: rgb(1, 1, 1), opacity: 0.92 });
-        page.drawText(fix, { x: r.x0, y: y + lh + 1.2, size, font, color: green });
+      // (no white box behind it: the line above stays readable; a removal, such as a stray full stop, has no text)
+      if (k === 0 && fix.trim()) {
+        const size = Math.max(5, Math.min(7, lh * 0.6));
+        page.drawText(fix, { x: r.x0, y: y + lh + 0.6, size, font, color: green });
       }
     });
   }

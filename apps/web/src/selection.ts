@@ -56,8 +56,10 @@ export function chosen(session: Session, level: Level): Finding[] {
     const set = new Set(sel.picked);
     return p.filter((f) => set.has(f.id));
   }
-  const want = Math.min(sel.count, p.length);
-  return sampleFindings(p, { [level]: want }, session.doc.text.length, 1)[0]?.shown ?? [];
+  // notes the reviewer adds by hand (a layout or usage note, params.optIn) are never picked automatically
+  const auto = p.filter((f) => !f.params?.optIn);
+  const want = Math.min(sel.count, auto.length);
+  return sampleFindings(auto, { [level]: want }, session.doc.text.length, 1)[0]?.shown ?? [];
 }
 
 export function chosenIds(session: Session, level: Level): Set<string> {

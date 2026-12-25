@@ -174,6 +174,15 @@ with sync_playwright() as p:
             run_check(pg)
             return f'{time.time() - t:.0f}s'
 
+        @test(f'{kind}: export buttons sit right above the bottom navigation')
+        def _():
+            pg.wait_for_timeout(800)  # after the page's entrance animation
+            bar = pg.locator('[data-testid=to-report]').evaluate('e => { let b = e; while (b && getComputedStyle(b).position !== "fixed") b = b.parentElement; return b.getBoundingClientRect().bottom; }')
+            nav = pg.locator('[data-testid=bottom-nav]')
+            limit = nav.evaluate('e => e.getBoundingClientRect().top') if nav.count() and nav.is_visible() else pg.viewport_size['height']
+            check(abs(bar - limit) < 3, f'gap between the export bar and the bottom: {limit - bar:.0f}px')
+            return f'{limit - bar:.0f}px'
+
         @test(f'{kind}: known errors found')
         def _():
             for t in pg.locator('[data-testid^=open-level-]').all():

@@ -305,7 +305,9 @@ export function headingNumberDot(text: string): Raw[] {
     const num = m[1] ?? m[2], gap = m[3];
     const s = (m.index ?? 0) + m[0].length - gap.length;
     out.push({ start: s, end: s + gap.length, problem: gap, suggestions: [' '], code: 'rule.headingDot',
-      params: { problem: `${num}${gap}`, suggestion: `${num} ` }, source: 'rule', mqm: 'linguistic/punctuation', level: 1, severity: 'minor' });
+      // a layout note, not an error: Word's automatic numbering ("3.1.") in a paragraph set right to left shows its
+      // full stop on the other side; the reviewer adds it to the report if wanted (optIn)
+      params: { problem: `${num}${gap}`, suggestion: `${num} `, optIn: '1' }, source: 'rule', mqm: 'linguistic/punctuation', level: 1, severity: 'neutral' });
   }
   return out;
 }
@@ -328,11 +330,15 @@ export function twoGroupSuperlative(text: string): Raw[] {
     // "the highest … in the … group": a superlative naming one group of the two
     const sup = /\bthe (highest|lowest|largest|smallest|longest|shortest|greatest|best|worst|fastest|slowest)\b/i.exec(sent);
     if (!sup) continue;
+    // "The highest rate" -> "A higher rate" (the article changes with it: "The higher rate" reads wrongly)
     const word = sup[1], fix = COMPARATIVE_OF[word.toLowerCase()];
-    const s = (m.index ?? 0) + sup.index + sup[0].length - word.length;
-    const suggestion = word[0] === word[0].toUpperCase() ? fix[0].toUpperCase() + fix.slice(1) : fix;
-    out.push({ start: s, end: s + word.length, problem: word, suggestions: [suggestion], code: 'rule.twoGroups',
-      params: { problem: word, suggestion }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'minor' });
+    const s = (m.index ?? 0) + sup.index;
+    const problem = sup[0];
+    const suggestion = (problem[0] === 'T' ? 'A ' : 'a ') + fix;
+    // a usage note, not an error: "the highest" for one of two groups is common in published papers;
+    // the reviewer adds it to the report if wanted (optIn)
+    out.push({ start: s, end: s + problem.length, problem, suggestions: [suggestion], code: 'rule.twoGroups',
+      params: { problem, suggestion, optIn: '1' }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'neutral' });
   }
   return out;
 }

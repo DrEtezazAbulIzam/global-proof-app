@@ -207,11 +207,13 @@ export function citationPlacement(full: string): Raw[] {
     : before.length >= 3 && after.length >= 1 && before.length >= 2 * after.length ? { list: after, style: 'before' } : null;
   if (!minority) return [];
   const first = (minority.style === 'after' ? after : before)[0];
-  const example = text.slice(text.slice(0, first.index ?? 0).search(/\S*$/), (first.index ?? 0) + first[0].length).replace(/\s+/g, ' ').trim();
+  // brackets the PDF reversed ("]2 ,1[") are shown the right way round
+  const tidy = (x: string) => x.replace(/\s+/g, ' ').trim().replace(/\]([\d,\s–-]+)\[/g, (_, n: string) => `[${n.trim()}]`);
+  const example = tidy(text.slice(text.slice(0, first.index ?? 0).search(/\S*$/), (first.index ?? 0) + first[0].length));
   return minority.list.map((m) => {
     const dot = (m.index ?? 0) + m[0].lastIndexOf('.');
     const from = text.slice(0, m.index ?? 0).search(/\S*$/);
-    const shown = text.slice(from, (m.index ?? 0) + m[0].length).replace(/\s+/g, ' ').trim();
+    const shown = tidy(text.slice(from, (m.index ?? 0) + m[0].length));
     return { start: dot, end: dot + 1, problem: '.', suggestions: [], code: `rule.citation.${minority.style}`,
       params: { problem: shown, example }, source: 'consistency' as const, mqm: 'style/inconsistent' as const, level: 2 as const, severity: 'minor' as const };
   });
