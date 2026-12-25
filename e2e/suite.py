@@ -277,6 +277,8 @@ with sync_playwright() as p:
             check('نوع الخطأ' in rep and 'MQM' not in rep, 'summary headings')
             names = r0.locator('[data-testid=letterhead-name]').all_inner_texts()
             check(names == ['جامعة حلب'], f'letterhead names: {names}')
+            reasons = r0.locator('[data-testid=row-reason]').all_inner_texts()
+            check(reasons and not any(re.search(r'\b(?:llm|rule|harper|gector|lt)\.', x) for x in reasons), f'a code instead of a reason: {reasons[:3]}')
             aligns = r0.locator('[data-testid=info-value]').evaluate_all('es => es.map(e => getComputedStyle(e).textAlign)')
             check(aligns and all(x == 'right' for x in aligns), f'info values not on the right: {aligns}')
             ra = r0.locator('[data-testid=reviewer-name]').first.evaluate('e => getComputedStyle(e).textAlign')

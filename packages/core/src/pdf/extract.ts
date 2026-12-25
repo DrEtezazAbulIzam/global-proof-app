@@ -303,7 +303,9 @@ export async function extractPdf(doc: PdfDocLike, opt: ExtractOptions = {}): Pro
       prev = l;
     }
   }
-  const joined = text.join('');
+  // citation brackets a right-to-left paragraph reversed ("]3[", "]2 ,1[") are put the right way round: the same
+  // length, so every offset and box stays where it is
+  const joined = text.join('').replace(/\]([\d,\s–-]{1,20})\[/g, (_, n: string) => `[${n}]`);
   return {
     text: joined,
     boxes,

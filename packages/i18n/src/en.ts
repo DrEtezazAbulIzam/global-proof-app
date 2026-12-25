@@ -60,7 +60,7 @@ export const en = {
     'llm.grammar.pronouns': 'Pronoun: {problem} should be {suggestion}.',
     'llm.grammar.punctuation': 'Punctuation: {problem} should be {suggestion}.',
     'llm.fix': '{problem} should be {suggestion}.',
-    'llm.clarity': 'A clearer wording is suggested. {note}',
+    'llm.clarity': 'A clearer wording of the sentence is suggested in the correction column.',
     'llm.grammar.word-choice': 'Word choice: {problem} should be {suggestion}.',
     'llm.style.wordy': 'Wordy: {note}',
     'llm.style.unclear': 'Unclear: {note}',

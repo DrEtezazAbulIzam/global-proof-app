@@ -13,7 +13,10 @@ export function fill(template: string, params: Record<string, string | number> =
   return template.replace(/\{(\w+)\}/g, (_, k) => {
     const v = params[k];
     if (v === undefined) return '';
-    return quote && typeof v === 'string' && k !== 'dialect' && k !== 'note' ? `${qo}${v}${qc}` : String(v);
+    const out = quote && typeof v === 'string' && k !== 'dialect' && k !== 'note' ? `${qo}${v}${qc}` : String(v);
+    // in a right-to-left sentence, English words are kept together as one left-to-right piece (isolated), or
+    // «A higher» بدلاً من «The highest» comes out scrambled
+    return LANGS[lang].meta.dir === 'rtl' && /[A-Za-z]/.test(String(v)) ? `\u2068${out}\u2069` : out;
   });
 }
 

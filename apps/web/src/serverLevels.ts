@@ -3,6 +3,7 @@
  * and turns the answers into ordinary findings with page/line locations.
  */
 import { objectiveFixes } from './objectiveFixes';
+import { needlessRewrite } from './needlessRewrite';
 import { locate, masked, ruleFindings, type CheckOptions, type Dialect, type DocText, type Finding, type Level } from '@global-proof/core';
 import { api, currentUser, type StyleResult } from './api';
 
@@ -127,6 +128,7 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
     if (r.kind === 'clarity') {
       // small objective fixes inside the rewording are errors: they go with the light level
       const orig = doc.text.slice(start, end);
+      if (r.suggestion && needlessRewrite(orig, r.suggestion)) return;
       const { fixes, rest } = r.suggestion ? objectiveFixes(orig, r.suggestion) : { fixes: [], rest: true };
       fixes.forEach((x, k) => {
         const s0 = start + x.start, e0 = start + x.end;
