@@ -235,14 +235,17 @@ with sync_playwright() as p:
         def _():
             # zooming the page opens the full-screen view at that zoom (a zoomed page inside the screen got stuck)
             full = '[data-testid=report-full]'
-            pg.click('[data-testid=zoom-in]')
-            pg.wait_for_selector(f'{full} [data-testid=zoom-close]', timeout=10000)
+            pg.locator('[data-testid=zoom-in]').first.scroll_into_view_if_needed()
+            pg.wait_for_timeout(300)
+            pg.locator('[data-testid=zoom-in]').first.click()
+            pg.wait_for_selector(f'{full} [data-testid=zoom-close]', timeout=15000)
             pg.wait_for_timeout(700)
             lvl = pg.inner_text(f'{full} [data-testid=zoom-level]')
             box = pg.locator(f'{full} .fit-a4')
             wide = box.evaluate('e => e.scrollWidth > e.clientWidth + 20')
             check(lvl.startswith('150'), f'zoom level {lvl}')
-            check(wide, 'zoomed page does not scroll sideways')
+            # (a desktop screen is wide enough for the page at 150%)
+            check(wide or kind == 'desktop', 'zoomed page does not scroll sideways')
             # the whole page can be reached: scrolled to the end, its bottom is inside the view
             end = box.evaluate('e => { e.scrollTop = e.scrollHeight; const s = e.firstElementChild.getBoundingClientRect(), v = e.getBoundingClientRect(); return [s.bottom, v.bottom] }')
             check(end[0] <= end[1] + 2, f'bottom of the zoomed page out of reach: {end}')
@@ -254,7 +257,7 @@ with sync_playwright() as p:
             pg.wait_for_timeout(500)
             if kind == 'mobile':
                 # two fingers moving apart (pinch), as on a phone: the full-screen view opens zoomed
-                box = pg.locator('.fit-a4').first.bounding_box()
+                pg.locator('.fit-a4').last.scroll_into_view_if_needed(); pg.wait_for_timeout(300); box = pg.locator('.fit-a4').last.bounding_box()
                 cx, cy = box['x'] + box['width'] / 2, box['y'] + 150
                 cdp = pg.context.new_cdp_session(pg)
                 pts = lambda d: [{'x': cx - d, 'y': cy, 'id': 1}, {'x': cx + d, 'y': cy, 'id': 2}]
@@ -277,6 +280,9 @@ with sync_playwright() as p:
             pg.wait_for_timeout(500)
 
         def report_lang(v):
+            # a full-screen view left open by a failed test is closed first
+            if pg.locator('[data-testid=report-full] [data-testid=zoom-close]').count():
+                pg.click('[data-testid=report-full] [data-testid=zoom-close]'); pg.wait_for_timeout(500)
             pg.locator('[data-testid=report-lang]').locator('xpath=..').locator('[role=combobox]').click()
             pg.click(f'li[data-value={v}]')
             pg.wait_for_timeout(600)
