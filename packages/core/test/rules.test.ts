@@ -178,7 +178,7 @@ describe('heading dot, citation placement, two groups', () => {
   it('flags "the highest" only with two groups', async () => {
     const { twoGroupSuperlative } = await import('../src/rules/mechanics.js');
     const two = 'Patients were divided into two groups (A and C). The highest infection rate was in group A compared with group C.';
-    expect(twoGroupSuperlative(two).map((f) => [f.problem, f.suggestions[0], f.severity, f.params.optIn])).toEqual([['The highest', 'A higher', 'neutral', '1']]);
+    expect(twoGroupSuperlative(two).map((f) => [f.problem, f.suggestions[0], f.severity, f.params.optIn])).toEqual([['The highest', 'A higher', 'minor', undefined]]);
     expect(twoGroupSuperlative('Patients were divided into two groups, then three groups. The highest rate was in group A compared with group C.')).toEqual([]);
   });
 });

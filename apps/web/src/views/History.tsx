@@ -212,8 +212,9 @@ export default function History() {
           <Button variant="contained" color="error" data-testid="confirm-withdraw" onClick={async () => {
             const r = confirm!; setConfirm(null);
             try {
-              await api.withdrawReport(r.reference);
-              setItems((xs) => xs?.map((x) => (x.reference === r.reference ? { ...x, revoked: true } : x)) ?? null);
+              const res = await api.withdrawReport(r.reference);
+              setItems((xs) => (res.freed ? xs?.filter((x) => x.reference !== r.reference)
+                : xs?.map((x) => (x.reference === r.reference ? { ...x, revoked: true } : x))) ?? null);
             } catch (e) { setError(errText(e)); }
           }}>{c.acct.withdraw}</Button>
         </DialogActions>

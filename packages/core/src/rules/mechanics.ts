@@ -335,10 +335,9 @@ export function twoGroupSuperlative(text: string): Raw[] {
     const s = (m.index ?? 0) + sup.index;
     const problem = sup[0];
     const suggestion = (problem[0] === 'T' ? 'A ' : 'a ') + fix;
-    // a usage note, not an error: "the highest" for one of two groups is common in published papers;
-    // the reviewer adds it to the report if wanted (optIn)
+    // an error by the grammar rules (two things take the comparative): counted, so the author knows
     out.push({ start: s, end: s + problem.length, problem, suggestions: [suggestion], code: 'rule.twoGroups',
-      params: { problem, suggestion, optIn: '1' }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'neutral' });
+      params: { problem, suggestion }, source: 'rule', mqm: 'linguistic/word-form', level: 2, severity: 'minor' });
   }
   return out;
 }

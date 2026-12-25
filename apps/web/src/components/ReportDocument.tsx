@@ -17,12 +17,14 @@ interface Props {
   date: Date;
   qr: string;
   verifyUrl: string;
+  /** the report number from the server (GP-EA-01-26); the check's id until there is one */
+  reference?: string;
 }
 
 const LOCALES = { ar: 'ar-SY-u-nu-latn', en: 'en-GB', tr: 'tr-TR' } as const;
 
 /** The proofreading report, in the interface language; always printed on white. */
-export default function ReportDocument({ session, samples, reviewer, signature, date, qr, verifyUrl }: Props) {
+export default function ReportDocument({ session, samples, reviewer, signature, date, qr, verifyUrl, reference }: Props) {
   const { c, f, msg, lang, dir } = useI18n();
   const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
   const stats = useMemo(() => computeStats(session), [session]);
@@ -39,7 +41,7 @@ export default function ReportDocument({ session, samples, reviewer, signature, 
         </Box>
         <Box sx={{ textAlign: 'end', width: { xs: '100%', sm: 'auto' } }}>
           <Typography sx={{ fontSize: 12, color: '#5E5368' }}>{c.report.reference}</Typography>
-          <Typography dir="ltr" sx={{ fontWeight: 800, letterSpacing: 0.5 }}>{session.reference}</Typography>
+          <Typography dir="ltr" sx={{ fontWeight: 800, letterSpacing: 0.5 }}>{reference ?? session.reference}</Typography>
         </Box>
       </Stack>
       <Box sx={{ height: 5, borderRadius: 2, mb: 4, backgroundImage: `linear-gradient(90deg, ${BRAND.violet}, ${BRAND.violetMid} 55%, ${BRAND.lime})`, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />

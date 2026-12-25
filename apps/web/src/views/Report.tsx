@@ -20,7 +20,7 @@ import QRCode from 'qrcode';
 import { qualityScore, type Finding } from '@global-proof/core';
 import { useScoring } from '../scoring';
 import ScoringEditor from '../components/ScoringEditor';
-import { ApiError, api, sha256Hex } from '../api';
+import { ApiError, api, currentUser, sha256Hex } from '../api';
 import { queueReport } from '../pendingReports';
 import { useUser } from '../useUser';
 import { useErrorText } from './Auth';
@@ -78,11 +78,16 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   const [askSign, setAskSign] = useState(false);
   const [qr, setQr] = useState('');
   const [reg, setReg] = useState<{ state: 'none' | 'busy' | 'done' | 'error'; text?: string; queued?: boolean }>({ state: 'none' });
+  // the report number (GP-EA-01-26) comes from the server: the one this check's report already has, or the next
+  // one (shown in the preview, given when the report is issued); offline, the check's own id
+  const [trial, setTrial] = useState(false);
+  const [num, setNum] = useState<string | null>(null);
+  const reference = num ?? session.reference;
+  const qrOf = (ref: string) => QRCode.toDataURL(VERIFY_BASE + ref, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } });
 
   useEffect(() => {
-    QRCode.toDataURL(VERIFY_BASE + session.reference, { margin: 1, width: 240, color: { dark: '#14112B', light: '#FFFFFF' } })
-      .then(setQr).catch(() => setQr(''));
-  }, [session.reference]);
+    qrOf(reference).then(setQr).catch(() => setQr(''));
+  }, [reference]);
 
   // everything not marked "not an error" counts for the score
   const included: Finding[] = useMemo(() => session.findings.filter((x) => session.status[x.id] !== 'rejected' && !isExcluded(session, x)), [session]);
@@ -91,6 +96,12 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   const date = manualDate ? new Date(manualDate + 'T12:00:00') : new Date();
   const ymd = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   const dateText = new Intl.DateTimeFormat(LOCALES[lang], { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  useEffect(() => {
+    let live = true;
+    if (!currentUser()) return;
+    api.nextReport(session.reference, ymd, trial).then((r) => { if (live) setNum(r.reference); }).catch(() => {});
+    return () => { live = false; };
+  }, [session.reference, ymd, trial]);
   const Back = dir === 'rtl' ? ArrowForwardIcon : ArrowBackIcon;
   const counts = useMemo(() => {
     const k: Record<Severity, number> = { critical: 0, major: 0, minor: 0, neutral: 0 };
@@ -101,11 +112,11 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
   const suggested: Recommendation = score.pass ? 'accepted' : counts.critical === 0 && score.score >= score.scoring.passScore - 4 ? 'minor' : 'major';
   const recommendation = rec ?? suggested;
   const academic: AcademicData = {
-    reference: session.reference, date, lang: reportLang, letterhead: prefs.letterhead, info, counts,
+    reference, date, lang: reportLang, letterhead: prefs.letterhead, info, counts,
     reasons: Object.fromEntries(samples.flatMap((x) => x.shown).map((fi) => [fi.id, session.notes?.[fi.id] || message(fi.code, fi.params, reportLang)])),
     depth: (Math.min(3, Math.max(1, session.options.depth ?? 1)) as 1 | 2 | 3),
     rows: samples.flatMap((s) => s.shown), recommendation,
-    name: showName ? nameText.trim() : null, signature, qr: qrOn ? qr : '', verifyUrl: VERIFY_BASE + session.reference,
+    name: showName ? nameText.trim() : null, signature, qr: qrOn ? qr : '', verifyUrl: VERIFY_BASE + reference,
   };
 
   function onApprove(kind: 'pdf' | 'word') {
@@ -123,7 +134,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
         levelCounts[fi.level][fi.severity] = (levelCounts[fi.level][fi.severity] ?? 0) + 1;
       }
       const payload = {
-        reference: session.reference, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
+        reference: session.reference, trial, file_name: session.fileName, file_sha256: await sha256Hex(session.bytes),
         pages: session.doc.pages, words: session.doc.words, dialect: session.options.dialect,
         reviewer_name: reviewer.split('\n')[0].slice(0, 160), report_date: ymd, score: score.score, passed: score.pass, scoring: score.scoring, counts: levelCounts,
         shown: Object.fromEntries(samples.map((s) => [s.level, [s.shown.length, s.total] as [number, number]])),
@@ -141,23 +152,28 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
         check_seconds: session.timing?.check ?? null, server_seconds: session.timing?.server ?? null, check_platform: session.timing?.platform ?? null,
       };
       let queued = false;
+      // the number the server gives (the same one when this check's report is issued again)
+      let ref = session.reference;
       try {
-        await api.registerReport(payload);
+        ref = (await api.registerReport(payload)).reference;
       } catch (e) {
-        // no connection: export now, register when the device is online again (the QR code verifies from then on)
+        // no connection: export now with the check's id, register when the device is online again (the QR code
+        // verifies from then on: the server finds the report by that id too)
         if (!(e instanceof ApiError && e.status === 0)) throw e;
         queueReport(payload); queued = true;
       }
+      const code = await qrOf(ref).catch(() => '');
+      setNum(ref); setQr(code);
       setReg({ state: 'done', queued });
       onExported?.(kind);
-      const base = `${session.reference} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
-      if (kind === 'pdf') { setTimeout(() => { printPage(`Global-Proof ${session.reference}`).catch(() => {}); }, 400); return; } // let the QR code render first
+      const base = `${ref} - ${info.title || session.fileName.replace(/\.pdf$/i, '')}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
+      if (kind === 'pdf') { setTimeout(() => { printPage(`Global-Proof ${ref}`).catch(() => {}); }, 400); return; } // let the number and QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
       const done = template === 'academic'
-        ? academicDocx({ ...academic, qr: qrOn ? qr : '' })
-        : standardDocx({ c, rtl: dir === 'rtl', reference: session.reference, fileName: session.fileName, pages: session.doc.pages,
+        ? academicDocx({ ...academic, reference: ref, verifyUrl: VERIFY_BASE + ref, qr: qrOn ? code : '' })
+        : standardDocx({ c, rtl: dir === 'rtl', reference: ref, fileName: session.fileName, pages: session.doc.pages,
           words: session.doc.words, dialect: c.dialect[session.options.dialect], samples, counts, name: showName ? nameText.trim() : null,
-          signature, date: dateText, qr: qrOn ? qr : '', msg });
+          signature, date: dateText, qr: qrOn ? code : '', msg });
       await saveDocx(done, `${base}.docx`);
     } catch (e) {
       setReg({ state: 'error', text: errText(e) });
@@ -203,7 +219,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
                     <FitA4>
                       {t === 'academic'
                         ? <AcademicReport d={academic} />
-                        : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'} signature={signature} date={date} qr="" verifyUrl={VERIFY_BASE + session.reference} />}
+                        : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'} signature={signature} date={date} qr="" verifyUrl={VERIFY_BASE + reference} reference={reference} />}
                     </FitA4>
                   </Box>
                   <Typography sx={{ fontWeight: 800, fontSize: 14, px: 1.25, py: 0.9, display: 'flex', alignItems: 'center', gap: 0.75,
@@ -251,6 +267,8 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
               {prefs.qrAllowUser && (
                 <FormControlLabel control={<Switch checked={showQr} onChange={(e) => setShowQr(e.target.checked)} data-testid="show-qr" />} label={c.app.showQr} />
               )}
+              {/* a test report: numbered apart (GP-T-…), said plainly on the verification page; the real sequence is untouched */}
+              <FormControlLabel control={<Switch checked={trial} onChange={(e) => setTrial(e.target.checked)} disabled={reg.state === 'busy'} data-testid="trial" />} label={c.app.trialReport} />
             </Stack>
             {showName && (
               <TextField fullWidth size="small" multiline minRows={2} label={c.app.displayName} value={nameText} sx={{ mb: 2 }}
@@ -339,7 +357,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
           {template === 'academic'
             ? <AcademicReport d={academic} />
             : <ReportDocument session={session} samples={samples} reviewer={reviewer || '—'}
-                signature={signature} date={date} qr={qrOn ? qr : ''} verifyUrl={VERIFY_BASE + session.reference} />}
+                signature={signature} date={date} qr={qrOn ? qr : ''} verifyUrl={VERIFY_BASE + reference} reference={reference} />}
           </FitA4>
         </Box>
       </Stack>

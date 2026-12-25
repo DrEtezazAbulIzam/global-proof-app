@@ -324,6 +324,28 @@ with sync_playwright() as p:
             d.value.save_as(path)
             check(open(path, 'rb').read(2) == b'PK', 'not a Word file')
 
+        @test(f'{kind}: report number from the server (reviewer, serial, year), kept when issued again')
+        def _():
+            r0 = pg.locator('[data-testid=report]').first
+            ref = r0.locator('[data-testid=lh-ref] b').inner_text().strip()
+            yy = time.strftime('%y')
+            check(re.match(rf'^GP-[A-Z0-9]{{1,6}}-\d{{2,}}-{yy}$', ref), f'number: {ref}')
+            # issued again (the same check): the same number
+            with pg.expect_download(timeout=120000) as d:
+                pg.locator('[data-testid=word]').first.click()
+            d.value.save_as(os.path.join(a.out, f'{kind}-report-again.docx'))
+            again = r0.locator('[data-testid=lh-ref] b').inner_text().strip()
+            check(again == ref, f'number changed: {ref} -> {again}')
+            vr = pg.request.get(a.verify.replace('/verify/', '/api/reports/verify/') + ref)
+            check(vr.ok and vr.json()['reference'] == ref and not vr.json().get('trial'), f'not registered: {vr.status}')
+            # a test report: its own sequence (preview)
+            pg.click('[data-testid=trial]')
+            pg.wait_for_function(f"() => (document.querySelector('[data-testid=report] [data-testid=lh-ref] b')?.textContent || '').startsWith('GP-T-')", timeout=15000)
+            t = r0.locator('[data-testid=lh-ref] b').inner_text().strip()
+            pg.click('[data-testid=trial]')
+            pg.wait_for_function(f"() => (document.querySelector('[data-testid=report] [data-testid=lh-ref] b')?.textContent || '') === '{ref}'", timeout=15000)
+            return f'{ref}, test {t}'
+
         @test(f'{kind}: close report back to review')
         def _():
             pg.click('[data-testid=close-report]')
@@ -458,6 +480,16 @@ with sync_playwright() as p:
         d.wait_for_selector('[data-testid=users-table] [data-testid=table-row]', timeout=15000)
         check(d.locator('[data-testid=users-table] [data-testid=row-number]').first.inner_text() == '1', 'users table not numbered')
         d.screenshot(path=os.path.join(a.out, 'dashboard-users-table.png'))
+        # the reviewer code in report numbers: set from the dashboard
+        d.locator('[data-testid=users-table] [data-testid=reviewer-code]').first.click()
+        d.wait_for_selector('[data-testid=code-input]', timeout=10000)
+        d.fill('[data-testid=code-input]', 'ab!')
+        d.click('[data-testid=save-code]')
+        d.wait_for_selector('[data-testid=code-dialog] .MuiAlert-root', timeout=10000)
+        d.fill('[data-testid=code-input]', 'OWN')
+        d.click('[data-testid=save-code]')
+        d.wait_for_selector('[data-testid=code-dialog]', state='detached', timeout=10000)
+        check('OWN' in d.locator('[data-testid=users-table] [data-testid=reviewer-code]').first.inner_text(), 'reviewer code not saved')
         d.click('[data-testid=tab-reports]')
         d.wait_for_selector('[data-testid=reports-table] [data-testid=table-row]', timeout=15000)
         d.locator('[data-testid=reports-table] th', has_text=re.compile('الدرجة|Score|Puan')).first.click()

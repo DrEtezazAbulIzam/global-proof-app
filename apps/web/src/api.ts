@@ -35,6 +35,8 @@ export interface ReportRecord {
   scoring?: Scoring | null;
   check_seconds?: number | null; server_seconds?: number | null; check_platform?: string | null;
   feedback?: Record<string, [number, number]>;
+  /** a test report (numbered apart: GP-T-…) */
+  trial?: boolean;
 }
 
 export interface CheckTimes {
@@ -212,9 +214,13 @@ export const api = {
   removeOtherDevices: () => call<{ ok: boolean; signed_out: number }>('/devices', { method: 'DELETE' }),
   removeDevice: (id: number) => call(`/devices/${id}`, { method: 'DELETE' }),
   registerReport: (r: Omit<ReportRecord, 'created_at' | 'revoked' | 'verify_url'>) => post<ReportRecord>('/reports', r, true),
+  /** the number this check's report has, or will have when issued (GP-EA-01-26); nothing is reserved */
+  nextReport: (check: string, date: string, trial: boolean) =>
+    call<{ reference: string; issued: boolean }>(`/reports/next?check=${encodeURIComponent(check)}&date=${date}&trial=${trial}`),
   reports: (q = '', offset = 0) => call<{ total: number; items: ReportRecord[] }>(`/reports?q=${encodeURIComponent(q)}&offset=${offset}`),
   reportsKept: (q = '') => remembered<{ total: number; items: ReportRecord[] }>(`/reports?q=${encodeURIComponent(q)}&offset=0`),
-  withdrawReport: (ref: string) => call(`/reports/${encodeURIComponent(ref)}`, { method: 'DELETE' }),
+  /** freed: it was the latest report, its number goes to the next one (it is gone from the list) */
+  withdrawReport: (ref: string) => call<{ ok: boolean; freed?: boolean }>(`/reports/${encodeURIComponent(ref)}`, { method: 'DELETE' }),
   support: (b: { name: string; email: string; subject: string; message: string }) => post<{ id: number }>('/support', b, !!tokens),
 };
 
