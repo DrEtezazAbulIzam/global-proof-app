@@ -16,20 +16,23 @@ export async function saveFile(blob: Blob, name: string): Promise<void> {
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     return;
   }
-  const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
   const data = await new Promise<string>((ok, fail) => {
     const r = new FileReader();
     r.onload = () => ok(String(r.result).split(',')[1] ?? '');
     r.onerror = () => fail(r.error);
     r.readAsDataURL(blob);
   });
+  await saveBase64(data, name);
+}
+
+/** App: a file (base64) written straight into Documents/Global-Proof, then a message offers sharing it. */
+async function saveBase64(data: string, name: string): Promise<void> {
+  const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
   const safe = name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
-  // saved at once into Documents/Global-Proof (no extra taps); a short message then offers sharing
   try {
     try { const p = await Filesystem.checkPermissions(); if (p.publicStorage !== 'granted') await Filesystem.requestPermissions(); } catch { /* not needed on newer Android */ }
     const { uri } = await Filesystem.writeFile({ path: `Global-Proof/${safe}`, data, directory: Directory.Documents, recursive: true });
     window.dispatchEvent(new CustomEvent('gp-saved', { detail: { name: safe, uri } }));
-    return;
   } catch {
     // the public folder could not be written: the share screen instead (Save to Files / Drive…)
     const { uri } = await Filesystem.writeFile({ path: safe, data, directory: Directory.Cache });
@@ -37,10 +40,27 @@ export async function saveFile(blob: Blob, name: string): Promise<void> {
   }
 }
 
-/** Print the current page (the report): the browser's print, or Android's print screen ("Save as PDF"). */
+/**
+ * Save the current page (the report) as PDF. Web: the browser's print. App: the page is written straight into
+ * a PDF file in Documents/Global-Proof (no print screen); if that fails, Android's print screen opens.
+ */
 export async function printPage(name: string): Promise<void> {
   if (!import.meta.env.VITE_NATIVE) { window.print(); return; }
   const { registerPlugin } = await import('@capacitor/core');
-  const Printer = registerPlugin<{ print(o: { name: string }): Promise<void> }>('Printer');
-  await Printer.print({ name });
+  const Printer = registerPlugin<{ print(o: { name: string }): Promise<void>; savePdf(o: { name: string }): Promise<{ path: string }> }>('Printer');
+  try {
+    const { path } = await Printer.savePdf({ name });
+    const { Filesystem } = await import('@capacitor/filesystem');
+    const { data } = await Filesystem.readFile({ path });
+    await saveBase64(typeof data === 'string' ? data : await blobBase64(data), `${name}.pdf`);
+  } catch {
+    await Printer.print({ name });
+  }
 }
+
+const blobBase64 = (b: Blob) => new Promise<string>((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(',')[1] ?? '');
+  r.onerror = () => fail(r.error);
+  r.readAsDataURL(b);
+});
