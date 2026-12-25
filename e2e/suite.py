@@ -233,19 +233,28 @@ with sync_playwright() as p:
 
         @test(f'{kind}: report preview zooms in and scrolls')
         def _():
+            # zooming the page opens the full-screen view at that zoom (a zoomed page inside the screen got stuck)
+            full = '[data-testid=report-full]'
             pg.click('[data-testid=zoom-in]')
-            pg.wait_for_timeout(500)
-            lvl = pg.inner_text('[data-testid=zoom-level]')
-            box = pg.locator('.fit-a4').last
+            pg.wait_for_selector(f'{full} [data-testid=zoom-close]', timeout=10000)
+            pg.wait_for_timeout(700)
+            lvl = pg.inner_text(f'{full} [data-testid=zoom-level]')
+            box = pg.locator(f'{full} .fit-a4')
             wide = box.evaluate('e => e.scrollWidth > e.clientWidth + 20')
             check(lvl.startswith('150'), f'zoom level {lvl}')
             check(wide, 'zoomed page does not scroll sideways')
+            # the whole page can be reached: scrolled to the end, its bottom is inside the view
+            end = box.evaluate('e => { e.scrollTop = e.scrollHeight; const s = e.firstElementChild.getBoundingClientRect(), v = e.getBoundingClientRect(); return [s.bottom, v.bottom] }')
+            check(end[0] <= end[1] + 2, f'bottom of the zoomed page out of reach: {end}')
+            # the top bar sits below the status bar, solid
+            bar = pg.locator(f'{full} [data-testid=zoom]').evaluate('e => [getComputedStyle(e).backgroundColor, parseFloat(getComputedStyle(e).paddingTop)]')
+            check(bar[0] not in ('rgba(0, 0, 0, 0)', 'transparent') and bar[1] >= 12, f'full-screen bar: {bar}')
             pg.screenshot(path=os.path.join(a.out, f'{kind}-zoom.png'))
-            pg.click('[data-testid=zoom-fit]')
-            pg.wait_for_timeout(300)
+            pg.click(f'{full} [data-testid=zoom-close]')
+            pg.wait_for_timeout(500)
             if kind == 'mobile':
-                # two fingers moving apart (pinch), as on a phone
-                box = pg.locator('.fit-a4').last.bounding_box()
+                # two fingers moving apart (pinch), as on a phone: the full-screen view opens zoomed
+                box = pg.locator('.fit-a4').first.bounding_box()
                 cx, cy = box['x'] + box['width'] / 2, box['y'] + 150
                 cdp = pg.context.new_cdp_session(pg)
                 pts = lambda d: [{'x': cx - d, 'y': cy, 'id': 1}, {'x': cx + d, 'y': cy, 'id': 2}]
@@ -254,10 +263,12 @@ with sync_playwright() as p:
                     cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': pts(d)})
                     pg.wait_for_timeout(30)
                 cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                pg.wait_for_selector(f'{full} [data-testid=zoom-close]', timeout=10000)
                 pg.wait_for_timeout(400)
-                pinched = pg.inner_text('[data-testid=zoom-level]')
+                pinched = pg.inner_text(f'{full} [data-testid=zoom-level]')
                 check(int(pinched.rstrip('%')) > 200, f'pinch zoom gave {pinched}')
-                pg.click('[data-testid=zoom-fit]')
+                pg.click(f'{full} [data-testid=zoom-close]')
+                pg.wait_for_timeout(500)
             pg.click('[data-testid=zoom-full]')
             pg.wait_for_selector('[data-testid=report-full] [data-testid=zoom-close]', timeout=10000)
             pg.wait_for_timeout(900)
@@ -275,7 +286,7 @@ with sync_playwright() as p:
             report_lang('ar')
             r0 = pg.locator('[data-testid=report]').first
             rep = r0.inner_text()
-            check('مستوى التحرير' in rep, 'report not in Arabic')
+            check('تقرير التدقيق اللغوي' in rep, 'report not in Arabic')
             check('نوع الخطأ' in rep and 'MQM' not in rep, 'summary headings')
             names = r0.locator('[data-testid=letterhead-name]').all_inner_texts()
             check(names == ['جامعة حلب'], f'letterhead names: {names}')
@@ -302,7 +313,7 @@ with sync_playwright() as p:
             check('(Medium)' not in rep and '(Light)' not in rep, 'editing level not in the report language only')
             for gone in ('ERRANT', 'عيّنة تمثيلية', 'مراجعة لغوية للمادة'):
                 check(gone not in rep, f'still in the report: {gone}')
-            ar = 'مستوى التحرير' in rep
+            ar = 'تقرير التدقيق اللغوي' in rep
             side = 'right' if ar else 'left'
             names = r0.locator('[data-testid=letterhead-name]').all_inner_texts()
             check(names == (['جامعة حلب'] if ar else ['University of Aleppo']), f'letterhead names: {names}')
