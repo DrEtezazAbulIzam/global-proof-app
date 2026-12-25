@@ -22,7 +22,7 @@ const ITEMS: { path: string; on: ReactElement; off: ReactElement; key: 'home' | 
 ];
 
 /** Phones: Material 3 navigation bar, rounded, sitting on the screen edge. Returns its height for page padding. */
-export const BOTTOM_NAV_HEIGHT = 80;
+export const BOTTOM_NAV_HEIGHT = 84;
 export function useBottomNav() { return useMediaQuery(useTheme().breakpoints.down('sm')); }
 
 export default function BottomNav({ path }: { path: string }) {
@@ -41,10 +41,10 @@ export default function BottomNav({ path }: { path: string }) {
             sx={{ flex: 1, minWidth: 0, flexDirection: 'column', gap: '4px', pt: '12px', pb: '16px', color: on ? 'text.primary' : 'text.secondary',
               '&:active .pill': { bgcolor: on ? 'secondary.main' : (t) => alpha(t.palette.text.primary, 0.08) } }}>
             <Box className="pill" sx={{ width: 64, height: 32, borderRadius: '16px', display: 'grid', placeItems: 'center', transition: 'background-color .25s',
-              bgcolor: on ? 'secondary.main' : 'transparent', color: on ? '#311B42' : 'inherit', '& svg': { fontSize: 24 } }}>
+              bgcolor: on ? 'secondary.main' : 'transparent', color: on ? '#311B42' : 'inherit', '& svg': { fontSize: 26 } }}>
               {on ? it.on : it.off}
             </Box>
-            <Typography component="span" sx={{ fontSize: 12, lineHeight: '16px', fontWeight: on ? 800 : 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', px: 0.5 }}>
+            <Typography component="span" sx={{ fontSize: 14, lineHeight: '18px', fontWeight: on ? 800 : 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%', px: 0.5 }}>
               {c.app.nav[it.key]}
             </Typography>
           </ButtonBase>

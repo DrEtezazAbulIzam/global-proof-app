@@ -105,6 +105,11 @@ const GRAMMAR_MQM: Record<string, Finding['mqm']> = {
   punctuation: 'linguistic/punctuation', 'word-choice': 'linguistic/grammar',
 };
 
+/** A span whose edge falls inside a word ("dressin|g"): the server's offsets are off, so its fix would be wrong. */
+const L = /[A-Za-z]/;
+export const cutsWord = (text: string, s: number, e: number) =>
+  e > s && ((L.test(text[s] ?? '') && L.test(text[s - 1] ?? '')) || (L.test(text[e - 1] ?? '') && L.test(text[e] ?? '')));
+
 /** Server findings; contextual grammar that overlaps an on-device finding is left out (the device found it already). */
 export function toFindings(doc: DocText, results: StyleResult[], existing: Finding[] = []): Finding[] {
   const paras = paragraphs(doc);
@@ -121,6 +126,7 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
       const { fixes, rest } = r.suggestion ? objectiveFixes(orig, r.suggestion) : { fixes: [], rest: true };
       fixes.forEach((x, k) => {
         const s0 = start + x.start, e0 = start + x.end;
+        if (cutsWord(doc.text, s0, e0)) return;
         if ([...existing, ...out].some((y) => y.level <= 2 && !y.code.startsWith('llm.clarity') && y.start < e0 && s0 < y.end)) return;
         const g: Finding = {
           id: `s2f-${i}-${k}`, start: s0, end: e0, problem: x.problem, suggestions: [x.suggestion], code: 'llm.fix',
@@ -141,6 +147,7 @@ export function toFindings(doc: DocText, results: StyleResult[], existing: Findi
       return;
     }
     if (r.level === 2) {
+      if (cutsWord(doc.text, start, end)) return;
       if (existing.some((x) => x.level <= 2 && x.start < end && start < x.end)) return;
       const f: Finding = {
         id: `s2-${i}`, start, end, problem: doc.text.slice(start, end) || r.problem,

@@ -254,11 +254,48 @@ with sync_playwright() as p:
             pg.click('[data-testid=report-full] [data-testid=zoom-close]')
             pg.wait_for_timeout(500)
 
-        @test(f'{kind}: report as the template (ERRANT, editing level, Arial)')
+        def report_lang(v):
+            pg.locator('[data-testid=report-lang]').locator('xpath=..').locator('[role=combobox]').click()
+            pg.click(f'li[data-value={v}]')
+            pg.wait_for_timeout(600)
+
+        @test(f'{kind}: Arabic report: letterhead, editing level and values in Arabic and on the right')
         def _():
-            rep = pg.locator('[data-testid=report]').first.inner_text()
-            check('ERRANT' in rep, 'no ERRANT in the standards line')
+            report_lang('ar')
+            r0 = pg.locator('[data-testid=report]').first
+            rep = r0.inner_text()
+            check('مستوى التحرير' in rep, 'report not in Arabic')
+            check('نوع الخطأ' in rep and 'MQM' not in rep, 'summary headings')
+            names = r0.locator('[data-testid=letterhead-name]').all_inner_texts()
+            check(names == ['جامعة حلب'], f'letterhead names: {names}')
+            aligns = r0.locator('[data-testid=info-value]').evaluate_all('es => es.map(e => getComputedStyle(e).textAlign)')
+            check(aligns and all(x == 'right' for x in aligns), f'info values not on the right: {aligns}')
+            ra = r0.locator('[data-testid=reviewer-name]').first.evaluate('e => getComputedStyle(e).textAlign')
+            check(ra == 'right', f'reviewer name not on the right: {ra}')
+            for k in ('lh-ref', 'lh-date'):
+                t = r0.locator(f'[data-testid={k}]').inner_text()
+                h = r0.locator(f'[data-testid={k}]').evaluate('e => e.getBoundingClientRect().height')
+                check(':' in t and h < 25, f'{k} not on one line: {t!r} ({h}px)')
+            report_lang('en')
+
+        @test(f'{kind}: report as the template (editing level, Arial, letterhead and values in the report language)')
+        def _():
+            r0 = pg.locator('[data-testid=report]').first
+            rep = r0.inner_text()
             check(re.search(r'مستوى التحرير|Editing level|Düzenleme düzeyi', rep), 'no editing level row')
+            check('(Medium)' not in rep and '(Light)' not in rep, 'editing level not in the report language only')
+            for gone in ('ERRANT', 'عيّنة تمثيلية', 'مراجعة لغوية للمادة'):
+                check(gone not in rep, f'still in the report: {gone}')
+            ar = 'مستوى التحرير' in rep
+            side = 'right' if ar else 'left'
+            names = r0.locator('[data-testid=letterhead-name]').all_inner_texts()
+            check(names == (['جامعة حلب'] if ar else ['University of Aleppo']), f'letterhead names: {names}')
+            aligns = r0.locator('[data-testid=info-value]').evaluate_all('es => es.map(e => getComputedStyle(e).textAlign)')
+            check(aligns and all(x == side for x in aligns), f'info values not on the {side}: {aligns}')
+            rn = r0.locator('[data-testid=reviewer-name]')
+            ra = rn.first.evaluate('e => getComputedStyle(e).textAlign') if rn.count() else side
+            check(ra == side, f'reviewer name not on the {side}: {ra}')
+            return 'ar' if ar else 'en'
             font = pg.locator('[data-testid=report]').first.evaluate('e => getComputedStyle(e.querySelector("table") || e).fontFamily')
             check(font.lower().startswith('arial'), f'font is {font}')
             reasons = pg.locator('[data-testid=report]').first.locator('[data-testid=row-reason]').all_inner_texts()

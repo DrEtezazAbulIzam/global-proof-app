@@ -12,7 +12,7 @@ import type { Finding, LevelSample, Severity } from '@global-proof/core';
 import { categoryOf } from '@global-proof/core';
 import type { Catalogue } from '@global-proof/i18n';
 import { fmtDate, rowParts, type AcademicData } from './components/AcademicReport';
-import { ACADEMIC, REC_ORDER, SEVERITY_ORDER } from './academicText';
+import { ACADEMIC, letterheadNames, REC_ORDER, SEVERITY_ORDER } from './academicText';
 import { suggestionText } from './components/ErrorMark';
 
 const V = '311B42', LIME = 'E4F23A', GREY = 'BBBBBB', SOFT = 'F4F1F7', FONT = 'Arial';
@@ -82,12 +82,11 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
     rows: [new TableRow({ children: [
       c([C(img(logo, 80, 80))], pct(16)),
       c([
-        ...(lh.name ? [C([L(lh.name, { bold: true, color: V, size: 32, rightToLeft: isAr(lh.name) })])] : []),
-        ...(lh.name2 ? [C([L(lh.name2, { bold: true, color: V, size: 28, rightToLeft: isAr(lh.name2) })])] : []),
+        ...letterheadNames(lh, d.lang).map((n, i) => C([L(n, { bold: true, color: V, size: i ? 34 : 40, rightToLeft: isAr(n) })])),
         ...((lh.unit || d.info.department) ? [C([L(`${T.unit}: ${lh.unit || d.info.department}`, { size: 18, color: '555555' })])] : []),
       ], pct(62)),
-      c([P([L(`${T.reportNo}:`, { size: 16, color: '555555' })]), P([t(d.reference, { size: 16, bold: true })]),
-        P([L(`${T.date}:`, { size: 16, color: '555555' })]), P([t(fmtDate(d.date), { size: 16, bold: true })])], pct(22)),
+      c([P([L(`${T.reportNo}: `, { size: 16, color: '555555' }), t(d.reference, { size: 16, bold: true })]),
+        P([L(`${T.date}: `, { size: 16, color: '555555' }), t(fmtDate(d.date), { size: 16, bold: true })])], pct(22)),
     ] })],
   });
   // only what was filled in: an empty field is left out of the report
@@ -97,7 +96,7 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
     width: { size: 100, type: WidthType.PERCENTAGE }, borders, visuallyRightToLeft: rtl,
     rows: infoRows.map(([k, v]) => new TableRow({ children: [
       c([P([L(k, { bold: true, size: 18 })])], { ...pct(30), shading: { type: ShadingType.CLEAR, fill: SOFT, color: 'auto' } }),
-      c([v ? p([t(v, { size: 18, rightToLeft: isAr(v) })], { bidirectional: isAr(v), alignment: isAr(v) ? AlignmentType.RIGHT : START })
+      c([v ? p([t(v, { size: 18, rightToLeft: isAr(v) })], { bidirectional: isAr(v), alignment: isAr(v) || rtl ? AlignmentType.RIGHT : START })
         : P([t('........................................', { size: 18, color: '999999' })])]),
     ] })),
   }) : null;
@@ -154,12 +153,10 @@ export async function academicDocx(d: AcademicData): Promise<Blob> {
       children: [
         header,
         p([], { border: { bottom: { style: BorderStyle.SINGLE, size: 12, color: V, space: 1 } } }),
-        C([L(T.title, { bold: true, color: V, size: 30 })], { spacing: { before: 200, after: 40 } }),
-        C([L(T.subtitle, { italics: true, color: '555555', size: 18 })]),
-        C([L(T.standards, { italics: true, color: '666666', size: 16 })]),
+        C([L(T.title, { bold: true, color: V, size: 36 })], { spacing: { before: 200, after: 40 } }),
         ...(info ? [sec(1, T.sec.info), info] : []),
         sec(2, T.sec.summary), summary,
-        sec(3, T.sec.details), P([L(T.sampleNote, { italics: true, color: '555555', size: 17 })]), details,
+        sec(3, T.sec.details), details,
         sec(4, T.sec.recommendation),
         ...REC_ORDER.map((k) => P([L(`${d.recommendation === k ? '☒' : '☐'}  ${T.rec[k]}`)])),
         sec(5, T.sec.reviewer), reviewer,

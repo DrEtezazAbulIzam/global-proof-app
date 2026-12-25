@@ -7,7 +7,7 @@ import { Box } from '@mui/material';
 import type { Finding, Severity } from '@global-proof/core';
 import { LANGS } from '@global-proof/i18n';
 import type { Letterhead } from '../api';
-import { ACADEMIC, REC_ORDER, SEVERITY_ORDER, type Recommendation, type ReportLang } from '../academicText';
+import { ACADEMIC, letterheadNames, REC_ORDER, SEVERITY_ORDER, type Recommendation, type ReportLang } from '../academicText';
 import { suggestionText } from './ErrorMark';
 
 export type { Recommendation, ReportLang } from '../academicText';
@@ -66,12 +66,13 @@ export function LetterheadBlock({ lh, lang, reference, date, unit }:
       borderBottom: `1.5px solid ${V}`, bgcolor: '#fff', color: '#000', fontFamily: 'Arial, Tajawal, Tahoma, sans-serif', ...exact }}>
       {lh.logoSrc ? <Box component="img" src={lh.logoSrc} alt="" sx={{ width: 86, height: 86, objectFit: 'contain' }} /> : <Box />}
       <Box sx={{ textAlign: 'center' }}>
-        {lh.name && <Box sx={{ fontSize: 20, fontWeight: 700, color: V }}>{lh.name}</Box>}
-        {lh.name2 && <Box dir="auto" sx={{ fontSize: 17, fontWeight: 700, color: V, fontFamily: 'Arial, Tajawal, sans-serif' }}>{lh.name2}</Box>}
+        {letterheadNames(lh, lang).map((n, i) => (
+          <Box key={i} dir="auto" sx={{ fontSize: i ? 22 : 26, fontWeight: 700, color: V, fontFamily: 'Arial, Tajawal, sans-serif' }} data-testid="letterhead-name">{n}</Box>))}
         {unit && <Box sx={{ fontSize: 12, color: '#555' }}>{T.unit}: {unit}</Box>}
       </Box>
       <Box sx={{ fontSize: 11, color: '#555', lineHeight: 1.5, whiteSpace: 'nowrap' }}>
-        {T.reportNo}:<br /><b style={{ color: '#000' }} dir="ltr">{reference}</b><br />{T.date}:<br /><b style={{ color: '#000' }}>{date}</b>
+        <div data-testid="lh-ref">{T.reportNo}: <b style={{ color: '#000' }} dir="ltr">{reference}</b></div>
+        <div data-testid="lh-date">{T.date}: <b style={{ color: '#000' }}>{date}</b></div>
       </Box>
     </Box>
   );
@@ -97,9 +98,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
       <LetterheadBlock lh={lh} lang={d.lang} reference={d.reference} date={fmtDate(d.date)} unit={lh.unit || d.info.department} />
 
       <Box sx={{ textAlign: 'center', mt: 2 }}>
-        <Box sx={{ fontSize: 18, fontWeight: 700, color: V }}>{T.title}</Box>
-        <Box sx={{ fontStyle: 'italic', color: '#555' }}>{T.subtitle}</Box>
-        <Box sx={{ fontStyle: 'italic', color: '#666', fontSize: 11 }}>{T.standards}</Box>
+        <Box sx={{ fontSize: 22, fontWeight: 700, color: V }}>{T.title}</Box>
       </Box>
 
       {hasInfo && <Section n={1} title={T.sec.info} />}
@@ -109,7 +108,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
             [T.info.department, d.info.department], [T.info.submission, d.info.submission], [T.editingLevel, T.levels[d.depth - 1]]] as [string, string][]).filter(([, v]) => v.trim()).map(([k, v]) => (
             <tr key={k}>
               <td style={{ ...cell, width: '30%', fontWeight: 700, background: SOFT, ...exact }}>{k}</td>
-              <td style={cell} dir="auto">{v}</td>
+              <td style={{ ...cell, textAlign: rtl ? 'right' : 'left' }} dir="auto" data-testid="info-value">{v}</td>
             </tr>
           ))}
         </tbody>
@@ -127,7 +126,6 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
       </table>
 
       <Section n={3} title={T.sec.details} />
-      <Box sx={{ fontStyle: 'italic', color: '#555', fontSize: 11.5, mb: 1 }}>{T.sampleNote}</Box>
       {/* fixed layout: the table always fits the page width (no sideways scrolling), long sentences wrap */}
       <Box>
         <table style={{ tableLayout: 'fixed', width: '100%', wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
@@ -167,7 +165,7 @@ export default function AcademicReport({ d }: { d: AcademicData }) {
 
       <Section n={5} title={T.sec.reviewer} />
       <Box className="avoid-break" sx={{ display: 'grid', gridTemplateColumns: d.qr ? '1.3fr 1fr 0.8fr auto' : '1.3fr 1fr 0.8fr', gap: 2, alignItems: 'start' }}>
-        <Box><b>{T.name}</b><Box dir="auto" sx={{ whiteSpace: 'pre-line', mt: 0.5, minHeight: 40, textAlign: rtl ? 'right' : 'left' }} data-testid="reviewer-name">{d.name ?? ''}</Box></Box>
+        <Box><b>{T.name}</b><Box dir="auto" sx={{ whiteSpace: 'pre-line', mt: 0.5, minHeight: 40 }} style={{ textAlign: rtl ? 'right' : 'left' }} data-testid="reviewer-name">{d.name ?? ''}</Box></Box>
         <Box><b>{T.signature}</b><Box sx={{ mt: 0.5, height: 60 }}>{d.signature && <img src={d.signature} alt="" style={{ maxHeight: 58, maxWidth: '100%' }} />}</Box></Box>
         <Box><b>{T.date}</b><Box sx={{ mt: 0.5 }}>{fmtDate(d.date)}</Box></Box>
         {d.qr && (

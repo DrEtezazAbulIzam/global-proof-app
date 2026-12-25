@@ -26,12 +26,14 @@ export interface Engines {
 
 const overlaps = (a: Raw, b: Raw) => a.start < b.end && b.start < a.end;
 
+// a sentence ends at . ! ? followed by a space or the end; not inside "3.1", "10.5%" or a misplaced ".Study"
+const ends = (text: string, i: number) => /[.!?]/.test(text[i] ?? '') && (i + 1 >= text.length || /\s/.test(text[i + 1]));
 export function sentenceBounds(text: string, at: number): [number, number] {
   let s = at;
-  while (s > 0 && !/[.!?]/.test(text[s - 1]) && !(text[s - 1] === '\n' && text[s - 2] === '\n')) s--;
+  while (s > 0 && !ends(text, s - 1) && !(text[s - 1] === '\n' && text[s - 2] === '\n')) s--;
   while (s < at && /\s/.test(text[s])) s++;
   let e = at;
-  while (e < text.length && !/[.!?]/.test(text[e]) && !(text[e] === '\n' && text[e + 1] === '\n')) e++;
+  while (e < text.length && !ends(text, e) && !(text[e] === '\n' && text[e + 1] === '\n')) e++;
   while (e < text.length && /[.!?"'”]/.test(text[e])) e++;
   return [s, e];
 }
