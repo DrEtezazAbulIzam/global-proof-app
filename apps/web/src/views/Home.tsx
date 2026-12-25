@@ -22,7 +22,7 @@ import InfoIcon from '@mui/icons-material/InfoOutlined';
 import { go as goTo } from '../route';
 import type { CheckOptions, Dialect, Level } from '@global-proof/core';
 import { useI18n } from '../i18n';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 import { load, save } from '../storage';
 import Serial from '../components/Serial';
 import { estimateSeconds } from '../eta';
@@ -119,9 +119,9 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
 
       <Container maxWidth="sm" sx={{ mt: { xs: -8, md: -9 }, pb: 6 }}>
         <Card className="tq-accent">
-          <CardContent sx={{ p: { xs: 2.5, md: 4 } }}>
+          <CardContent sx={{ p: { xs: 2, md: 4 } }}>
             {picked ? (
-              <Box data-testid="picked" sx={{ border: '2px solid #B8A3CF', borderRadius: '20px', p: 2, bgcolor: alpha(BRAND.violetMid, 0.05) }}>
+              <Box data-testid="picked" sx={{ border: '2px solid #B8A3CF', borderRadius: '20px', p: { xs: 1.5, sm: 2 }, bgcolor: alpha(BRAND.violetMid, 0.05) }}>
                 <Typography sx={{ fontWeight: 800, mb: 1.5 }}>{picked.length > 1 ? c.app.filesChosen : c.app.confirmFileTitle}</Typography>
                 <Stack spacing={1.25}>
                   {picked.map((x, i) => (
@@ -133,9 +133,9 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                       </Box>
                       <Box sx={{ minWidth: 0, flex: 1 }}>
                         <Typography dir="ltr" data-testid="picked-name" sx={{ fontWeight: 700, wordBreak: 'normal', overflowWrap: 'break-word', lineHeight: 1.6, textAlign: 'start' }}>{x.file.name}</Typography>
-                        {x.pdf && <Typography sx={{ fontSize: 14 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pdf.numPages}</Box></Typography>}
-                        <Typography sx={{ fontSize: 14 }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(x.size / 1048576).toFixed(1)} MB</Box></Typography>
-                        {x.converting && <Typography sx={{ fontSize: 14, mt: 1, color: '#0091FF', fontWeight: 700 }} data-testid="converting">{c.app.wordConverting}</Typography>}
+                        {x.pdf && <Typography sx={{ fontSize: FS.text }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pdf.numPages}</Box></Typography>}
+                        <Typography sx={{ fontSize: FS.text }}>{c.app.fileSize}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{(x.size / 1048576).toFixed(1)} MB</Box></Typography>
+                        {x.converting && <Typography sx={{ fontSize: FS.text, mt: 1, color: '#0091FF', fontWeight: 700 }} data-testid="converting">{c.app.wordConverting}</Typography>}
                         {!x.pdf && !x.error && <CircularProgress size={18} sx={{ mt: 1 }} />}
                         {x.error && <Alert severity="error" sx={{ mt: 1 }}>{x.error}</Alert>}
                       </Box>
@@ -146,8 +146,8 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                     </Stack>
                   ))}
                 </Stack>
-                {picked.length > 1 && <Typography sx={{ fontSize: 14, mt: 1.5 }}>{c.app.totalPages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{pages}</Box></Typography>}
-                {!!pages && <Typography sx={{ fontSize: 14, mt: picked.length > 1 ? 0.25 : 1 }} data-testid="estimate">{c.app.estTime}: <Box component="span" sx={{ fontWeight: 800, color: '#0091FF' }}>{estText}</Box></Typography>}
+                {picked.length > 1 && <Typography sx={{ fontSize: FS.text, mt: 1.5 }}>{c.app.totalPages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{pages}</Box></Typography>}
+                {!!pages && <Typography sx={{ fontSize: FS.text, mt: picked.length > 1 ? 0.25 : 1 }} data-testid="estimate">{c.app.estTime}: <Box component="span" sx={{ fontWeight: 800, color: '#0091FF' }}>{estText}</Box></Typography>}
                 {picked.length > 1 && (
                   <Stack spacing={1.5} sx={{ mt: 2 }} data-testid="queue-options">
                     {([['order', c.app.qOrder, [['picked', c.app.qOrderPicked], ['short', c.app.qOrderShort], ['long', c.app.qOrderLong]]],
@@ -188,7 +188,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
               sx={(t) => ({
                 border: `2px dashed ${drag ? t.palette.primary.main : alpha(t.palette.primary.main, 0.35)}`,
                 bgcolor: drag ? alpha(t.palette.primary.main, 0.08) : alpha(t.palette.primary.main, 0.03),
-                borderRadius: '20px', py: { xs: 5, md: 6 }, px: 2, textAlign: 'center', cursor: 'pointer',
+                borderRadius: '20px', py: { xs: 4, md: 6 }, px: 2, textAlign: 'center', cursor: 'pointer',
                 transition: 'all .15s ease', '&:hover': { bgcolor: alpha(t.palette.primary.main, 0.07) },
               })}>
               <input ref={input} type="file" accept={ACCEPT} multiple hidden data-testid="file-input"
@@ -225,8 +225,8 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                     <Box sx={{ minWidth: 0 }}>
                       {/* the depth's name is the title: light, medium, heavy */}
                       <Typography sx={{ fontWeight: 800, fontSize: 18, color: col, lineHeight: 1.4 }}>{c.level[l].name}</Typography>
-                      <Typography sx={{ fontSize: 12.5, color: 'text.secondary', lineHeight: 1.5 }}>{c.level[l].desc}</Typography>
-                      <Typography sx={{ fontSize: 11.5, color: needsNet ? 'primary.main' : '#0E8A7E', fontWeight: 700, lineHeight: 1.5 }}>
+                      <Typography sx={{ fontSize: FS.tiny, color: 'text.secondary', lineHeight: 1.5 }}>{c.level[l].desc}</Typography>
+                      <Typography sx={{ fontSize: FS.tiny, color: needsNet ? 'primary.main' : '#0E8A7E', fontWeight: 700, lineHeight: 1.5 }}>
                         {needsNet ? c.app.needsInternet : c.app.worksOffline}
                       </Typography>
                     </Box>
@@ -248,7 +248,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
         <DialogTitle sx={{ fontWeight: 800 }}>{c.app.settings}</DialogTitle>
         <DialogContent>
           {/* what is checked is chosen on the home page, under the file */}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.7 }}>{c.app.levelsNote}</Typography>
+          <Typography variant="body2" sx={{ display: "block", lineHeight: 1.8 }}>{c.app.levelsNote}</Typography>
           <Button size="small" startIcon={<InfoIcon />} sx={{ mt: 1, px: 0 }} onClick={() => { setOpen(false); goTo('/standards'); }} data-testid="standards-link">{c.std.title}</Button>
           {!online && depth > 1 && <Alert severity="warning" sx={{ mt: 1.5 }}>{c.app.noInternet}</Alert>}
 
@@ -263,7 +263,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
           <FormControlLabel sx={{ mt: 1.5 }} label={c.app.medical}
             control={<Switch checked={medical} onChange={(e) => { setMedical(e.target.checked); save('medical', e.target.checked); }} />} />
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2.5 }}>
           <Button variant="contained" onClick={() => setOpen(false)}>{c.app.done}</Button>
         </DialogActions>
       </Dialog>

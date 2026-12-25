@@ -54,8 +54,7 @@ export default function Auth({ mode, token, onDone }: { mode: Mode; token?: stri
   return (
     <Container maxWidth="xs" sx={{ py: { xs: 3, md: 7 } }}>
       <PageHeader center title={title}
-        icon={mode === 'signup' ? <PersonAddIcon /> : mode === 'forgot' || mode === 'reset' ? <KeyIcon /> : mode === 'verify' ? <MarkEmailIcon /> : <LockIcon />}
-        subtitle={mode === 'signin' ? c.acct.optional : undefined} />
+        icon={mode === 'signup' ? <PersonAddIcon /> : mode === 'forgot' || mode === 'reset' ? <KeyIcon /> : mode === 'verify' ? <MarkEmailIcon /> : <LockIcon />} />
       <Card className="tq-accent">
         <CardContent>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}

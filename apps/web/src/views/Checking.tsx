@@ -8,7 +8,7 @@ import { useBackStep } from '../back';
 import FactCheckIcon from '@mui/icons-material/FactCheckRounded';
 import { useI18n } from '../i18n';
 import type { RunProgress } from '../engine';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 import { etaSeconds, wholePercent, wholeSecondsLeft } from '../eta';
 
 export { checkPercent, wholePercent } from '../eta';
@@ -58,9 +58,9 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
   })();
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }} className="tq-page">
+    <Container maxWidth="sm" sx={{ py: { xs: 3, md: 10 } }} className="tq-page">
       <Card className="tq-accent">
-        <CardContent sx={{ p: { xs: 4, md: 5 }, textAlign: 'center' }}>
+        <CardContent sx={{ p: { xs: 2.5, md: 5 }, textAlign: 'center' }}>
           <Box sx={{ position: 'relative', display: 'inline-flex', mb: 3 }}>
             <CircularProgress variant="determinate" value={100} size={132} thickness={3.5} sx={{ color: (t) => t.palette.action.hover, position: 'absolute' }} />
             <CircularProgress variant={pct > 0 ? 'determinate' : 'indeterminate'} value={pct} size={132} thickness={3.5}
@@ -96,8 +96,8 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
                     <Serial n={i + 1} />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography dir="ltr" noWrap sx={{ fontWeight: 700, textAlign: 'start' }}>{x.name}</Typography>
-                      <Typography sx={{ fontSize: 13 }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pages}</Box></Typography>
-                      {x.status === 'done' && <Typography sx={{ fontSize: 13 }}>{c.app.errorsFoundLabel}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{x.errors}</Box></Typography>}
+                      <Typography sx={{ fontSize: FS.small }}>{c.report.pages}: <Box component="span" sx={{ fontWeight: 800, color: '#0E8A7E' }}>{x.pages}</Box></Typography>
+                      {x.status === 'done' && <Typography sx={{ fontSize: FS.small }}>{c.app.errorsFoundLabel}: <Box component="span" sx={{ fontWeight: 800, color: '#D9730D' }}>{x.errors}</Box></Typography>}
                     </Box>
                     <Stack spacing={0.5} sx={{ alignItems: 'flex-end' }}>
                       <Chip size="small" sx={{ fontWeight: 700, color: '#fff', bgcolor: Q_COL[x.status] }}

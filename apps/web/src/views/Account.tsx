@@ -1,3 +1,4 @@
+import Serial from '../components/Serial';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, CardContent, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Stack, TextField, Typography, alpha } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/PersonRemoveRounded';
@@ -40,7 +41,7 @@ export default function Account() {
   const fmt = (d: string) => new Intl.DateTimeFormat(LOCALES[lang], { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));
 
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }}>
+    <Container maxWidth="sm" sx={{ py: { xs: 2.5, md: 4 } }}>
       <PageHeader icon={<PersonIcon />} title={c.acct.account} subtitle={user?.email} />
       {msg && <Alert severity={msg.ok ? 'success' : 'error'} sx={{ mb: 2 }} onClose={() => setMsg(null)}>{msg.text}</Alert>}
 
@@ -92,9 +93,11 @@ export default function Account() {
           {devices.slice(0, 5).map((d, i) => (
             <div key={d.id}>
               {i > 0 && <Divider />}
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', py: 1.2, flexWrap: 'wrap', rowGap: 1 }}>
-                <Stack sx={{ flex: 1 }}>
-                  <Typography sx={{ fontWeight: 600 }}>{d.name} {d.current && <Chip size="small" color="secondary" label={c.acct.thisDevice} sx={{ ml: 1 }} />}</Typography>
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', py: 1.2, flexWrap: 'wrap', rowGap: 1 }}>
+                <Serial n={i + 1} />
+                <Stack sx={{ flex: 1, minWidth: 0, alignItems: 'flex-start' }}>
+                  <Typography sx={{ fontWeight: 700 }}>{d.name}</Typography>
+                  {d.current && <Chip size="small" color="secondary" label={c.acct.thisDevice} sx={{ my: 0.25 }} />}
                   <Typography variant="caption" color="text.secondary">{f(c.acct.lastSeen, { date: fmt(d.last_seen) })}</Typography>
                 </Stack>
                 {!d.current && (

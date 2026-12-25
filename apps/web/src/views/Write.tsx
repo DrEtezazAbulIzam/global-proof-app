@@ -1,3 +1,4 @@
+import Serial from '../components/Serial';
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Card, CardContent, CircularProgress, Container, Divider, Stack, TextField, Typography, alpha } from '@mui/material';
 import EditNoteIcon from '@mui/icons-material/EditNoteRounded';
@@ -8,7 +9,7 @@ import ErrorMark, { suggestionText } from '../components/ErrorMark';
 import { runCheck } from '../engine';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
-import { typeColor } from '../theme';
+import { typeColor, FS } from '../theme';
 
 /** Plain text as a one-page document, so the same checks run on it. */
 function textDoc(text: string): DocText {
@@ -63,14 +64,14 @@ export default function Write() {
   marked.push(text.slice(last));
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }} className="tq-page">
+    <Container maxWidth="md" sx={{ py: { xs: 2.5, md: 4 } }} className="tq-page">
       <PageHeader icon={<EditNoteIcon />} title={c.app.writeTitle} />
       <Card className="tq-accent" sx={{ mb: 2 }}>
         <CardContent>
           <TextField fullWidth multiline minRows={7} value={text} onChange={(e) => setText(e.target.value)}
             placeholder="The trainee recieve feedback after every session." slotProps={{ htmlInput: { dir: 'ltr', 'data-testid': 'write-input', spellCheck: false } }} />
           {text.trim() && (
-            <Box dir="ltr" sx={{ mt: 2, p: 2, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'),  bgcolor: (t) => alpha(t.palette.primary.main, 0.04), whiteSpace: 'pre-wrap', lineHeight: 2, textAlign: 'start', fontSize: 16 }}>
+            <Box dir="ltr" sx={{ mt: 2, p: { xs: 1.5, sm: 2 }, borderRadius: '14px', border: '1.5px solid', borderColor: (t: import('@mui/material').Theme) => (t.palette.mode === 'dark' ? 'rgba(255,255,255,.16)' : '#B8A3CF'),  bgcolor: (t) => alpha(t.palette.primary.main, 0.04), whiteSpace: 'pre-wrap', lineHeight: 2, textAlign: 'start', fontSize: FS.body }}>
               {marked}
             </Box>
           )}
@@ -88,10 +89,11 @@ export default function Write() {
           {findings.map((fi, i) => (
             <Box key={fi.id}>
               {i > 0 && <Divider />}
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', p: 1.8 }}>
+              <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', p: { xs: 1.5, sm: 1.8 } }}>
+                <Serial n={i + 1} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography variant="caption" sx={{ color: typeColor(categoryOf(fi)), fontWeight: 700 }}>{c.cat[categoryOf(fi)]}</Typography>
-                  <Typography sx={{ fontSize: 14.5 }}>{msg(fi.code, fi.params)}</Typography>
+                  <Typography variant="caption" sx={{ color: typeColor(categoryOf(fi)), fontWeight: 800, display: 'block' }}>{c.cat[categoryOf(fi)]}</Typography>
+                  <Typography sx={{ fontSize: FS.text }}>{msg(fi.code, fi.params)}</Typography>
                 </Box>
                 {fi.suggestions[0] !== undefined && (
                   <Button size="small" variant="contained" color="secondary" startIcon={<CheckIcon />} onClick={() => apply(fi)} data-testid="apply">

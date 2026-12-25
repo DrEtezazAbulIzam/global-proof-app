@@ -32,7 +32,7 @@ export default function Standards() {
   const { c, f } = useI18n();
   const { scoring } = useScoring();
   return (
-    <Container maxWidth="sm" sx={{ py: 4 }} className="tq-page">
+    <Container maxWidth="sm" sx={{ py: { xs: 2.5, md: 4 } }} className="tq-page">
       <PageHeader icon={<GavelIcon />} title={c.std.title} />
       <Stack spacing={2}>
         {([1, 2, 3] as Level[]).map((l) => (
@@ -55,7 +55,7 @@ export default function Standards() {
                   <Typography sx={{ fontWeight: 800, minWidth: 70 }}>{c.severity[s].name}</Typography>
                   <Box sx={{ minWidth: 0 }}>
                     <Typography color="text.secondary">{c.severity[s].desc}</Typography>
-                    <Typography variant="body2" sx={{ opacity: 0.85 }}><bdi dir="ltr">{SEV_EXAMPLES[s]}</bdi></Typography>
+                    <Typography variant="body2" ><bdi dir="ltr">{SEV_EXAMPLES[s]}</bdi></Typography>
                   </Box>
                 </Stack>
               </Box>

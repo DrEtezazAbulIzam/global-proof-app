@@ -4,6 +4,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebViewClient;
@@ -34,6 +35,14 @@ public class MainActivity extends BridgeActivity {
                     return r;
                 }
             });
+        }
+        // pinch to zoom the page with two fingers (as in a browser), without the old +/- buttons on screen;
+        // the same as "zoomEnabled" in capacitor.config.json, set here too so it holds whatever the config
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            WebSettings ws = getBridge().getWebView().getSettings();
+            ws.setSupportZoom(true);
+            ws.setBuiltInZoomControls(true);
+            ws.setDisplayZoomControls(false);
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getBridge() != null) {
             WebView web = getBridge().getWebView();

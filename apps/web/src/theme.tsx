@@ -27,6 +27,20 @@ const CAT_COLORS: Record<string, string> = {
 };
 export function typeColor(category: string): string { return CAT_COLORS[category] ?? '#0091FF'; }
 
+/** Text colours (light mode): near-black ink for reading, a clearly dark grey for secondary text (about 9:1 on white). */
+export const INK = { primary: BRAND.ink, secondary: '#4A4157', muted: '#5E5368' };
+
+/** Font sizes for text set by hand (sx fontSize), larger on phones: body, text, small, tiny. */
+export const FS = {
+  body: { xs: 17, sm: 16 },
+  text: { xs: 16, sm: 15 },
+  small: { xs: 15, sm: 14 },
+  tiny: { xs: 14, sm: 13 },
+} as const;
+
+/** Phones (below the sm breakpoint). */
+const PHONE = '@media (max-width:599.95px)';
+
 const caches = {
   rtl: createCache({ key: 'mui-rtl', stylisPlugins: [prefixer, rtlPlugin] }),
   ltr: createCache({ key: 'mui' }),
@@ -52,23 +66,27 @@ export function AppTheme({ children }: { children: ReactNode }) {
         background: dark
           ? { default: BRAND.violetDeep, paper: '#26152F' }
           : { default: '#EFE8F5', paper: '#FFFFFF' },
-        text: dark ? { primary: '#F5EFFA', secondary: BRAND.violetLight } : { primary: BRAND.ink, secondary: '#5E5368' },
+        text: dark ? { primary: '#F5EFFA', secondary: '#D9C6EA', disabled: alpha('#F5EFFA', 0.55) } : { primary: INK.primary, secondary: INK.secondary, disabled: '#6E6479' },
         divider: dark ? alpha(BRAND.violetLight, 0.34) : alpha(BRAND.violet, 0.28),
       },
       shape: { borderRadius: 14 },
       breakpoints: { values: { xs: 0, sm: 600, md: 900, lg: 1200, xl: 1536 } },
       typography: {
         fontFamily: font,
-        fontSize: 15,
-        h3: { fontWeight: 800, lineHeight: 1.55 },
-        h4: { fontWeight: 800, lineHeight: 1.5 },
-        h5: { fontWeight: 800, lineHeight: 1.5 },
-        h6: { fontWeight: 700, lineHeight: 1.5 },
-        subtitle1: { lineHeight: 1.7 },
-        body1: { lineHeight: 1.8 },
-        body2: { lineHeight: 1.75 },
-        caption: { lineHeight: 1.6 },
-        button: { fontWeight: 700, textTransform: 'none' },
+        // the base for MUI's own sizes (chips, tooltips…); the text variants below are set one by one,
+        // larger on phones: body 17px, secondary 16px, captions 15px, titles 20px and up
+        fontSize: 16,
+        h3: { fontWeight: 800, lineHeight: 1.55, fontSize: '2.25rem', [PHONE]: { fontSize: '1.75rem' } },
+        h4: { fontWeight: 800, lineHeight: 1.5, fontSize: '1.875rem', [PHONE]: { fontSize: '1.625rem' } },
+        h5: { fontWeight: 800, lineHeight: 1.5, fontSize: '1.5rem', [PHONE]: { fontSize: '1.375rem' } },
+        h6: { fontWeight: 700, lineHeight: 1.5, fontSize: '1.25rem' },
+        subtitle1: { lineHeight: 1.7, fontSize: '1.0625rem' },
+        subtitle2: { lineHeight: 1.6, fontSize: '0.9375rem', fontWeight: 700, [PHONE]: { fontSize: '1rem' } },
+        body1: { lineHeight: 1.8, fontSize: '1.0625rem' },
+        body2: { lineHeight: 1.75, fontSize: '0.9375rem', [PHONE]: { fontSize: '1rem' } },
+        caption: { lineHeight: 1.6, fontSize: '0.875rem', [PHONE]: { fontSize: '0.9375rem' } },
+        overline: { fontSize: '0.875rem', fontWeight: 700, letterSpacing: 0.5 },
+        button: { fontWeight: 700, textTransform: 'none', fontSize: '1rem' },
       },
       components: {
         MuiCssBaseline: {
@@ -122,7 +140,24 @@ export function AppTheme({ children }: { children: ReactNode }) {
           },
         },
         MuiIconButton: { styleOverrides: { root: { width: 42, height: 42 } } },
-        MuiChip: { styleOverrides: { root: { fontWeight: 600 } } },
+        MuiChip: { styleOverrides: { root: { fontWeight: 600, fontSize: '0.9375rem' } } },
+        MuiTooltip: { styleOverrides: { tooltip: { fontSize: '0.875rem', lineHeight: 1.6 } } },
+        MuiMenuItem: { styleOverrides: { root: { fontSize: '1.0625rem' } } },
+        MuiListItemText: { styleOverrides: { secondary: { color: dark ? '#D9C6EA' : INK.secondary } } },
+        MuiTableCell: {
+          styleOverrides: {
+            root: { fontSize: '0.9375rem', color: dark ? '#F5EFFA' : INK.primary, [PHONE]: { fontSize: '1rem', paddingInline: 10 } },
+            head: { fontWeight: 800 },
+          },
+        },
+        MuiFormHelperText: { styleOverrides: { root: { fontSize: '0.875rem', color: dark ? '#D9C6EA' : INK.secondary, [PHONE]: { fontSize: '0.9375rem' } } } },
+        MuiInputLabel: { styleOverrides: { root: { color: dark ? '#D9C6EA' : INK.secondary, '&.Mui-disabled': { color: dark ? '#D9C6EA' : INK.secondary } } } },
+        MuiFormControlLabel: { styleOverrides: { label: { fontSize: '1.0625rem' } } },
+        MuiDialogTitle: { styleOverrides: { root: { fontSize: '1.25rem', fontWeight: 800, [PHONE]: { padding: '16px 16px 8px' } } } },
+        MuiDialogContent: { styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } } },
+        MuiDialogActions: { styleOverrides: { root: { [PHONE]: { paddingLeft: 16, paddingRight: 16 } } } },
+        MuiDialogContentText: { styleOverrides: { root: { color: dark ? '#F5EFFA' : INK.primary } } },
+        MuiAlertTitle: { styleOverrides: { root: { fontWeight: 800 } } },
         MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
         MuiCard: {
           defaultProps: { elevation: 0 },
@@ -146,7 +181,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
           },
         },
         MuiCardContent: {
-          styleOverrides: { root: { padding: 20, '&:last-child': { paddingBottom: 20 }, '@media (min-width:600px)': { padding: 28, '&:last-child': { paddingBottom: 28 } } } },
+          styleOverrides: { root: { padding: 16, '&:last-child': { paddingBottom: 16 }, '@media (min-width:600px)': { padding: 28, '&:last-child': { paddingBottom: 28 } } } },
         },
         MuiOutlinedInput: {
           styleOverrides: {
@@ -156,14 +191,32 @@ export function AppTheme({ children }: { children: ReactNode }) {
               '& .MuiOutlinedInput-notchedOutline': { borderColor: dark ? alpha(BRAND.violetLight, 0.3) : alpha(BRAND.violetMid, 0.22) },
               '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: dark ? BRAND.violetLight : BRAND.violetMid },
               '&.Mui-focused': { backgroundColor: dark ? alpha('#fff', 0.06) : '#fff' },
+              // read-only and disabled fields stay readable: dark text, not greyed out
+              '&.Mui-disabled .MuiOutlinedInput-notchedOutline': { borderColor: dark ? alpha(BRAND.violetLight, 0.3) : alpha(BRAND.violetMid, 0.3) },
             },
-            input: { fontSize: 16 }, // 16px stops iOS zooming into fields
+            input: {
+              fontSize: 16, [PHONE]: { fontSize: 17 }, // 16px and up stops iOS zooming into fields
+              // (the prefixed names, as MUI writes them: a plain ::placeholder breaks the right-to-left stylesheet)
+              '&::-webkit-input-placeholder': { color: dark ? '#D9C6EA' : INK.secondary, opacity: 1 },
+              '&::-moz-placeholder': { color: dark ? '#D9C6EA' : INK.secondary, opacity: 1 },
+              '&.Mui-disabled': { WebkitTextFillColor: dark ? '#E8DDF2' : INK.secondary, color: dark ? '#E8DDF2' : INK.secondary },
+            },
           },
         },
-        MuiAlert: { styleOverrides: { root: { borderRadius: 14, alignItems: 'center' } } },
+        MuiAlert: { styleOverrides: { root: { borderRadius: 14, alignItems: 'center', fontSize: '1rem' } } },
         MuiMenu: { styleOverrides: { paper: { borderRadius: 14, border: `1px solid ${alpha(BRAND.violetMid, 0.15)}`, minWidth: 180 } } },
-        MuiDialog: { styleOverrides: { paper: { borderRadius: 20, margin: 16, width: 'calc(100% - 32px)', '&.MuiDialog-paperFullScreen': { margin: 0, width: '100%', borderRadius: 0 } } } },
-        MuiContainer: { styleOverrides: { root: { paddingLeft: 16, paddingRight: 16, '@media (min-width:600px)': { paddingLeft: 24, paddingRight: 24 } } } },
+        // phones: dialogs use the whole width (10px from each edge), never a small box in the middle
+        MuiDialog: {
+          styleOverrides: {
+            paper: {
+              borderRadius: 20, margin: 16, width: 'calc(100% - 32px)',
+              [PHONE]: { margin: 10, width: 'calc(100% - 20px)', maxWidth: 'calc(100% - 20px) !important', maxHeight: 'calc(100% - 20px)', borderRadius: 18 },
+              border: `1.5px solid ${dark ? alpha(BRAND.violetLight, 0.38) : '#B8A3CF'}`,
+              '&.MuiDialog-paperFullScreen': { margin: 0, width: '100%', maxWidth: '100% !important', maxHeight: '100%', borderRadius: 0, border: 0 },
+            },
+          },
+        },
+        MuiContainer: { styleOverrides: { root: { paddingLeft: 12, paddingRight: 12, '@media (min-width:600px)': { paddingLeft: 24, paddingRight: 24 } } } },
       },
     });
   }, [mode, dir, lang]);

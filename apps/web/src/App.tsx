@@ -1,3 +1,4 @@
+import { FS } from './theme';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, ButtonBase, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Snackbar, Typography } from '@mui/material';
 import { durationText } from './views/Checking';
@@ -535,11 +536,11 @@ export default function App() {
             <ButtonBase key={k} onClick={() => modelAsk?.(k)} data-testid={`model-${k}`}
               sx={{ display: 'block', width: '100%', textAlign: 'start', mt: 1.5, p: 1.5, borderRadius: '16px', border: `2px solid ${col}`, borderInlineStartWidth: 6 }}>
               <Typography sx={{ fontWeight: 800, color: col }}>{title}</Typography>
-              <Typography sx={{ fontSize: 13.5, color: 'text.secondary' }}>{sub}</Typography>
+              <Typography sx={{ fontSize: FS.small, color: 'text.secondary' }}>{sub}</Typography>
             </ButtonBase>
           ))}
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 2 }}>
           <Button color="inherit" onClick={() => modelAsk?.(null)}>{c.app.cancel}</Button>
         </DialogActions>
       </Dialog>

@@ -34,7 +34,7 @@ import VerifiedIcon from '@mui/icons-material/VerifiedRounded';
 import TimerIcon from '@mui/icons-material/TimerOutlined';
 import { duration } from '../duration';
 import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 import { checkedLevels, chosenIds, isExcluded, kindsOf, levelSel, pool, setAuto, toggleFinding, toggleKind } from '../selection';
 import { typeColor } from '../theme';
 
@@ -90,7 +90,7 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
     <Container maxWidth="sm" className="tq-page" sx={{ pt: { xs: 3, md: 5 }, pb: 16 }}>
       {/* the result, in one sentence */}
       <Card className="tq-accent" sx={{ mb: 3 }}>
-        <CardContent sx={{ textAlign: 'center', p: { xs: 3, md: 4 } }}>
+        <CardContent sx={{ textAlign: 'center', p: { xs: 2, md: 4 } }}>
           {/* the file itself: tap to read it */}
           <ButtonBase onClick={() => setViewFile(true)} data-testid="open-checked-file" aria-label={c.app.openTheFile}
             sx={{ width: 72, height: 72, borderRadius: '22px', mx: 'auto', mb: 1, display: 'grid', placeItems: 'center', bgcolor: BRAND.lime, color: BRAND.ink,
@@ -185,11 +185,11 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           {/* the two things to take away: the report, and the article with its errors marked */}
           <Stack direction="row" spacing={1}>
             <Button fullWidth variant="contained" color="secondary" startIcon={<ReportIcon />} onClick={onReport} data-testid="to-report"
-              sx={{ height: 50, minHeight: 50, borderRadius: '14px', fontSize: 15, lineHeight: 1.2, whiteSpace: 'nowrap', px: 1.5, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }}>
+              sx={{ height: 54, minHeight: 54, borderRadius: '14px', fontSize: 16, lineHeight: 1.25, px: 1.25, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }}>
               {c.app.barReport} ({inReport})
             </Button>
             <Button fullWidth variant="contained" startIcon={<DownloadIcon />} data-testid="export-article"
-              sx={{ height: 50, minHeight: 50, borderRadius: '14px', fontSize: 15, lineHeight: 1.2, whiteSpace: 'nowrap', px: 1.5, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }} disabled={exporting}
+              sx={{ height: 54, minHeight: 54, borderRadius: '14px', fontSize: 16, lineHeight: 1.25, px: 1.25, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }} disabled={exporting}
               onClick={(e) => { if (hasSuggestions) setExportMenu(e.currentTarget); else void exportArticle(false); }}>
               {c.app.barArticle}
             </Button>
@@ -236,7 +236,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   return (
     <Card className={open ? 'tq-accent' : undefined} data-testid={`level-block-${level}`}>
       {/* name on its own line, the count on the next, then how many go into the report: nothing squeezed */}
-      <Box sx={{ p: 2 }}>
+      <Box sx={{ p: { xs: 1.75, sm: 2 } }}>
         <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
           <Box sx={{ width: 40, height: 40, borderRadius: '12px', bgcolor: alpha(col, 0.12), color: col, display: 'grid', placeItems: 'center', fontWeight: 800, flexShrink: 0 }}><LevelIcon level={level} size={22} /></Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -268,7 +268,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <>
           <Divider />
           <ButtonBase onClick={() => setOpen((o) => !o)} data-testid={`open-level-${level}`}
-            sx={{ width: '100%', py: 1.2, gap: 0.5, color: 'primary.main', fontWeight: 700, fontFamily: 'inherit', fontSize: 14.5 }}>
+            sx={{ width: '100%', py: 1.2, gap: 0.5, color: 'primary.main', fontWeight: 700, fontFamily: 'inherit', fontSize: FS.text }}>
             {open ? c.app.hideErrors : c.app.showErrors}
             <ExpandIcon sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .3s' }} />
           </ButtonBase>
@@ -279,9 +279,8 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <Divider />
         {/* error types: tap one to leave the whole type out of the report */}
         {kinds.length > 1 && (
-          <Box sx={{ px: 2, py: 1.8, bgcolor: (t) => alpha(t.palette.primary.main, 0.03) }}>
-            <Typography sx={{ fontWeight: 800, fontSize: 14.5 }}>{c.app.errorTypes}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.2 }}>{c.app.typesHint}</Typography>
+          <Box sx={{ px: { xs: 1.5, sm: 2 }, py: 1.8, bgcolor: (t) => alpha(t.palette.primary.main, 0.03) }}>
+            <Typography sx={{ fontWeight: 800, fontSize: FS.text, mb: 1.2 }}>{c.app.errorTypes}</Typography>
             <Stack spacing={1}>
               {kinds.map(({ kind, n: k }) => {
                 const off = (session.excluded?.[level] ?? []).includes(kind);
@@ -289,7 +288,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
                 return (
                   <ButtonBase key={kind} data-testid={`kind-${level}-${kind}`} aria-pressed={!off}
                     onClick={() => onChange({ ...session, excluded: toggleKind(session, level, kind) })}
-                    sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, px: 1.6, py: 1, borderRadius: '14px', fontFamily: 'inherit', fontWeight: 700, fontSize: 14.5,
+                    sx={{ width: '100%', justifyContent: 'flex-start', gap: 1, px: 1.6, py: 1, borderRadius: '14px', fontFamily: 'inherit', fontWeight: 700, fontSize: FS.text,
                       border: 1.5, borderColor: off ? 'divider' : col, bgcolor: off ? 'transparent' : alpha(col, 0.1),
                       color: off ? 'text.disabled' : 'text.primary', textDecoration: off ? 'line-through' : 'none', transition: 'all .2s' }}>
                     {off ? <BlockIcon sx={{ fontSize: 16 }} /> : <CheckIcon sx={{ fontSize: 16, color: col }} />}
@@ -313,7 +312,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
             </Box>
             {/* the details open right under the error */}
             <Collapse in={detail === fi.id} timeout={300} unmountOnExit>
-              <Box sx={{ px: 1.5, pb: 2, bgcolor: (t) => alpha(t.palette.primary.main, 0.05) }}>
+              <Box sx={{ px: { xs: 1, sm: 1.5 }, pb: 2, bgcolor: (t) => alpha(t.palette.primary.main, 0.05) }}>
                 <FindingCard finding={fi} inReport={ids.has(fi.id)} dismissed={session.status[fi.id] === 'rejected'} edit={session.edits[fi.id]}
                   onToggleReport={() => onChange({ ...session, selection: toggleFinding(session, level, fi.id) })}
                   onDismiss={(d) => setStatus([fi.id], d ? 'rejected' : 'pending')}

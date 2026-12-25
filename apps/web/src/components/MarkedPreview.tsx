@@ -6,7 +6,7 @@ import type { Session } from '../App';
 import { exportMarkedPdf } from '../exportPdf';
 import { useI18n } from '../i18n';
 import PdfPage from './PdfPage';
-import { BRAND } from '../theme';
+import { BRAND, FS } from '../theme';
 
 /** The original file with the errors marked on it: look at every page first, then save or share it. */
 export default function MarkedPreview({ session, open, onClose }: { session: Session; open: boolean; onClose: () => void }) {
@@ -34,7 +34,7 @@ export default function MarkedPreview({ session, open, onClose }: { session: Ses
         </Toolbar>
       </AppBar>
       <Box ref={box} sx={{ bgcolor: '#EFE8F5', flex: 1, overflowY: 'auto', py: 2, pb: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}>
-        <Typography color="text.secondary" sx={{ textAlign: 'center', mb: 2, px: 2, fontSize: 14 }}>{c.app.markedHint}</Typography>
+        <Typography color="text.secondary" sx={{ textAlign: 'center', mb: 2, px: 2, fontSize: FS.text }}>{c.app.markedHint}</Typography>
         {err && <Typography color="error" sx={{ textAlign: 'center', mb: 2 }}>{err}</Typography>}
         {open && pages.map((p) => (
           <PdfPage key={p} pdf={session.pdf} page={p} width={w} findings={shown} selected={null} onSelect={() => {}} />

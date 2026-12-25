@@ -1,3 +1,4 @@
+import { FS } from '../theme';
 import { Box, Stack, Typography } from '@mui/material';
 
 export interface Slice { label: string; n: number; color: string }
@@ -33,7 +34,7 @@ export default function Donut({ rows, center, size = 150, legend = true }: {
           <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center', pointerEvents: 'none' }}>
             <Box>
               <Typography sx={{ fontSize: size / 6, fontWeight: 800, lineHeight: 1 }}>{center.value}</Typography>
-              {center.label && <Typography sx={{ fontSize: 11.5, opacity: 0.75, mt: 0.3 }}>{center.label}</Typography>}
+              {center.label && <Typography sx={{ fontSize: FS.tiny, color: 'text.secondary', fontWeight: 700, mt: 0.3 }}>{center.label}</Typography>}
             </Box>
           </Box>
         )}
@@ -43,9 +44,9 @@ export default function Donut({ rows, center, size = 150, legend = true }: {
           {rows.map((r) => (
             <Stack key={r.label} direction="row" spacing={1.2} sx={{ alignItems: 'center' }}>
               <Box sx={{ width: 12, height: 12, borderRadius: '4px', bgcolor: r.color, flexShrink: 0, printColorAdjust: 'exact', WebkitPrintColorAdjust: 'exact' }} />
-              <Typography sx={{ fontSize: 14, flex: 1, minWidth: 0 }}>{r.label}</Typography>
-              <Typography sx={{ fontSize: 15, fontWeight: 800, color: r.color }}>{r.n}</Typography>
-              {total > 0 && <Typography sx={{ fontSize: 12, opacity: 0.6, minWidth: 38, textAlign: 'end' }}>{Math.round((r.n / total) * 100)}%</Typography>}
+              <Typography sx={{ fontSize: FS.text, flex: 1, minWidth: 0 }}>{r.label}</Typography>
+              <Typography sx={{ fontSize: FS.body, fontWeight: 800, color: r.color }}>{r.n}</Typography>
+              {total > 0 && <Typography sx={{ fontSize: FS.tiny, color: 'text.secondary', fontWeight: 700, minWidth: 42, textAlign: 'end' }}>{Math.round((r.n / total) * 100)}%</Typography>}
             </Stack>
           ))}
         </Stack>

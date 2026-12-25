@@ -3,7 +3,7 @@ import { Box, Stack, Tooltip, Typography, alpha } from '@mui/material';
 import { categoryOf, type Finding, type Level, type Severity } from '@global-proof/core';
 import type { Session } from '../App';
 import { useI18n } from '../i18n';
-import { BRAND, typeColor } from '../theme';
+import { BRAND, typeColor, FS } from '../theme';
 import { checkedLevels, chosenIds, isExcluded } from '../selection';
 
 export const SEV_ORDER: Severity[] = ['critical', 'major', 'minor', 'neutral'];
@@ -54,9 +54,9 @@ function Tile({ label, value, sub, accent }: { label: string; value: React.React
       bgcolor: accent ? BRAND.violet : alpha(BRAND.violetSoft, 0.9), color: accent ? '#fff' : BRAND.ink,
       border: `1.5px solid ${accent ? BRAND.violet : '#B8A3CF'}`,
     }}>
-      <Typography sx={{ fontSize: 13, opacity: 0.8, lineHeight: 1.5 }}>{label}</Typography>
+      <Typography sx={{ fontSize: FS.small, fontWeight: 700, lineHeight: 1.5 }}>{label}</Typography>
       <Typography sx={{ fontSize: 30, fontWeight: 800, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-      {sub && <Typography sx={{ fontSize: 12, opacity: 0.75, lineHeight: 1.5 }}>{sub}</Typography>}
+      {sub && <Typography sx={{ fontSize: FS.tiny, fontWeight: 600, color: accent ? '#F3EDF8' : 'text.secondary', lineHeight: 1.5 }}>{sub}</Typography>}
     </Box>
   );
 }
@@ -68,8 +68,8 @@ function Bars({ rows }: { rows: { label: string; n: number; color: string }[] })
       {rows.map((r) => (
         <Box key={r.label}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', mb: 0.5 }}>
-            <Typography sx={{ fontSize: 14, color: BRAND.ink }}>{r.label}</Typography>
-            <Typography sx={{ fontSize: 14, fontWeight: 800, color: BRAND.ink, fontVariantNumeric: 'tabular-nums' }}>{r.n}</Typography>
+            <Typography sx={{ fontSize: FS.text, color: BRAND.ink }}>{r.label}</Typography>
+            <Typography sx={{ fontSize: FS.text, fontWeight: 800, color: BRAND.ink, fontVariantNumeric: 'tabular-nums' }}>{r.n}</Typography>
           </Stack>
           <Box sx={{ height: 10, borderRadius: 99, bgcolor: alpha(BRAND.violet, 0.07), overflow: 'hidden' }}>
             <Box sx={{ height: '100%', width: `${(r.n / max) * 100}%`, minWidth: r.n ? 8 : 0, bgcolor: r.color, borderRadius: 99,
@@ -83,8 +83,8 @@ function Bars({ rows }: { rows: { label: string; n: number; color: string }[] })
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Box className="avoid-break" sx={{ flex: '1 1 280px', minWidth: 0, p: { xs: 2, sm: 2.5 }, borderRadius: '16px', border: `1px solid ${alpha(BRAND.violetMid, 0.15)}`, bgcolor: '#fff' }}>
-      <Typography sx={{ fontWeight: 800, fontSize: 15.5, mb: 2, color: BRAND.violet }}>{title}</Typography>
+    <Box className="avoid-break" sx={{ flex: '1 1 280px', minWidth: 0, p: { xs: 2, sm: 2.5 }, borderRadius: '16px', border: '1.5px solid #B8A3CF', bgcolor: '#fff' }}>
+      <Typography sx={{ fontWeight: 800, fontSize: 18, mb: 2, color: BRAND.violet }}>{title}</Typography>
       {children}
     </Box>
   );

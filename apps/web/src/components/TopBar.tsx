@@ -22,7 +22,7 @@ import { go, useRoute } from '../route';
 import { useBottomNav } from './BottomNav';
 import { useUser } from '../useUser';
 import { useI18n } from '../i18n';
-import { useColorMode, BRAND } from '../theme';
+import { useColorMode, BRAND, FS } from '../theme';
 
 /** The admin dashboard is a separate site (global-proof-dashboard); not offered inside the phone apps. */
 const DASHBOARD_URL = (import.meta.env.VITE_DASHBOARD_URL as string | undefined) ?? 'https://global-proof-admin.elcdt.com/';
@@ -150,9 +150,9 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
       {/* opened by the administration as this user */}
       {user && isImpersonated() && (
         <Box sx={{ bgcolor: 'secondary.main', color: '#311B42', px: 2, py: 0.75, display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }} data-testid="impersonation">
-          <Typography sx={{ fontSize: 13.5, fontWeight: 700, flex: 1 }}>{f(c.acct.impersonating, { name: user.name || user.email })}</Typography>
+          <Typography sx={{ fontSize: FS.small, fontWeight: 700, flex: 1 }}>{f(c.acct.impersonating, { name: user.name || user.email })}</Typography>
           <Box component="button" onClick={() => { api.logout(); go('/'); }}
-            sx={{ border: '1.5px solid #311B42', bgcolor: 'transparent', color: 'inherit', borderRadius: 999, px: 1.5, py: 0.25, font: 'inherit', fontSize: 13, fontWeight: 800, cursor: 'pointer' }}>
+            sx={{ border: '1.5px solid #311B42', bgcolor: 'transparent', color: 'inherit', borderRadius: 999, px: 1.5, py: 0.25, font: 'inherit', fontSize: FS.small, fontWeight: 800, cursor: 'pointer' }}>
             {c.acct.impersonateEnd}
           </Box>
         </Box>

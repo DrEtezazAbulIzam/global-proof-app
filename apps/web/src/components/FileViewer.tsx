@@ -27,7 +27,7 @@ export default function FileViewer({ pdf, fileName, open, onClose, findings = []
   const [w, setW] = useState(360);
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => setW(Math.min(900, (box.current?.clientWidth ?? 360) - 24)), 50);
+    const t = setTimeout(() => setW(Math.min(900, (box.current?.clientWidth ?? 360) - 16)), 50);
     return () => clearTimeout(t);
   }, [open]);
   const pages = pdf ? Array.from({ length: pdf.numPages }, (_, i) => i + 1) : [];

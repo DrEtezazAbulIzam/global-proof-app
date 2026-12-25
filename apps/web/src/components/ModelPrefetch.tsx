@@ -70,7 +70,7 @@ export default function ModelPrefetch({ active, aboveNav }: { active: boolean; a
           <Typography variant="h6" sx={{ fontWeight: 800 }}>{c.app.offlineAskTitle}</Typography>
           <Typography color="text.secondary" sx={{ mt: 1, lineHeight: 1.8 }}>{c.app.offlineAskText}</Typography>
         </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 3, flexDirection: 'column', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, pb: 3, flexDirection: 'column', gap: 1, '& > :not(style) ~ :not(style)': { ml: 0 } }}>
           <Button fullWidth size="large" variant="contained" data-testid="offline-yes"
             onClick={() => { setAsk(false); startOfflineDownload(); }}>{c.app.offlineAskYes}</Button>
           <Button fullWidth color="inherit" data-testid="offline-later"
