@@ -62,6 +62,7 @@ export const ar: Catalogue = {
     'llm.grammar.pronouns': 'الضمير: يُكتب {suggestion} بدلاً من {problem}.',
     'llm.grammar.punctuation': 'الترقيم: يُكتب {suggestion} بدلاً من {problem}.',
     'llm.fix': 'يُكتب {suggestion} بدلاً من {problem}.',
+    'llm.clarity': 'اقتراح لصياغة أوضح. {note}',
     'llm.grammar.word-choice': 'اختيار الكلمة: يُكتب {suggestion} بدلاً من {problem}.',
     'llm.style.wordy': 'صياغة مطوّلة: {note}',
     'llm.style.unclear': 'غير واضح: {note}',

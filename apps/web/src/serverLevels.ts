@@ -43,8 +43,12 @@ export function paragraphs(doc: DocText): { id: number; text: string; start: num
  */
 function certain(f: Finding): boolean {
   if (f.code === 'harper.spelling') return !/^[A-Z]/.test(f.problem) && !/\d/.test(f.problem);
-  // made by our own rules (doubled words, known slips, verb forms after a modal…)
-  return f.params?.rule === '1';
+  // a space before a full stop or comma ("intervention .") is plain to see
+  if (f.code === 'harper.formatting' && /^\s+[.,;:]?$/.test(f.problem)) return true;
+  // made by our own rules (doubled words, known slips, verb forms after a modal…), and every rule that checks
+  // the layout or the document's own consistency (section numbers, where citations go, "the highest" of two
+  // groups): the model judges sentences, not layout, and was dropping all of them
+  return f.params?.rule === '1' || f.code.startsWith('rule.') || f.source === 'consistency';
 }
 /** Which findings most need a second opinion: the model's guesses (GECToR) and LanguageTool's, before the rest. */
 const doubt = (f: Finding) => (f.code.startsWith('gector') ? 0 : f.source === 'server' || f.code.startsWith('lt.') ? 1 : f.code.startsWith('harper') ? 2 : 3);

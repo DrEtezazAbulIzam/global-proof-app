@@ -62,6 +62,7 @@ export const tr: Catalogue = {
     'llm.grammar.pronouns': 'Zamir: {problem} yerine {suggestion} yazılmalı.',
     'llm.grammar.punctuation': 'Noktalama: {problem} yerine {suggestion} yazılmalı.',
     'llm.fix': '{problem} yerine {suggestion} yazılmalı.',
+    'llm.clarity': 'Daha açık bir ifade öneriliyor. {note}',
     'llm.grammar.word-choice': 'Sözcük seçimi: {problem} yerine {suggestion} yazılmalı.',
     'llm.style.wordy': 'Uzun anlatım: {note}',
     'llm.style.unclear': 'Belirsiz: {note}',
