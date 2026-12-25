@@ -298,6 +298,7 @@ export const tr: Catalogue = {
     stopCheckTitle: 'Denetim durdurulsun mu?',
     stopCheckText: 'Denetim şimdi durur ve bu dosyadan hiçbir şey saklanmaz; ardından başka bir dosya seçilebilir.',
     continueCheck: 'Denetime devam et',
+    backToExit: 'Çıkmak için geri tuşuna tekrar basın',
     lineN: 'satır {n}',
     setAside: 'Yapay zekâ incelemesinin ayırdıkları (hata değil)',
     dialectAuto: 'Belgeye göre (otomatik)',

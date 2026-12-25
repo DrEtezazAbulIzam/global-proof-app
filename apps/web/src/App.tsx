@@ -34,6 +34,7 @@ import Standards from './views/Standards';
 import MyStats from './views/MyStats';
 import Write from './views/Write';
 import { go, useRoute } from './route';
+import { backOpen, useBackStep, useHardwareBack } from './back';
 import { useUser } from './useUser';
 import { api, currentUser, isEmbedded, isImpersonated, type StyleResult } from './api';
 import type { Selection } from './selection';
@@ -150,6 +151,10 @@ export default function App() {
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const routeRef = useRef('/');
   routeRef.current = route.path;
+  // the route before this one: a file opened from the library goes back to the library
+  const prevPath = useRef('/');
+  const lastPath = useRef(route.path);
+  useEffect(() => { prevPath.current = lastPath.current; lastPath.current = route.path; }, [route.path]);
   // the person may be on another page or in another app when a check finishes: tell them
   const announce = useCallback((title: string) => {
     notify('Global-Proof', title); // a phone notification every time a check (or levels 3-4) finishes
@@ -245,8 +250,13 @@ export default function App() {
   const openRef = route.path === '/open' ? route.query.get('ref') : null;
   const openView = route.path === '/open' ? route.query.get('view') : null;
   const [firstView, setFirstView] = useState<'file' | 'plain' | null>(null);
+  // where Back from an opened file leads: the library, the running queue, or Home
+  const backTo = useRef<'home' | 'library' | 'queue'>('home');
+  const queueRef = useRef<QueueItem[]>([]);
+  queueRef.current = queue;
   useEffect(() => {
     if (!openRef) return;
+    backTo.current = prevPath.current === '/history' ? 'library' : queueRef.current.length ? 'queue' : 'home';
     (async () => {
       try {
         let saved = await loadCheck(openRef);
@@ -254,7 +264,8 @@ export default function App() {
         if (!saved || savedIndex().find((x) => x.reference === openRef)?.newer) {
           saved = await fetchCheck(openRef).catch(() => saved);
         }
-        if (!saved) { go('/history?offline=1'); return; }
+        // #/open is only a passing step: replaced, so Back never opens the file again
+        if (!saved) { go('/history?offline=1', true); return; }
         const pdf = await openPdf(saved.bytes);
         const doc = await readPdf(pdf); // the text is read again from the PDF (not stored)
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -264,13 +275,13 @@ export default function App() {
         setSession({ ...rest, findings: rest.findings.map(shownLevel), pdf, doc });
         if (rest.server?.status === 'queued' || rest.server?.status === 'running') {
           setFileName(rest.fileName); startedAt.current = Date.now();
-          planServer(0, 1); setProgress({ stage: 'done', done: 1, total: 1 } as RunProgress); setStage('checking'); go('/'); return;
+          planServer(0, 1); setProgress({ stage: 'done', done: 1, total: 1 } as RunProgress); setStage('checking'); go('/', true); return;
         }
         // from the library: straight to the file, the file with its corrections, or the report
         if (openView === 'report') setStage('report');
         else { setFirstView(openView === 'file' ? 'plain' : openView === 'marked' ? 'file' : null); setStage('review'); }
-        go('/');
-      } catch (e) { console.error('open', e); go('/history?openFailed=1'); }
+        go('/', true);
+      } catch (e) { console.error('open', e); go('/history?openFailed=1', true); }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openRef, openView]);
@@ -459,6 +470,21 @@ export default function App() {
   const embedded = isEmbedded();
   const showNav = !embedded && phone && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email', '/impersonate'].includes(p);
 
+  // Back, step by step (see back.ts): report → review → where the file came from (Home, the library, the queue);
+  // a running check asks before stopping (Checking.tsx); open dialogs and menus close first
+  const onMain = !page;
+  useBackStep(onMain && !!session && (stage === 'review' || stage === 'report'), () => {
+    const to = backTo.current;
+    backTo.current = 'home';
+    if (to === 'queue' && queueRef.current.length) { setSession(null); setStage('checking'); return; }
+    reset();
+    if (to === 'library') history.back(); // the library is the entry right before this file
+  });
+  useBackStep(onMain && !!session && stage === 'report', () => setStage('review'));
+  // Android, on the first screen with nothing open: a first Back says so, a second one within 2 s closes the app
+  const [exitHint, setExitHint] = useState(false);
+  useHardwareBack(() => routeRef.current === '/' && !backOpen(), () => setExitHint(true));
+
   return (
     <>
       {!embedded && <TopBar onHome={() => go('/')} />}
@@ -516,6 +542,11 @@ export default function App() {
       </Dialog>
       <UpdateChecker />
       <ModelPrefetch active={!embedded && !!user && !['/signin', '/signup', '/forgot', '/reset-password', '/verify-email'].includes(p)} aboveNav={showNav} />
+      <Snackbar open={exitHint} autoHideDuration={2000} onClose={() => setExitHint(false)} data-testid="exit-hint"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: showNav ? `calc(${BOTTOM_NAV_HEIGHT + 12}px + env(safe-area-inset-bottom, 0px)) !important` : undefined }}>
+        <Alert severity="info" variant="filled" sx={{ borderRadius: 3, alignItems: 'center', fontWeight: 700 }}>{c.app.backToExit}</Alert>
+      </Snackbar>
       <Snackbar open={!!error} onClose={() => setError(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="error" variant="filled" onClose={() => setError(null)}>
           {error === c.app.scannedPdf ? error : f(c.app.error, { message: error ?? '' })}

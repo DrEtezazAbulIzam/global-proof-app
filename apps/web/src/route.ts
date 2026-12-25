@@ -19,4 +19,8 @@ export function useRoute(): Route {
   return r;
 }
 
-export const go = (path: string) => { window.location.hash = path; };
+/** `replace`: in place of the current history entry (a passing step such as #/open, so Back does not return to it). */
+export const go = (path: string, replace = false) => {
+  if (replace) window.location.replace(`#${path}`);
+  else window.location.hash = path;
+};

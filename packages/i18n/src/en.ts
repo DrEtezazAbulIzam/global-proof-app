@@ -296,6 +296,8 @@ export const en = {
     stopCheckTitle: 'Stop checking?',
     stopCheckText: 'Checking stops now and nothing from this file is kept; another file can be chosen after.',
     continueCheck: 'Keep checking',
+    /** Android: Back on the first screen; a second Back within two seconds closes the app */
+    backToExit: 'Press Back again to exit',
     lineN: 'line {n}',
     setAside: 'Set aside by the AI review (not errors)',
     dialectAuto: 'From the document (automatic)',
