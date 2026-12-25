@@ -73,7 +73,7 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
         <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1, mb: 2, bgcolor: '#fff' }} data-testid="letterhead-preview">
           <FitA4>
             <Box sx={{ p: 3 }}>
-              <LetterheadBlock lh={{ ...lh, logoSrc: logoSrc(lh) }} lang={language} reference="GP-0000-0000" date={new Date().toLocaleDateString('en-GB')} unit={lh.unit} />
+              <LetterheadBlock lh={{ ...lh, logoSrc: logoSrc(lh) }} lang={language} reference={`GP-01-${String(new Date().getFullYear()).slice(2)}`} date={new Date().toLocaleDateString('en-GB')} unit={lh.unit} />
             </Box>
           </FitA4>
         </Box>
