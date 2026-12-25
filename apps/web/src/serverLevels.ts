@@ -104,6 +104,33 @@ export async function startServerLevels(doc: DocText, levels: Level[], lang: str
   }
 }
 
+/**
+ * A level added after the check (same file, nothing uploaded again): only the new levels go to the server —
+ * medium: unclear sentences; heavy: style and structure as well. The findings already there stay as they are.
+ */
+export async function startAddedLevels(doc: DocText, from: 1 | 2 | 3, to: 2 | 3, lang: string, dialect: string): Promise<ServerState | undefined> {
+  const want: Level[] = ([2, 3, 4] as Level[]).filter((l) => (to >= 3 ? l >= 2 : l === 2) && !(from >= 2 && l === 2));
+  if (!currentUser()) return undefined;
+  if (!navigator.onLine) return { status: 'unavailable', progress: 0, total: 0 };
+  try {
+    const h = await api.styleHealth();
+    if (!h.available) return { status: 'unavailable', progress: 0, total: 0 };
+    const blank = masked(doc).text;
+    const prose = (p: { text: string; start: number }) => {
+      if (/\(colou?r figure online\)|^\s*(fig\.?|figure|table)\s*\d/i.test(p.text)) return false;
+      if (/^\s*(disclosures?|conflicts? of interest|funding|acknowledg(e)?ments?|author contributions|competing interests|ethics)\b/i.test(p.text)) return false;
+      const part = blank.slice(p.start, p.start + p.text.length);
+      return (part.match(/[A-Za-z]/g)?.length ?? 0) > 0.6 * (p.text.match(/[A-Za-z]/g)?.length ?? 0);
+    };
+    const paras = paragraphs(doc).filter(prose).map(({ id, text }) => ({ id, text }));
+    if (!paras.length) return undefined;
+    const j = await api.createStyleJob({ paragraphs: paras, levels: want, lang, dialect, consent: true, verify: [] });
+    return { status: j.status === 'done' ? 'running' : j.status, jobId: j.id, progress: j.progress, total: j.total, verified: true, candidates: [], verifySteps: 0 };
+  } catch {
+    return { status: 'unavailable', progress: 0, total: 0 };
+  }
+}
+
 const GRAMMAR_MQM: Record<string, Finding['mqm']> = {
   tense: 'linguistic/word-form', agreement: 'linguistic/agreement', number: 'linguistic/agreement',
   prepositions: 'linguistic/grammar', articles: 'linguistic/grammar', pronouns: 'linguistic/grammar',

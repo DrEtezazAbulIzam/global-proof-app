@@ -503,6 +503,8 @@ export const ar: Catalogue = {
     drawSignature: 'مكان التوقيع',
     clear: 'مسح',
     uploadImage: 'رفع صورة',
+    addLevel: 'إضافة مستوى: {level}',
+    addLevelFailed: 'تعذّر بدء المستوى الإضافي حالياً؛ يتطلب الاتصال بالإنترنت.',
     savedTo: 'تم الحفظ في المستندات/Global-Proof: {name}',
     shareFile: 'مشاركة',
     editSignature: 'تعديل التوقيع',

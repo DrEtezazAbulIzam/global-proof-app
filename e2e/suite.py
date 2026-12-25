@@ -524,6 +524,24 @@ with sync_playwright() as p:
                 pg.click('[data-testid=cancel-file]')
                 return ' + '.join(names)
 
+        if kind == 'mobile':
+            @test(f'{kind}: a level added after the light check, without uploading again')
+            def _():
+                fresh(pg, 'en')
+                run_check(pg)
+                before = pg.inner_text('[data-testid=count-1]')
+                check(pg.locator('[data-testid=level-block-2]').count() == 0, 'medium shown before it was added')
+                pg.locator('[data-testid=add-level-2]').scroll_into_view_if_needed()
+                pg.click('[data-testid=add-level-2]')
+                pg.wait_for_selector('[data-testid=level-block-2]', timeout=30000)
+                # the new level runs on the server, then its suggestions appear; the light choices stay as they were
+                pg.wait_for_function("() => !document.querySelector('[data-testid=level-block-2] .MuiCircularProgress-root')", timeout=300000)
+                check(pg.locator('[data-testid=count-2]').count() == 1, 'no suggestions in the added level')
+                check(pg.inner_text('[data-testid=count-1]') == before, 'light choices changed')
+                check(pg.locator('[data-testid=add-level-2]').count() == 0 and pg.locator('[data-testid=add-level-3]').count() == 1, 'add buttons not updated')
+                pg.screenshot(path=os.path.join(a.out, f'{kind}-added-level.png'))
+                return f"light {before}, medium {pg.inner_text('[data-testid=count-2]')}"
+
         for lang, d in (('en', 'ltr'), ('tr', 'ltr'), ('ar', 'rtl')):
             @test(f'{kind}: {lang} screens have no missing words')
             def _(lang=lang, d=d):

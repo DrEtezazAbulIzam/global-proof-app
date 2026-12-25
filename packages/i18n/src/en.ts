@@ -502,6 +502,8 @@ export const en = {
     drawSignature: 'Sign here',
     clear: 'Clear',
     uploadImage: 'Upload image',
+    addLevel: 'Add level: {level}',
+    addLevelFailed: 'The added level could not start now; it needs an internet connection.',
     savedTo: 'Saved to Documents/Global-Proof: {name}',
     shareFile: 'Share',
     editSignature: 'Edit signature',

@@ -503,6 +503,8 @@ export const tr: Catalogue = {
     drawSignature: 'Buraya imzalayın',
     clear: 'Temizle',
     uploadImage: 'Görsel yükle',
+    addLevel: 'Düzey ekle: {level}',
+    addLevelFailed: 'Ek düzey şu anda başlatılamadı; internet bağlantısı gerekir.',
     savedTo: 'Belgeler/Global-Proof klasörüne kaydedildi: {name}',
     shareFile: 'Paylaş',
     editSignature: 'İmzayı düzenle',

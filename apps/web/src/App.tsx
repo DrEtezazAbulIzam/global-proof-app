@@ -40,7 +40,7 @@ import { backOpen, useBackStep, useHardwareBack } from './back';
 import { useUser } from './useUser';
 import { api, currentUser, isEmbedded, isImpersonated, type StyleResult } from './api';
 import type { Selection } from './selection';
-import { startServerLevels, toFindings, type ServerState } from './serverLevels';
+import { startAddedLevels, startServerLevels, toFindings, type ServerState } from './serverLevels';
 import { wordSha256 } from './word';
 
 export type Status = 'pending' | 'accepted' | 'rejected';
@@ -319,6 +319,25 @@ export default function App() {
     return () => { window.removeEventListener('online', retryServer); clearInterval(t); };
   }, [retryServer]);
 
+  /** A higher level for the file already checked: only the new level runs (on the server), nothing is uploaded
+   *  again and the choices made so far stay; the same check, so the report keeps its number. */
+  const [adding, setAdding] = useState(false);
+  const addLevel = useCallback(async (to: 2 | 3) => {
+    const s = session;
+    if (!s || adding) return;
+    const from = depthOf(s.options);
+    if (to <= from) return;
+    setAdding(true);
+    try {
+      const server = await startAddedLevels(s.doc, from, to, lang, s.options.dialect);
+      if (!server || server.status === 'unavailable' || server.status === 'error') { setError(c.app.addLevelFailed); return; }
+      setSession((x) => (x && x.reference === s.reference
+        ? { ...x, options: { ...x.options, depth: to }, server,
+          // the time of the earlier server work is kept: the check time shown then includes both
+          timing: { ...(x.timing ?? { check: 0, platform: platformName() }), serverStartedAt: Date.now() - (x.timing?.server ?? 0) * 1000 } } : x));
+    } finally { setAdding(false); }
+  }, [session, adding, lang, c]);
+
   const run = useRef(0);
   /** Stop the check now and go back to choosing a file; nothing is saved or sent. */
   function stop() {
@@ -506,7 +525,7 @@ export default function App() {
       {stage === 'home' && <Home onStart={startMany} />}
       {stage === 'checking' && progress && <Checking progress={progress} fileName={fileName} startedAt={startedAt.current} onStop={stop} server={queue.length ? null : session?.server} serverStartedAt={session?.timing?.serverStartedAt} queue={queue} />}
       {stage === 'review' && session && (
-        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer}
+        <Review session={session} onChange={setSession} onReport={() => setStage('report')} onNew={reset} onRetryServer={retryServer} onAddLevel={addLevel} adding={adding}
           firstView={firstView} onFirstViewShown={() => setFirstView(null)} />
       )}
       {stage === 'report' && session && (

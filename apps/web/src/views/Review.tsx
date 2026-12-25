@@ -35,7 +35,7 @@ import TimerIcon from '@mui/icons-material/TimerOutlined';
 import { duration } from '../duration';
 import { BOTTOM_NAV_HEIGHT, useBottomNav } from '../components/BottomNav';
 import { BRAND, FS } from '../theme';
-import { checkedLevels, chosenIds, isExcluded, kindsOf, levelSel, pool, setAuto, toggleFinding, toggleKind } from '../selection';
+import { checkedLevels, depthOf, chosenIds, isExcluded, kindsOf, levelSel, pool, setAuto, toggleFinding, toggleKind } from '../selection';
 import { typeColor } from '../theme';
 
 interface Props {
@@ -47,6 +47,9 @@ interface Props {
   onNew: () => void;
   /** start levels 3-4 again after they could not run */
   onRetryServer?: () => void;
+  /** a higher level for this same file (nothing uploaded again) */
+  onAddLevel?: (to: 2 | 3) => void;
+  adding?: boolean;
 }
 
 const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMid, 3: '#B57BD8', 4: '#8A9A00' };
@@ -55,7 +58,7 @@ const LEVEL_COLOR: Record<number, string> = { 1: BRAND.violet, 2: BRAND.violetMi
  * Results on one screen: the total, then each level with its own counter (how many errors go into the
  * report), the errors under it when opened, and the details of an error right under that error.
  */
-export default function Review({ session, onChange, onReport, onNew, onRetryServer, firstView, onFirstViewShown }: Props) {
+export default function Review({ session, onChange, onReport, onNew, onRetryServer, onAddLevel, adding, firstView, onFirstViewShown }: Props) {
   const { c, f, dir, lang } = useI18n();
   const [showStats, setShowStats] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -136,6 +139,17 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
       {/* each level: its counter, and its errors when opened */}
       <Stack spacing={1.5}>
         {levels.map((l) => <LevelSection key={l} level={l} session={session} onChange={onChange} />)}
+        {/* a higher level for this same file: no new upload, the choices above stay */}
+        {onAddLevel && depthOf(session.options) < 3 && !(session.server?.status === 'queued' || session.server?.status === 'running') && (
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} data-testid="add-level">
+            {depthOf(session.options) < 2 && (
+              <Button variant="outlined" size="large" fullWidth startIcon={<AddIcon />} disabled={adding} onClick={() => onAddLevel(2)} data-testid="add-level-2"
+                sx={{ borderWidth: 2, borderStyle: 'dashed', fontWeight: 800 }}>{f(c.app.addLevel, { level: c.level[2].name })}</Button>
+            )}
+            <Button variant="outlined" size="large" fullWidth startIcon={<AddIcon />} disabled={adding} onClick={() => onAddLevel(3)} data-testid="add-level-3"
+              sx={{ borderWidth: 2, borderStyle: 'dashed', fontWeight: 800 }}>{f(c.app.addLevel, { level: c.level[3].name })}</Button>
+          </Stack>
+        )}
       </Stack>
 
       {/* the total that goes into the report */}
@@ -218,7 +232,8 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   const sel = levelSel(session, level);
   const notes = usable.filter((x) => x.params?.optIn).length;
   const count = sel.mode === 'auto' ? Math.min(sel.count, usable.length - notes) : ids.size;
-  const pending = level > 2 && (session.server?.status === 'queued' || session.server?.status === 'running');
+  // a level still running on the server (heavy, or a level added after the check)
+  const pending = level >= 2 && (session.server?.status === 'queued' || session.server?.status === 'running');
   const col = LEVEL_COLOR[level];
   const n = usable.length;
   const nErr = usable.length - notes;
