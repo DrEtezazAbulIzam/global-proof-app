@@ -360,7 +360,8 @@ export default function App() {
         return runCheck(doc, noModel ? { ...opts, withoutModel: true } as CheckOptions : opts, setProgress);
       })();
       const [deviceFound, zones] = await Promise.all([checkP.finally(() => etaDone()), zonesP]);
-      const findings = proseOnly(deviceFound.map(shownLevel).filter((x) => x.severity !== 'neutral'), zones);
+      // (notes the reviewer adds by hand, such as section numbers, are shown: unticked)
+      const findings = proseOnly(deviceFound.map(shownLevel).filter((x) => x.severity !== 'neutral' || x.params?.optIn), zones);
       if (me !== run.current) return null;
       const status: Record<string, Status> = {};
       findings.forEach((x) => { status[x.id] = 'pending'; });

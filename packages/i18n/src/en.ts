@@ -228,6 +228,7 @@ export const en = {
     statusDone: 'Checked',
     openFile: 'Open',
     errorsFoundLabel: 'Number of errors',
+    notesCount: 'Layout notes (optional)',
     etaFinishing: 'Finishing…',
     etaEstimating: 'Estimating time left…',
     waitingConnection: 'Checking continues on the server, waiting for the connection…',

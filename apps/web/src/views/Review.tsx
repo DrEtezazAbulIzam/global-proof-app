@@ -69,7 +69,8 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
   const stats = useMemo(() => computeStats(session), [session]);
   // errors and suggestions apart: a suggestion (optional comma, another preposition) is not counted as an error
   // errors are levels 1-2; style and structure (level 3) are suggestions, counted apart
-  const total = levels.filter((l) => l === 1).reduce((n, l) => n + pool(session, l).length, 0);
+  // notes the reviewer adds by hand (section numbers…) are not errors: not in "of N"
+  const total = levels.filter((l) => l === 1).reduce((n, l) => n + pool(session, l).filter((x) => !x.params?.optIn).length, 0);
   const suggestions = levels.reduce((n, l) => n + pool(session, l).filter((x) => x.severity === 'neutral').length, 0);
   // errors (light) and suggestions (medium, heavy) are counted apart: one number mixing both is confusing
   const inReport = levels.filter((l) => l === 1).reduce((n, l) => n + chosenIds(session, l).size, 0);
@@ -203,11 +204,12 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   const usable = pool(session, level);
   const ids = chosenIds(session, level);
   const sel = levelSel(session, level);
-  const count = sel.mode === 'auto' ? Math.min(sel.count, usable.length) : ids.size;
+  const notes = usable.filter((x) => x.params?.optIn).length;
+  const count = sel.mode === 'auto' ? Math.min(sel.count, usable.length - notes) : ids.size;
   const pending = level > 2 && (session.server?.status === 'queued' || session.server?.status === 'running');
   const col = LEVEL_COLOR[level];
   const n = usable.length;
-  const nErr = usable.length;
+  const nErr = usable.length - notes;
   const nSug = n - nErr;
 
   const setStatus = (idList: string[], s: 'pending' | 'rejected') => {
@@ -234,6 +236,7 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           {pending ? `${c.app.levels34Pending}${session.server && session.server.total > 1 ? ` (${session.server.progress}/${session.server.total})` : ''}`
             : n ? <>{level >= 2 ? c.app.suggestionsCount : c.app.errorsFoundLabel}: <Box component="span" sx={{ color: '#D9730D', fontWeight: 800, fontSize: 16 }}>{nErr}</Box>
+{notes > 0 && <Box component="span" sx={{ display: 'block', mt: 0.5 }} data-testid="notes-count">{c.app.notesCount}: <Box component="span" sx={{ color: '#0E8A7E', fontWeight: 800, fontSize: 16 }}>{notes}</Box></Box>}
 </> : level >= 2 ? c.app.noSuggestionsLevel : c.app.noErrorsLevel}
         </Typography>
         {/* how many of this kind go into the report: right here, no extra window */}

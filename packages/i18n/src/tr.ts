@@ -230,6 +230,7 @@ export const tr: Catalogue = {
     statusDone: 'Denetlendi',
     openFile: 'Aç',
     errorsFoundLabel: 'Hata sayısı',
+    notesCount: 'Biçim notları (isteğe bağlı)',
     etaFinishing: 'Bitiriliyor…',
     etaEstimating: 'Kalan süre hesaplanıyor…',
     waitingConnection: 'Denetim sunucuda sürüyor, bağlantı bekleniyor…',

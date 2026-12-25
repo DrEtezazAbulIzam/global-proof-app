@@ -230,6 +230,7 @@ export const ar: Catalogue = {
     statusDone: 'مكتمل',
     openFile: 'فتح',
     errorsFoundLabel: 'عدد الأخطاء',
+    notesCount: 'ملاحظات تنسيق (اختيارية)',
     etaFinishing: 'جارٍ إنهاء التدقيق…',
     etaEstimating: 'جارٍ حساب الوقت المتبقي…',
     waitingConnection: 'التدقيق مستمر على الخادم، بانتظار عودة الاتصال…',

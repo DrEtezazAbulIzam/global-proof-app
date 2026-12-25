@@ -32,8 +32,12 @@ export function inProse(f: Finding, z: Zones): boolean {
  * Keep the findings in the prose. A safety net: if the boxes do not line up with this PDF's pages (most findings
  * would fall outside), the structure is not used at all.
  */
+// rules that look at what is outside the prose on purpose: section numbers in headings, the full stop beside a
+// citation (GROBID marks both as "not prose", which was dropping them)
+const LAYOUT = (f: Finding) => f.code === 'rule.headingDot' || f.code.startsWith('rule.citation.');
+
 export function proseOnly(findings: Finding[], z: Zones | null | undefined): Finding[] {
   if (!z || !findings.length) return findings;
-  const kept = findings.filter((f) => inProse(f, z));
+  const kept = findings.filter((f) => LAYOUT(f) || inProse(f, z));
   return kept.length < findings.length * 0.25 ? findings : kept;
 }
