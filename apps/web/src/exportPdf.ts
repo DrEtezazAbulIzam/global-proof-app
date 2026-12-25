@@ -6,6 +6,7 @@ import type { Level } from '@global-proof/core';
 import { chosen, pool } from './selection';
 import type { Session } from './App';
 import { typeColor } from './theme';
+import { baseName } from './word';
 
 function hex(c: string) {
   const n = parseInt(c.slice(1), 16);
@@ -84,5 +85,5 @@ export async function exportMarkedPdf(session: Session, opts: { suggestions?: bo
   }
   const out = await pdf.save();
   const blob = new Blob([out as BlobPart], { type: 'application/pdf' });
-  await saveFile(blob, session.fileName.replace(/\.pdf$/i, '') + (opts.suggestions ? '-corrected-suggestions.pdf' : '-corrected.pdf'));
+  await saveFile(blob, baseName(session.fileName) + (opts.suggestions ? '-corrected-suggestions.pdf' : '-corrected.pdf'));
 }

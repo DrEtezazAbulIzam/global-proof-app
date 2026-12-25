@@ -31,6 +31,8 @@ a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 PDF = os.path.join(a.out, 'fixture.pdf')
 subprocess.run([sys.executable, os.path.join(HERE, 'fixture.py'), PDF], check=True)
+DOCX = os.path.join(a.out, 'word-article.docx')
+subprocess.run([sys.executable, os.path.join(HERE, 'fixture.py'), DOCX], check=True)
 
 results, errors = [], []
 
@@ -388,6 +390,7 @@ with sync_playwright() as p:
             pg.wait_for_selector('[data-testid=files-table] [data-testid=table-row]', timeout=15000)
             rows = pg.locator('[data-testid=files-table] [data-testid=table-row]')
             n = rows.count()
+            n_word = sum('.docx' in t for t in rows.all_inner_texts())   # Word files (checked further on, the first round)
             nums = pg.locator('[data-testid=files-table] [data-testid=row-number]').all_inner_texts()
             check(nums == [str(i + 1) for i in range(n)], f'numbers {nums[:5]}')
             stripe = pg.locator('[data-testid=files-table] [data-testid=row-number]').first.evaluate(
@@ -401,7 +404,7 @@ with sync_playwright() as p:
             check(pg.locator('[data-testid=files-table]').count() == 0, 'search did not filter')
             pg.fill('input[type=text]', '.pdf')
             pg.wait_for_timeout(600)
-            check(pg.locator('[data-testid=files-table] [data-testid=table-row]').count() == n, 'search lost rows')
+            check(pg.locator('[data-testid=files-table] [data-testid=table-row]').count() == n - n_word, 'search lost rows')
             check(pg.locator('[data-testid=reports-table] [data-testid=table-row]').count() > 0, 'no reports table')
             pg.locator('[data-testid=t-open-report]').first.click()
             pg.wait_for_timeout(4000)
@@ -445,6 +448,64 @@ with sync_playwright() as p:
             after = pg.locator('[data-testid=saved-check]').count()
             check(after >= before + 3, f'library has {after - before} new files')
             return f'{after - before} new in the library'
+
+        if kind == 'desktop':
+            @test(f'{kind}: Word file: converted on the server, checked, page window, marked article (PDF)')
+            def _():
+                conv = []
+                pg.on('response', lambda r: conv.append(r.status) if '/api/convert/pdf' in r.url else None)
+                pg.goto(a.app)
+                pg.wait_for_selector('[data-testid=file-input]', state='attached', timeout=30000)
+                pg.set_input_files('[data-testid=file-input]', DOCX)
+                pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=120000)
+                check(conv == [200], f'conversion: {conv}')
+                check(pg.inner_text('[data-testid=picked-name]').strip() == 'word-article.docx', 'original name not shown')
+                pg.click('[data-testid=confirm-file]')
+                answer_model(pg, 'without')
+                pg.wait_for_selector('[data-testid=summary]', timeout=300000)
+                check('word-article.docx' in pg.inner_text('body'), 'original name not shown after the check')
+                for t in pg.locator('[data-testid^=open-level-]').all():
+                    t.click()
+                    pg.wait_for_timeout(400)
+                found = ' || '.join(pg.locator('[data-testid=finding]').all_inner_texts())
+                miss = [w for w, _ in ERRORS if w.split()[-1] not in found]
+                check(not miss, f'missed: {miss}')
+                pg.locator('[data-testid=finding]').first.click()
+                pg.wait_for_selector('[data-testid=page-window] canvas', timeout=30000)
+                drawn = pg.locator('[data-testid=page-window] canvas').first.evaluate('e => e.width > 0 && e.height > 0')
+                check(drawn, 'page window not drawn')
+                with pg.expect_download(timeout=120000) as d:
+                    pg.click('[data-testid=export-article]')
+                    try:   # with suggestions to offer, a menu asks which article first
+                        pg.wait_for_selector('[data-testid=export-errors]', timeout=2000)
+                        pg.click('[data-testid=export-errors]')
+                    except Exception:  # noqa: BLE001
+                        pass
+                name = d.value.suggested_filename
+                path = os.path.join(a.out, 'word-article-corrected.pdf')
+                d.value.save_as(path)
+                check(name == 'word-article-corrected.pdf', f'exported as {name}')
+                check(open(path, 'rb').read(4) == b'%PDF', 'not a PDF')
+                pg.screenshot(path=os.path.join(a.out, f'{kind}-word-review.png'), full_page=True)
+                n = pg.locator('[data-testid=finding]').count()
+                pg.goto(a.app + '#/history')
+                pg.wait_for_selector('text=word-article.docx', timeout=30000)   # the library keeps the original name
+                return f'{n} findings, {name}'
+
+            @test(f'{kind}: PDF and Word files chosen together')
+            def _():
+                pg.goto(a.app)
+                pg.wait_for_selector('[data-testid=file-input]', state='attached', timeout=30000)
+                pg.set_input_files('[data-testid=file-input]', [PDF, DOCX])
+                pg.wait_for_selector('[data-testid=picked-row] >> nth=1', timeout=30000)
+                pg.wait_for_selector('[data-testid=confirm-file]:not([disabled])', timeout=120000)
+                pg.wait_for_function("() => !document.querySelector('[data-testid=picked] .MuiCircularProgress-root')", timeout=120000)
+                names = [x.strip() for x in pg.locator('[data-testid=picked-name]').all_inner_texts()]
+                check(names == ['fixture.pdf', 'word-article.docx'], f'names: {names}')
+                check(pg.locator('[data-testid=picked] .MuiAlert-root').count() == 0, 'a file was not read')
+                pg.screenshot(path=os.path.join(a.out, f'{kind}-word-mixed.png'), full_page=True)
+                pg.click('[data-testid=cancel-file]')
+                return ' + '.join(names)
 
         for lang, d in (('en', 'ltr'), ('tr', 'ltr'), ('ar', 'rtl')):
             @test(f'{kind}: {lang} screens have no missing words')

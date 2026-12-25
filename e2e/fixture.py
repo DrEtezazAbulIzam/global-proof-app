@@ -1,5 +1,6 @@
 """Write the test article: a two-column A4 PDF with known errors (one per category) and a name and reference
-that must never be corrected. Usage: python3 fixture.py out.pdf"""
+that must never be corrected; the same article as a Word file when the name ends in .docx (python-docx).
+Usage: python3 fixture.py out.pdf | out.docx"""
 import sys
 
 from reportlab.lib.pagesizes import A4
@@ -40,5 +41,16 @@ def main(out):
     doc.build(story)
 
 
+def word(out):
+    from docx import Document
+    d = Document()
+    for t in TEXT:
+        if len(t) < 20:
+            d.add_heading(t, level=2)
+        else:
+            d.add_paragraph(t)
+    d.save(out)
+
+
 if __name__ == '__main__':
-    main(sys.argv[1])
+    (word if sys.argv[1].lower().endswith('.docx') else main)(sys.argv[1])
