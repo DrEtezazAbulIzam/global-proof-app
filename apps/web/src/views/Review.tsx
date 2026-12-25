@@ -24,7 +24,6 @@ import type { Session } from '../App';
 import FindingCard from '../components/FindingCard';
 import FindingRow from '../components/FindingRow';
 import LevelInfo from '../components/LevelInfo';
-import PdfPage from '../components/PdfPage';
 import Stats, { computeStats } from '../components/Stats';
 import { useI18n } from '../i18n';
 import { load, save } from '../storage';
@@ -179,14 +178,14 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
         <Container maxWidth="sm" disableGutters>
           {/* the two things to take away: the report, and the article with its errors marked */}
           <Stack direction="row" spacing={1}>
-            <Button fullWidth variant="contained" color="secondary" size="large" startIcon={<ReportIcon />} onClick={onReport} data-testid="to-report"
-              sx={{ fontSize: 14.5, lineHeight: 1.25 }}>
-              {c.app.exportReport} ({inReport})
+            <Button fullWidth variant="contained" color="secondary" startIcon={<ReportIcon />} onClick={onReport} data-testid="to-report"
+              sx={{ height: 50, minHeight: 50, borderRadius: '14px', fontSize: 15, lineHeight: 1.2, whiteSpace: 'nowrap', px: 1.5, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }}>
+              {c.app.barReport} ({inReport})
             </Button>
-            <Button fullWidth variant="contained" size="large" startIcon={<DownloadIcon />} data-testid="export-article"
-              sx={{ fontSize: 14.5, lineHeight: 1.25 }} disabled={exporting}
+            <Button fullWidth variant="contained" startIcon={<DownloadIcon />} data-testid="export-article"
+              sx={{ height: 50, minHeight: 50, borderRadius: '14px', fontSize: 15, lineHeight: 1.2, whiteSpace: 'nowrap', px: 1.5, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }} disabled={exporting}
               onClick={async () => { setExporting(true); try { await exportMarkedPdf(session); } finally { setExporting(false); } }}>
-              {c.app.exportArticleMarked}
+              {c.app.barArticle}
             </Button>
           </Stack>
         </Container>
@@ -328,32 +327,65 @@ function LevelSection({ level, session, onChange }: { level: Level; session: Ses
   );
 }
 
-/** A small window of the page, centred on the error. */
+/** A small window of the page, centred on the error: only that window is drawn, so phones with many
+ * cards open never run out of canvas memory (a whole page per card left the pages blank on Android). */
 function PageView({ session, page, id }: { session: Session; page: number; id: string }) {
   const { c, f } = useI18n();
   const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(360);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [w, setW] = useState(0);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const H = 260;
+  const finding = session.findings.find((x) => x.id === id);
+  const rects = (finding?.location?.rects ?? []).filter((r) => r.page === page);
   useEffect(() => { if (box.current) setW(box.current.clientWidth); }, []);
   useEffect(() => {
-    const t = setTimeout(() => {
-      const sc = box.current;
-      const el = sc?.querySelector(`[data-finding="${id}"]`) as HTMLElement | null;
-      if (!sc || !el) return;
-      const r = el.getBoundingClientRect(), b = sc.getBoundingClientRect();
-      sc.scrollTo({
-        left: sc.scrollLeft + (r.left - b.left) - (sc.clientWidth - r.width) / 2,
-        top: sc.scrollTop + (r.top - b.top) - (sc.clientHeight - r.height) / 2,
-        behavior: 'smooth',
-      });
-    }, 700);
-    return () => clearTimeout(t);
-  }, [id]);
+    let alive = true;
+    session.pdf.getPage(page).then((p) => {
+      const vp = p.getViewport({ scale: 1 });
+      if (alive) setSize({ w: vp.width, h: vp.height });
+    }).catch(() => alive && setFailed(true));
+    return () => { alive = false; };
+  }, [session.pdf, page]);
+  // the page is shown at least 720 px wide, so the words are readable; the window sits on the error
+  const scale = size ? Math.max(w, 720) / size.w : 1;
+  const pw = size ? size.w * scale : 0, ph = size ? size.h * scale : 0;
+  const cx = rects.length ? (Math.min(...rects.map((r) => r.x0)) + Math.max(...rects.map((r) => r.x1))) / 2 * scale : pw / 2;
+  const cy = rects.length ? (Math.min(...rects.map((r) => r.y0)) + Math.max(...rects.map((r) => r.y1))) / 2 * scale : H / 2;
+  const ox = Math.max(0, Math.min(cx - w / 2, pw - w));
+  const oy = Math.max(0, Math.min(cy - H / 2, ph - H));
+  useEffect(() => {
+    if (!size || !w || !canvas.current) return;
+    let task: { cancel: () => void; promise: Promise<void> } | undefined;
+    let alive = true;
+    const cv = canvas.current;
+    session.pdf.getPage(page).then((p) => {
+      if (!alive) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const vp = p.getViewport({ scale: scale * dpr, offsetX: -ox * dpr, offsetY: -oy * dpr });
+      cv.width = Math.floor(w * dpr);
+      cv.height = Math.floor(H * dpr);
+      task = p.render({ canvas: cv, viewport: vp } as never) as unknown as { cancel: () => void; promise: Promise<void> };
+      task.promise.catch((e: { name?: string }) => { if (alive && e?.name !== 'RenderingCancelledException') setFailed(true); });
+    }).catch(() => alive && setFailed(true));
+    // the canvas memory is given back as soon as the card closes
+    return () => { alive = false; task?.cancel(); cv.width = 0; cv.height = 0; };
+  }, [size, w, scale, ox, oy, session.pdf, page]);
+  const col = finding ? typeColor(categoryOf(finding)) : '#000';
   return (
     <Box sx={{ mt: 2 }}>
       <Typography variant="caption" color="text.secondary">{f(c.app.pageN, { n: page })}</Typography>
-      <Box ref={box} dir="ltr" sx={{ overflow: 'auto', height: 260, borderRadius: 3, border: 1, borderColor: 'divider', mt: 0.5, bgcolor: '#fff' }}>
-        <PdfPage pdf={session.pdf} page={page} width={Math.max(w, 720)}
-          findings={session.findings.filter((x) => x.id === id)} selected={id} onSelect={() => {}} />
+      <Box ref={box} dir="ltr" data-testid="page-window"
+        sx={{ position: 'relative', overflow: 'hidden', height: H, borderRadius: '12px', border: 1, borderColor: 'divider', mt: 0.5, bgcolor: '#fff' }}>
+        {!failed && <canvas ref={canvas} style={{ width: w, height: H, display: 'block' }} />}
+        {rects.map((r, k) => (
+          <Box key={k} data-finding={id}
+            // inline style: not mirrored by the right-to-left stylesheet
+            style={{ position: 'absolute', left: r.x0 * scale - ox - 2, top: r.y0 * scale - oy - 1,
+              width: Math.max(6, (r.x1 - r.x0) * scale + 4), height: (r.y1 - r.y0) * scale + 3 }}
+            sx={{ bgcolor: alpha(col, 0.22), borderBottom: `3px solid ${col}`, outline: `2px solid ${alpha(col, 0.6)}`, borderRadius: '3px', pointerEvents: 'none' }} />
+        ))}
       </Box>
     </Box>
   );

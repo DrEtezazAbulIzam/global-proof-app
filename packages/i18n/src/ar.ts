@@ -119,8 +119,8 @@ export const ar: Catalogue = {
     'rule.sentenceCapital': 'يجب أن تبدأ الجملة بحرف كبير: {suggestion}.',
     'rule.headingDot': 'ملاحظة تنسيق: النقطة بعد رقم العنوان ظاهرة في الجهة المعاكسة ({problem})، والسبب غالباً اتجاه الفقرة من اليمين إلى اليسار مع الترقيم التلقائي في Word؛ يُصحَّح بضبط اتجاه فقرة العنوان من اليسار إلى اليمين.',
     'rule.twoGroups': 'المقارنة بين مجموعتين تكون بصيغة المقارنة لا التفضيل: {suggestion} بدلاً من {problem}.',
-    'rule.citation.after': 'موضع المرجع غير موحّد: يأتي المرجع في هذا المستند بعد النقطة ({example})، وهنا قبلها: {problem}.',
-    'rule.citation.before': 'موضع المرجع غير موحّد: يأتي المرجع في هذا المستند قبل النقطة ({example})، وهنا بعدها: {problem}.',
+    'rule.citation.after': 'رقم المرجع يُكتب في هذه المقالة بعد النقطة (مثل: {example})، وهنا كُتب قبلها: {problem}. الصيغة الصحيحة: {fix}',
+    'rule.citation.before': 'رقم المرجع يُكتب في هذه المقالة قبل النقطة (مثل: {example})، وهنا كُتب بعدها: {problem}. الصيغة الصحيحة: {fix}',
   },
 
   report: {
@@ -452,6 +452,8 @@ export const ar: Catalogue = {
     addToDictionary: 'إضافة إلى القاموس',
     exportReport: 'تصدير التقرير',
     exportArticleMarked: 'تصدير المقالة مع الأخطاء',
+    barReport: 'التقرير',
+    barArticle: 'المقالة مع الأخطاء',
     closeReport: 'إغلاق التقرير',
     exportMarked: 'الملف مع الأخطاء معلَّمة',
     settings: 'الإعدادات',

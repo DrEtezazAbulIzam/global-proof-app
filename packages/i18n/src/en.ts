@@ -117,8 +117,8 @@ export const en = {
     'rule.sentenceCapital': 'A sentence should start with a capital letter: {suggestion}.',
     'rule.headingDot': 'Layout note: the full stop after the section number shows on the wrong side ({problem}), usually because Word\'s automatic numbering is in a right-to-left paragraph; setting the heading paragraph to left-to-right corrects it.',
     'rule.twoGroups': 'Two groups are compared with the comparative, not the superlative: {suggestion} instead of {problem}.',
-    'rule.citation.after': 'Citation placed inconsistently: elsewhere in this document it follows the full stop ({example}); here it comes before it: {problem}.',
-    'rule.citation.before': 'Citation placed inconsistently: elsewhere in this document it comes before the full stop ({example}); here it follows it: {problem}.',
+    'rule.citation.after': 'In this paper the reference number comes after the full stop (e.g. {example}), but here it comes before it: {problem}. Write: {fix}',
+    'rule.citation.before': 'In this paper the reference number comes before the full stop (e.g. {example}), but here it comes after it: {problem}. Write: {fix}',
   },
 
   report: {
@@ -450,6 +450,8 @@ export const en = {
     addToDictionary: 'Add to dictionary',
     exportReport: 'Export report',
     exportArticleMarked: 'Export the article with errors',
+    barReport: 'Report',
+    barArticle: 'Marked article',
     closeReport: 'Close the report',
     exportMarked: 'Marked file',
     settings: 'Settings',

@@ -174,6 +174,10 @@ describe('heading dot, citation placement, two groups', () => {
     const r = citationPlacement(t);
     expect(r.map((f) => f.code)).toEqual(['rule.citation.after']);
     expect(r[0].params?.problem).toBe('one [4].');
+    expect(r[0].params?.fix).toBe('one.[4]');
+    expect(t.slice(0, r[0].start) + r[0].suggestions[0] + t.slice(r[0].end)).toContain('A different one.[4] Smith');
+    const b = citationPlacement('One fact [1]. Two facts [2]. Three [3]. Odd one.[4] End.');
+    expect(b.map((f) => [f.code, f.params?.fix])).toEqual([['rule.citation.before', 'one [4].']]);
   });
   it('flags "the highest" only with two groups', async () => {
     const { twoGroupSuperlative } = await import('../src/rules/mechanics.js');

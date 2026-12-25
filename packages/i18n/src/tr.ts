@@ -119,8 +119,8 @@ export const tr: Catalogue = {
     'rule.sentenceCapital': 'Cümle büyük harfle başlamalı: {suggestion}.',
     'rule.headingDot': 'Biçim notu: bölüm numarasından sonraki nokta ters tarafta görünüyor ({problem}); genellikle Word otomatik numaralandırmasının sağdan sola paragrafta olmasından kaynaklanır, başlık paragrafı soldan sağa ayarlanarak düzeltilir.',
     'rule.twoGroups': 'İki grup karşılaştırılırken üstünlük değil karşılaştırma derecesi kullanılır: {problem} yerine {suggestion}.',
-    'rule.citation.after': 'Kaynak gösterimi tutarsız: belgenin geri kalanında kaynak noktadan sonra geliyor ({example}); burada önce: {problem}.',
-    'rule.citation.before': 'Kaynak gösterimi tutarsız: belgenin geri kalanında kaynak noktadan önce geliyor ({example}); burada sonra: {problem}.',
+    'rule.citation.after': 'Bu makalede kaynak numarası noktadan sonra yazılıyor (örn. {example}), burada ise önce yazılmış: {problem}. Doğrusu: {fix}',
+    'rule.citation.before': 'Bu makalede kaynak numarası noktadan önce yazılıyor (örn. {example}), burada ise sonra yazılmış: {problem}. Doğrusu: {fix}',
   },
 
   report: {
@@ -452,6 +452,8 @@ export const tr: Catalogue = {
     addToDictionary: 'Sözlüğe ekle',
     exportReport: 'Raporu dışa aktar',
     exportArticleMarked: 'Makaleyi hatalarla dışa aktar',
+    barReport: 'Rapor',
+    barArticle: 'İşaretli makale',
     closeReport: 'Raporu kapat',
     exportMarked: 'İşaretli dosya',
     settings: 'Ayarlar',

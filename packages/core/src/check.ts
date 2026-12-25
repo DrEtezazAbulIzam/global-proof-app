@@ -210,14 +210,23 @@ export function citationPlacement(full: string): Raw[] {
   // brackets the PDF reversed ("]2 ,1[") are shown the right way round
   const tidy = (x: string) => x.replace(/\s+/g, ' ').trim().replace(/\]([\d,\s–-]+)\[/g, (_, n: string) => `[${n.trim()}]`);
   const example = tidy(text.slice(text.slice(0, first.index ?? 0).search(/\S*$/), (first.index ?? 0) + first[0].length));
+  // the cited numbers and the spacing the rest of the document uses
+  const citeOf = (x: string) => tidy((x.match(new RegExp(CITE)) ?? [''])[0]);
+  const spaced = minority.style === 'after' ? /\.\s+[[\]]/.test(first[0]) : /[A-Za-z)]\s+[[\]]/.test(first[0]);
   return minority.list.map((m) => {
-    const dot = (m.index ?? 0) + m[0].lastIndexOf('.');
+    const at = (m.index ?? 0) + 1; // just after the last letter of the word
+    const end = (m.index ?? 0) + m[0].length;
+    const cite = citeOf(m[0]);
+    // 'after': the document writes "word.[4]"; 'before': "word [4]."
+    const fix = minority.style === 'after' ? `.${spaced ? ' ' : ''}${cite}` : `${spaced ? ' ' : ''}${cite}.`;
     const from = text.slice(0, m.index ?? 0).search(/\S*$/);
-    const shown = tidy(text.slice(from, (m.index ?? 0) + m[0].length));
-    return { start: dot, end: dot + 1, problem: '.', suggestions: [], code: `rule.citation.${minority.style}`,
-      params: { problem: shown, example }, source: 'consistency' as const, mqm: 'style/inconsistent' as const, level: 2 as const, severity: 'minor' as const };
+    const word = text.slice(from, at);
+    const shown = tidy(text.slice(from, end));
+    return { start: at, end, problem: text.slice(at, end), suggestions: [fix], code: `rule.citation.${minority.style}`,
+      params: { problem: shown, example, fix: word + fix }, source: 'consistency' as const, mqm: 'style/inconsistent' as const, level: 2 as const, severity: 'minor' as const };
   });
 }
+
 
 /** The character at `at` is the first of its printed line (the line of the previous letter is another). */
 function startsPrintedLine(doc: DocText, at: number): boolean {
@@ -738,7 +747,8 @@ function spacedHeading(text: string, start: number, end: number): boolean {
 
 /** The last filters every finding passes, from any engine (device or server). */
 function finalFilter(doc: DocText, text: string, zones: [number, number][], all: Raw[], opt: CheckOptions, lexicon?: (w: string) => boolean): Raw[] {
-  all = all.filter((f) => opt.levels.includes(f.level) && !zones.some(([a, b]) => f.start < b && a < f.end)
+  // the citation note covers the citation itself ("disease [6]."), which the masked zones blank out
+  all = all.filter((f) => opt.levels.includes(f.level) && (f.code.startsWith('rule.citation.') || !zones.some(([a, b]) => f.start < b && a < f.end))
     // a lower-case word at the start of a printed line after a full stop at the end of the line above is usually
     // a layout artefact (side boxes, columns), not a sentence that starts with a small letter
     && !(isCapitalStart(f) && (startsLineAfterStop(doc, f.start) || frontMatterLineStart(doc, f.start)))
@@ -843,7 +853,13 @@ export async function checkDocument(doc: DocText, engines: Engines, opt: CheckOp
   }
 
   // where the citation stands against the full stop: one way through the document (most papers: after or before)
-  if (opt.levels.includes(2)) all.push(...citationPlacement(doc.text).filter((x) => !all.some((y) => overlaps(x, y))));
+  if (opt.levels.includes(2)) for (const x of citationPlacement(doc.text)) {
+    // a spacing or punctuation note inside "disease [6]." is part of the same fix: the citation note replaces it
+    const inside = (y: Raw) => overlaps(x, y) && y.start >= x.start - 1 && y.end <= x.end + 1;
+    if (all.some((y) => overlaps(x, y) && !inside(y))) continue;
+    for (let i = all.length - 1; i >= 0; i--) if (inside(all[i])) all.splice(i, 1);
+    all.push(x);
+  }
   onProgress?.({ stage: 'rules', done: 0, total: 1 });
   if (opt.levels.includes(2)) all.push(...patternRules(text, engines.lexicon).filter((x) => !all.some((y) => overlaps(x, y))));
   if (opt.levels.includes(2)) {
