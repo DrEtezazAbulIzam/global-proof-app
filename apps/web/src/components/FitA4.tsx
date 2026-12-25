@@ -22,7 +22,7 @@ export default function FitA4({ children, zoomable }: { children: ReactNode; zoo
       <Page zoomable onFull={() => setFull(true)}>{children}</Page>
       <Dialog fullScreen open={full} onClose={() => setFull(false)} data-testid="report-full"
         slotProps={{ paper: { sx: { bgcolor: '#E9E4EF' } } }}>
-        <Box sx={{ p: 1, height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
           <Page zoomable fill onClose={() => setFull(false)}>{children}</Page>
         </Box>
       </Dialog>
@@ -88,7 +88,6 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
     };
     const start = (e: TouchEvent) => {
       if (e.touches.length === 2) {
-        e.preventDefault();
         const r = el.getBoundingClientRect();
         const px = (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, py = (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top;
         g = { d0: dist(e.touches), z0: zoomRef.current, z: zoomRef.current, px, py, sx: el.scrollLeft, sy: el.scrollTop };
@@ -96,12 +95,11 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
       } else if (e.touches.length === 1) {
         // double tap: twice the size, or back to the whole page
         const now = Date.now();
-        if (now - lastTap < 300) { e.preventDefault(); setZoom(zoomRef.current > 1 ? 1 : 2); lastTap = 0; } else lastTap = now;
+        if (now - lastTap < 300) { setZoom(zoomRef.current > 1 ? 1 : 2); lastTap = 0; } else lastTap = now;
       }
     };
     const move = (e: TouchEvent) => {
       if (!g || e.touches.length !== 2) return;
-      e.preventDefault();
       const z = Math.min(MAX, Math.max(1, (g.z0 * dist(e.touches)) / g.d0));
       const f = z / g.z;
       apply(z);
@@ -114,8 +112,10 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
       g.z = z;
     };
     const end = () => { if (g) { const z = Math.round(g.z * 10) / 10; g = null; setZoom(z); } };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchmove', move, { passive: false });
+    // passive: scrolling with one finger is never held back waiting for this code (it froze the page on Android);
+    // the browser's own pinch is already off here (touch-action), so nothing needs preventing
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: true });
     el.addEventListener('touchend', end);
     el.addEventListener('touchcancel', end);
     return () => {
@@ -128,7 +128,7 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
   const scaled = k !== 1;
   const page = (
     <Box ref={outer} className="fit-a4" sx={{ width: '100%', overflow: zoom > 1 || fill ? 'auto' : 'hidden', touchAction: zoomable ? 'pan-x pan-y' : undefined,
-      WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', ...(fill ? { flex: 1, minHeight: 0 } : zoom > 1 ? { maxHeight: '80vh' } : {}),
+      WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain', ...(fill ? { flex: 1, minHeight: 0, p: 1, pb: 'calc(8px + env(safe-area-inset-bottom, 0px))' } : zoom > 1 ? { maxHeight: '80vh' } : {}),
       '@media print': { height: 'auto !important', maxHeight: 'none !important', overflow: 'visible' } }}>
       {/* the sizer takes the scaled page's size, so a zoomed page scrolls across its whole width and height */}
       <Box ref={sizer} style={{ width: scaled ? A4 * k : '100%', height: scaled && h !== undefined ? h * k : 'auto' }}
@@ -136,23 +136,28 @@ function Page({ children, zoomable, fill, onFull, onClose }: {
         <Box ref={inner}
           // inline on purpose: the right-to-left style plugin would flip 'right' into 'left' again
           style={{ transformOrigin: rtl ? 'top right' : 'top left', transform: scaled ? `scale(${k})` : 'none', width: scaled ? A4 : '100%' }}
-          sx={{ willChange: zoomable ? 'transform' : undefined, '@media print': { width: '100% !important', transform: 'none !important' } }}>
+          sx={{ '@media print': { width: '100% !important', transform: 'none !important' } }}>
           {children}
         </Box>
       </Box>
     </Box>
   );
   if (!zoomable) return page;
-  const btn = { bgcolor: '#fff', border: '1px solid #DCCFE8', '&:hover': { bgcolor: '#F3EDF8' } };
+  const btn = { width: 46, height: 46, bgcolor: '#fff', color: '#2B1840', border: '1.5px solid #B8A3CF', '&:hover': { bgcolor: '#F3EDF8' },
+    '&.Mui-disabled': { bgcolor: '#fff', color: '#9C8BB0' } };
   return (
     <>
-      <Stack direction="row" spacing={0.75} sx={{ justifyContent: 'center', alignItems: 'center', mb: 1, '@media print': { display: 'none' } }} data-testid="zoom">
+      <Stack direction="row" spacing={1} data-testid="zoom"
+        sx={{ justifyContent: 'center', alignItems: 'center', flexShrink: 0, '@media print': { display: 'none' },
+          // full screen: a solid bar kept clear of the phone's status bar, with a safe margin above
+          ...(fill ? { bgcolor: '#311B42', px: 1.5, pb: 1.25, boxShadow: '0 2px 10px rgba(0,0,0,.25)',
+            pt: 'calc(max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) + 14px)' } : { mb: 1 }) }}>
         <IconButton size="small" sx={btn} onClick={() => setZoom((z) => Math.max(1, +(z - 0.5).toFixed(1)))} disabled={zoom <= 1} data-testid="zoom-out"><ZoomOutIcon /></IconButton>
-        <Typography sx={{ fontWeight: 800, minWidth: 56, textAlign: 'center' }} data-testid="zoom-level">{Math.round(zoom * 100)}%</Typography>
+        <Typography sx={{ fontWeight: 800, fontSize: 17, minWidth: 60, textAlign: 'center', color: fill ? '#fff' : 'text.primary' }} data-testid="zoom-level">{Math.round(zoom * 100)}%</Typography>
         <IconButton size="small" sx={btn} onClick={() => setZoom((z) => Math.min(MAX, z + 0.5))} disabled={zoom >= MAX} data-testid="zoom-in"><ZoomInIcon /></IconButton>
         <IconButton size="small" sx={btn} onClick={() => setZoom(1)} disabled={zoom === 1} data-testid="zoom-fit"><FitIcon /></IconButton>
         {onFull && <IconButton size="small" sx={btn} onClick={onFull} data-testid="zoom-full"><FullIcon /></IconButton>}
-        {onClose && <IconButton size="small" sx={{ ...btn, color: 'error.main' }} onClick={onClose} data-testid="zoom-close"><CloseIcon /></IconButton>}
+        {onClose && <IconButton size="small" sx={{ ...btn, bgcolor: '#E4F23A', borderColor: '#E4F23A', '&:hover': { bgcolor: '#D6E42C' } }} onClick={onClose} data-testid="zoom-close"><CloseIcon /></IconButton>}
       </Stack>
       {page}
     </>
