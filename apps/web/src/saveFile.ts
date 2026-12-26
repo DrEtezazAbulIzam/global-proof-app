@@ -28,7 +28,7 @@ export async function saveFile(blob: Blob, name: string): Promise<void> {
 /** App: a file (base64) written straight into Documents/Global-Proof, then a message offers sharing it. */
 async function saveBase64(data: string, name: string): Promise<void> {
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
-  const safe = name.replace(/[^\p{L}\p{N} ._-]/gu, '_');
+  const safe = name.replace(/[^\p{L}\p{N} ._()-]/gu, '_');
   try {
     try { const p = await Filesystem.checkPermissions(); if (p.publicStorage !== 'granted') await Filesystem.requestPermissions(); } catch { /* not needed on newer Android */ }
     const { uri } = await Filesystem.writeFile({ path: `Global-Proof/${safe}`, data, directory: Directory.Documents, recursive: true });

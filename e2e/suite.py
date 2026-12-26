@@ -347,6 +347,8 @@ with sync_playwright() as p:
             path = os.path.join(a.out, f'{kind}-report.docx')
             d.value.save_as(path)
             check(open(path, 'rb').read(2) == b'PK', 'not a Word file')
+            # the report takes the name of the uploaded file
+            check(d.value.suggested_filename == 'fixture.docx', f'saved as {d.value.suggested_filename}')
 
         @test(f'{kind}: report number from the server (reviewer, serial, year), kept when issued again')
         def _():

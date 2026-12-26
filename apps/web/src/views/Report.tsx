@@ -171,8 +171,9 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
       setNum(ref); setQr(code);
       setReg({ state: 'done', queued });
       onExported?.(kind);
-      const base = `${ref} - ${info.title || baseName(session.fileName)}`.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim();
-      if (kind === 'pdf') { setTimeout(() => { fitForPrint(); printPage(`Global-Proof ${ref}`).catch(() => {}); }, 400); return; } // let the number and QR code render first
+      // the saved report takes the name of the uploaded file (e.g. the author's name)
+      const base = baseName(session.fileName).replace(/[^\p{L}\p{N} ._()-]+/gu, ' ').replace(/\s+/g, ' ').trim() || ref;
+      if (kind === 'pdf') { setTimeout(() => { fitForPrint(); printPage(base).catch(() => {}); }, 400); return; } // let the number and QR code render first
       const { academicDocx, saveDocx, standardDocx } = await import('../exportWord'); // loaded only when needed
       const done = template === 'academic'
         ? academicDocx({ ...academic, reference: ref, verifyUrl: VERIFY_BASE + ref, qr: qrOn ? code : '' })
