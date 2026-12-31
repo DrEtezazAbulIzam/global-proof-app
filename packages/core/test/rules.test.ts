@@ -176,6 +176,9 @@ describe('heading dot, citation placement, two groups', () => {
     expect(r[0].params?.problem).toBe('one [4].');
     expect(r[0].params?.fix).toBe('one.[4]');
     expect(t.slice(0, r[0].start) + r[0].suggestions[0] + t.slice(r[0].end)).toContain('A different one.[4] Smith');
+    // a PDF saved from Word with right-to-left paragraphs: citations moved after the full stop at paragraph ends only
+    const rtl = 'Risk of recurrence.[2 ,1]\n\nDressing changes.[3]\n\nTreatment success.[4]\n\nAll cases.]5[\n\nSimple disease [6]. More text here.';
+    expect(citationPlacement(rtl)).toEqual([]);
     const b = citationPlacement('One fact [1]. Two facts [2]. Three [3]. Odd one.[4] End.');
     expect(b.map((f) => [f.code, f.params?.fix])).toEqual([['rule.citation.before', 'one [4].']]);
   });

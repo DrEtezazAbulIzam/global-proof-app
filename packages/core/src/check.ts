@@ -200,8 +200,11 @@ export function citationPlacement(full: string): Raw[] {
   const CITE = String.raw`(?:\[\s*\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\s*\]|\]\s*\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\s*\[)`;
   // "et al. [6]", "Fig. [3]": the full stop belongs to an abbreviation, not to the sentence
   const ABBR = /(?:^|[^A-Za-z])(?:al|etc|e\.g|i\.e|n\.s|vs|cf|Fig|Figs|fig|figs|No|Nos|Ref|Refs|ref|refs|Eq|Eqs|Suppl|ed|eds|Vol|vol|p|pp)$/;
+  // a citation after the full stop at the very end of a paragraph is no sign of a style: a PDF saved from Word with
+  // right-to-left paragraphs moves "risk [1, 2]." to "risk.[2 ,1]" there; only those inside paragraphs count
   const after = [...text.matchAll(new RegExp(String.raw`[A-Za-z)]\s?(\.)\s*${CITE}`, 'g'))]
-    .filter((m) => !ABBR.test(text.slice(Math.max(0, (m.index ?? 0) - 12), (m.index ?? 0) + 1)));
+    .filter((m) => !ABBR.test(text.slice(Math.max(0, (m.index ?? 0) - 12), (m.index ?? 0) + 1)))
+    .filter((m) => !/^[ \t]*(\n|$)/.test(text.slice((m.index ?? 0) + m[0].length)));
   const before = [...text.matchAll(new RegExp(String.raw`[A-Za-z)]\s*${CITE}\s*(\.)`, 'g'))];
   const minority = after.length >= 3 && before.length >= 1 && after.length >= 2 * before.length ? { list: before, style: 'after' }
     : before.length >= 3 && after.length >= 1 && before.length >= 2 * after.length ? { list: after, style: 'before' } : null;
@@ -318,6 +321,9 @@ function falseAlarm(text: string, f: Raw, engineKnows?: (w: string) => boolean):
   if (/^(?:is|was|has)$/i.test(f.problem) && /\b[ijkn]\s+$/.test(before) && !/(?:^|[.!?]\s+)[ijkn]\s+$/.test(before)) return true;
   // a one-letter prefix with a hyphen: p-Chk1, p-value, t-test, z-score
   if (f.code === 'harper.capitalization' && /^[a-z]$/.test(f.problem) && /^-[A-Za-z0-9]/.test(after)) return true;
+  // a space before a full stop that is followed by a citation at the end of a paragraph: "intervention .[2]" is how a
+  // PDF saved from Word with right-to-left paragraphs shows "intervention [2]." — not in the author's text
+  if (f.code === 'harper.formatting' && /^\s+$/.test(f.problem) && (/^\.\s*(?:\[[\d,\s–-]+\]|\][\d,\s–-]+\[)[ \t]*(\n|$)/.test(after) || /^\.[ \t]{3,}(\n|$)/.test(after))) return true; // (the citation may be blanked out here)
   // AMA style writes "ie," and "eg," without full stops
   if (f.code === 'harper.formatting' && /^(?:ie|eg),?$/i.test(f.problem)) return true;
   // a hyphen in a code or a number range when the document writes its ranges with hyphens (house style):
