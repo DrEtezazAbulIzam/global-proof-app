@@ -164,12 +164,12 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                 )}
                 <Stack spacing={1} sx={{ mt: 2 }}>
                   <Button variant="contained" size="large" disabled={!ready.length || loading} onClick={confirm} data-testid="confirm-file"
-                    startIcon={<CheckIcon />} sx={{ borderRadius: 99, fontWeight: 800 }}>{picked.length > 1 ? f(c.app.checkFiles, { n: ready.length }) : c.app.confirmAndCheck}</Button>
+                    startIcon={<CheckIcon />} sx={{ borderRadius: '14px', fontWeight: 800 }}>{picked.length > 1 ? f(c.app.checkFiles, { n: ready.length }) : c.app.confirmAndCheck}</Button>
                   <Stack spacing={1}>
                     {picked.length === 1 && <Button fullWidth variant="outlined" disabled={!picked[0].pdf} onClick={() => setViewing(true)} data-testid="open-picked"
-                      startIcon={<VisibilityIcon />} sx={{ borderRadius: 99 }}>{c.app.openTheFile}</Button>}
+                      startIcon={<VisibilityIcon />} sx={{ borderRadius: '14px' }}>{c.app.openTheFile}</Button>}
                     <Button fullWidth variant="outlined" color="inherit" onClick={() => input.current?.click()} data-testid="change-file"
-                      startIcon={<SwapIcon />} sx={{ borderRadius: 99 }}>{picked.length > 1 ? c.app.addFiles : c.app.changeFile}</Button>
+                      startIcon={<SwapIcon />} sx={{ borderRadius: '14px' }}>{picked.length > 1 ? c.app.addFiles : c.app.changeFile}</Button>
                   </Stack>
                   <Button color="error" onClick={clearPicked} data-testid="cancel-file">{c.app.cancel}</Button>
                 </Stack>
@@ -218,7 +218,7 @@ export default function Home({ onStart }: { onStart: (files: { file: File; pages
                       textAlign: 'start', color: 'text.primary', border: `2px solid ${on ? col : alpha(col, 0.3)}`,
                       bgcolor: on ? alpha(col, 0.1) : 'transparent', opacity: needsNet && !online ? 0.55 : 1, transition: 'all .15s',
                     }}>
-                    <Box sx={{ width: 28, height: 28, borderRadius: 99, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 15, flexShrink: 0,
+                    <Box sx={{ width: 28, height: 28, borderRadius: '14px', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 15, flexShrink: 0,
                       bgcolor: on ? col : alpha(col, 0.15), color: on ? '#fff' : col }}>
                       {on ? <CheckIcon sx={{ fontSize: 17 }} /> : <LevelIcon level={l} size={16} />}
                     </Box>

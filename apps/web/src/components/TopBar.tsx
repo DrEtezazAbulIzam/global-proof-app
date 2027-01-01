@@ -114,9 +114,9 @@ export default function TopBar({ onHome }: { onHome?: () => void }) {
           <Divider />
 
           {/* language: a drop-down list that opens inside the menu */}
-          <MenuItem onClick={() => setLangOpen((v) => !v)} sx={{ py: 1.2 }} data-testid="lang-menu">
+          <MenuItem onClick={() => setLangOpen((v) => !v)} sx={{ py: 1.2, flexWrap: 'wrap', rowGap: 0.5, whiteSpace: 'normal' }} data-testid="lang-menu">
             <ListItemIcon><TranslateIcon /></ListItemIcon>
-            <Typography sx={{ flex: 1 }}>{c.app.interfaceLanguage}</Typography>
+            <Typography sx={{ flex: '1 1 auto', minWidth: 0, whiteSpace: 'normal' }}>{c.app.interfaceLanguage}</Typography>
             <Flag lang={lang} />
             <Typography sx={{ fontWeight: 700, color: 'text.secondary', mx: 1 }}>{LANGS[lang].meta.name}</Typography>
             <ExpandMoreIcon fontSize="small" sx={{ color: 'text.secondary', transition: 'transform .2s', transform: langOpen ? 'rotate(180deg)' : 'none' }} />

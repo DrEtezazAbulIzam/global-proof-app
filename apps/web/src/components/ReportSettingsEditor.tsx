@@ -65,9 +65,10 @@ export default function ReportSettingsEditor({ onSaved, letterheadOnly = false }
       )}
 
       <Box>
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+        <Stack direction="row" sx={{ alignItems: 'center', mb: 1.5, flexWrap: 'wrap', gap: 1 }}>
           <Typography sx={{ fontWeight: 700 }}>{c.app.letterhead}</Typography>
-          <Chip size="small" label={isDefault ? c.app.defaultLetterhead : c.app.customLetterhead} color={isDefault ? 'default' : 'secondary'} />
+          <Chip size="small" label={isDefault ? c.app.defaultLetterhead : c.app.customLetterhead} color={isDefault ? 'default' : 'secondary'}
+            sx={{ maxWidth: '100%', height: 'auto', '& .MuiChip-label': { whiteSpace: 'normal', py: 0.25 } }} />
         </Stack>
         {/* the letterhead as it appears at the top of the report, changing with every field */}
         <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1, mb: 2, bgcolor: '#fff' }} data-testid="letterhead-preview">

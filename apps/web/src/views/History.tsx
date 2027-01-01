@@ -145,13 +145,13 @@ export default function History() {
                 </Box>
               </Box>
               <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1.25 }}>
-                <Button variant="contained" size="small" sx={{ borderRadius: 99 }} data-testid="open-check"
+                <Button variant="contained" size="small" sx={{ borderRadius: '14px' }} data-testid="open-check"
                   onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}`)}>{c.app.openFile}</Button>
-                <Button variant="outlined" size="small" sx={{ borderRadius: 99 }} startIcon={<FileIcon />} data-testid="open-plain"
+                <Button variant="outlined" size="small" sx={{ borderRadius: '14px' }} startIcon={<FileIcon />} data-testid="open-plain"
                   onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}&view=file`)}>{c.app.openOriginal}</Button>
-                <Button variant="outlined" size="small" sx={{ borderRadius: 99 }} startIcon={<MarkedIcon />} data-testid="open-marked-file"
+                <Button variant="outlined" size="small" sx={{ borderRadius: '14px' }} startIcon={<MarkedIcon />} data-testid="open-marked-file"
                   onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}&view=marked`)}>{c.app.openCorrected}</Button>
-                <Button variant="outlined" size="small" sx={{ borderRadius: 99 }} startIcon={<ReportIcon />} data-testid="open-report"
+                <Button variant="outlined" size="small" sx={{ borderRadius: '14px' }} startIcon={<ReportIcon />} data-testid="open-report"
                   onClick={() => go(`/open?ref=${encodeURIComponent(x.reference)}&view=report`)}>{c.app.openReport}</Button>
                 <Button size="small" color="error" startIcon={<DeleteIcon />} sx={{ gridColumn: '1 / -1', justifySelf: 'end' }}
                   onClick={() => setDelFile(x)}>{c.app.deleteFile}</Button>

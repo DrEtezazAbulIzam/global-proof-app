@@ -57,10 +57,10 @@ export default function FileViewer({ pdf, fileName, open, onClose, findings = []
         {onDownload && findings.length > 0 && (
           <Button fullWidth size="large" variant="outlined" startIcon={busy ? <CircularProgress size={18} /> : <DownloadIcon />} disabled={busy} data-testid="download-corrected"
             onClick={async () => { setBusy(true); try { await onDownload(withStyle ? [1, 2, 3] : [1]); } finally { setBusy(false); } }}
-            sx={{ borderRadius: 99, fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}>{c.app.downloadCorrected}</Button>
+            sx={{ borderRadius: '14px', fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}>{c.app.downloadCorrected}</Button>
         )}
         <Button fullWidth size="large" variant="contained" onClick={onClose} startIcon={<CloseIcon />} data-testid="file-viewer-close-bottom"
-          sx={{ borderRadius: 99, fontWeight: 800, bgcolor: '#E4F23A', color: '#1E1230', boxShadow: 'none', '&:hover': { bgcolor: '#D6E42C', boxShadow: 'none' } }}>{c.app.close}</Button>
+          sx={{ borderRadius: '14px', fontWeight: 800, bgcolor: '#E4F23A', color: '#1E1230', boxShadow: 'none', '&:hover': { bgcolor: '#D6E42C', boxShadow: 'none' } }}>{c.app.close}</Button>
       </Box>
     </Dialog>
   );

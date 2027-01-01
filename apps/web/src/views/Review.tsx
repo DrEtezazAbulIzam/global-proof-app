@@ -199,11 +199,11 @@ export default function Review({ session, onChange, onReport, onNew, onRetryServ
           {/* the two things to take away: the report, and the article with its errors marked */}
           <Stack direction="row" spacing={1}>
             <Button fullWidth variant="contained" color="secondary" startIcon={<ReportIcon />} onClick={onReport} data-testid="to-report"
-              sx={{ height: 54, minHeight: 54, borderRadius: '14px', fontSize: 16, lineHeight: 1.25, px: 1.25, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }}>
+              sx={{ height: 'auto', minHeight: 54, py: 0.75, borderRadius: '14px', fontSize: { xs: '0.842rem', sm: '1rem' }, lineHeight: 1.25, px: 1.25, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }}>
               {c.app.barReport} ({inReport})
             </Button>
             <Button fullWidth variant="contained" startIcon={<DownloadIcon />} data-testid="export-article"
-              sx={{ height: 54, minHeight: 54, borderRadius: '14px', fontSize: 16, lineHeight: 1.25, px: 1.25, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }} disabled={exporting}
+              sx={{ height: 'auto', minHeight: 54, py: 0.75, borderRadius: '14px', fontSize: { xs: '0.842rem', sm: '1rem' }, lineHeight: 1.25, px: 1.25, '& .MuiButton-startIcon': { mr: 0.75, ml: 0 } }} disabled={exporting}
               onClick={(e) => { if (hasSuggestions) setExportMenu(e.currentTarget); else void exportArticle(false); }}>
               {c.app.barArticle}
             </Button>

@@ -53,7 +53,10 @@ function Page({ children, zoomable, fill, initialZoom = 1, onFull, onClose }: {
   zoomRef.current = zoom;
   useEffect(() => {
     const measure = () => {
-      const w = outer.current?.clientWidth ?? A4;
+      // the width inside its padding (clientWidth counts the padding too: the full-screen page was cut at the side)
+      const o = outer.current;
+      const cs = o ? getComputedStyle(o) : null;
+      const w = o && cs ? o.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : A4;
       setScale(Math.min(1, w / A4));
       // right-to-left pages: the wide box sits against the right edge, so it is scaled from there
       setRtl(!!outer.current && getComputedStyle(outer.current).direction === 'rtl');

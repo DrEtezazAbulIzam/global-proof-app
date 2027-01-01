@@ -31,11 +31,13 @@ export function typeColor(category: string): string { return CAT_COLORS[category
 export const INK = { primary: BRAND.ink, secondary: '#4A4157', muted: '#5E5368' };
 
 /** Font sizes for text set by hand (sx fontSize), larger on phones: body, text, small, tiny. */
+// in rem, so they follow the page's base size (phones: 19px) — and its reduction when the phone's own text
+// size is already very large (see fitTextScale in main.tsx)
 export const FS = {
-  body: { xs: 19, sm: 16 },
-  text: { xs: 18, sm: 15 },
-  small: { xs: 17, sm: 14 },
-  tiny: { xs: 16, sm: 13 },
+  body: { xs: '1rem', sm: '1rem' },
+  text: { xs: '0.947rem', sm: '0.9375rem' },
+  small: { xs: '0.895rem', sm: '0.875rem' },
+  tiny: { xs: '0.842rem', sm: '0.8125rem' },
 } as const;
 
 /** Phones (below the sm breakpoint). */
@@ -92,7 +94,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
         MuiCssBaseline: {
           styleOverrides: {
             // phones: every size in rem (text, buttons, fields, menus) a fifth larger than on a computer
-            html: { WebkitTextSizeAdjust: '100%', scrollBehavior: 'smooth', WebkitTapHighlightColor: 'transparent', [PHONE]: { fontSize: '118.75%' } },
+            html: { WebkitTextSizeAdjust: '100%', scrollBehavior: 'smooth', WebkitTapHighlightColor: 'transparent', [PHONE]: { fontSize: 'var(--gp-base, 118.75%)' } },
             '@keyframes tqIn': { from: { opacity: 0, transform: 'translateY(10px)' }, to: { opacity: 1, transform: 'none' } },
             // backwards, not both: once it has played the page keeps no transform, so bars fixed to the screen stay at the screen's bottom
             '.tq-page': { animation: 'tqIn .45s cubic-bezier(.2,.8,.2,1) backwards' },
@@ -126,7 +128,7 @@ export function AppTheme({ children }: { children: ReactNode }) {
           styleOverrides: {
             root: {
               // large enough to read and press on a phone (the label, the icon and the button itself)
-              borderRadius: 999, paddingInline: 24, minHeight: 48, fontSize: '1rem',
+              borderRadius: 14, paddingInline: 24, minHeight: 48, fontSize: '1rem', height: 'auto',
               // phones: narrower side padding, so a label stays on one line in a half-width button
               [PHONE]: { paddingInline: 12, lineHeight: 1.3 },
               '& .MuiButton-startIcon': { [PHONE]: { marginInlineEnd: 6 } },
@@ -144,7 +146,8 @@ export function AppTheme({ children }: { children: ReactNode }) {
           },
         },
         MuiIconButton: { styleOverrides: { root: { width: 42, height: 42 } } },
-        MuiChip: { styleOverrides: { root: { fontWeight: 600, fontSize: '0.9375rem' } } },
+        // a chip grows to two lines with large phone text instead of cutting its label
+        MuiChip: { styleOverrides: { root: { fontWeight: 600, fontSize: '0.9375rem', height: 'auto', minHeight: 32, maxWidth: '100%' }, label: { whiteSpace: 'normal', paddingTop: 3, paddingBottom: 3 } } },
         MuiTooltip: { styleOverrides: { tooltip: { fontSize: '0.875rem', lineHeight: 1.6 } } },
         MuiMenuItem: { styleOverrides: { root: { fontSize: '1.0625rem' } } },
         MuiListItemText: { styleOverrides: { secondary: { color: dark ? '#D9C6EA' : INK.secondary } } },

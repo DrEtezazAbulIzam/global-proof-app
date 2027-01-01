@@ -84,7 +84,7 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
           </Box>}
           {/* a wrong file or wrong choices: stop, nothing is kept */}
           <Button color="error" variant="outlined" startIcon={<StopIcon />} onClick={() => setAsking(true)} data-testid="stop-check"
-            sx={{ mt: 3, borderRadius: 99, px: 3, fontWeight: 800 }}>{c.app.stopCheck}</Button>
+            sx={{ mt: 3, borderRadius: '14px', px: 3, fontWeight: 800 }}>{c.app.stopCheck}</Button>
           {queue.length > 1 && (
             <Box sx={{ mt: 3, textAlign: 'start' }} data-testid="queue">
               <Typography sx={{ fontWeight: 800, mb: 1 }}>{c.app.queueTitle}</Typography>
@@ -103,7 +103,7 @@ export default function Checking({ progress, fileName, startedAt, onStop, server
                       <Chip size="small" sx={{ fontWeight: 700, color: '#fff', bgcolor: Q_COL[x.status] }}
                         label={x.status === 'waiting' ? c.app.qWaiting : x.status === 'checking' ? c.app.qChecking : x.status === 'done' ? c.app.qDone : c.app.qFailed} />
                       {x.status === 'done' && x.reference && (
-                        <Button size="small" variant="outlined" sx={{ borderRadius: 99 }} data-testid="queue-open"
+                        <Button size="small" variant="outlined" sx={{ borderRadius: '14px' }} data-testid="queue-open"
                           onClick={() => go(`/open?ref=${encodeURIComponent(x.reference!)}`)}>{c.app.openFile}</Button>
                       )}
                     </Stack>

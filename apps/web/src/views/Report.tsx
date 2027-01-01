@@ -206,7 +206,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
           <CardContent>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 2 }}>
               <Typography variant="h6" sx={{ flex: 1 }}>{c.app.reportPreview}</Typography>
-              <Button variant="outlined" color="inherit" startIcon={<CloseIcon />} onClick={onBack} data-testid="close-report" sx={{ borderRadius: 99 }}>
+              <Button variant="outlined" color="inherit" startIcon={<CloseIcon />} onClick={onBack} data-testid="close-report" sx={{ borderRadius: '14px' }}>
                 {c.app.closeReport}
               </Button>
             </Stack>
@@ -305,7 +305,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>{signature ? c.app.signatureSection : c.app.noSignature}</Typography>
                 <Button size="small" variant="outlined" startIcon={<DrawIcon />} onClick={() => setSignOpen(true)} data-testid="edit-signature"
-                  sx={{ mt: 0.8, borderRadius: 99, fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}>
+                  sx={{ mt: 0.8, borderRadius: '14px', fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}>
                   {signature ? c.app.changeSignature : c.app.addSignature}
                 </Button>
               </Box>
@@ -322,7 +322,7 @@ export default function Report({ session, onBack, onExported }: { session: Sessi
               </Box>
               <Stack spacing={0.8} sx={{ alignItems: 'stretch' }}>
                 <Button size="small" variant="outlined" startIcon={<EventIcon />} data-testid="change-date"
-                  sx={{ borderRadius: 99, fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}
+                  sx={{ borderRadius: '14px', fontWeight: 800, borderWidth: 1.5, borderColor: '#B8A3CF' }}
                   onClick={() => { const el = dateInput.current; if (!el) return; try { el.showPicker(); } catch { el.focus(); el.click(); } }}>
                   {c.app.change}
                 </Button>

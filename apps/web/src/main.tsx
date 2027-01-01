@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { watchTextScale } from './textScale';
 import { startPendingSync } from './pendingReports';
 import { I18nProvider } from './i18n';
 import { AppTheme } from './theme';
@@ -21,6 +22,7 @@ try {
 // keep the offline model and the saved checks: ask the system not to clear this app's storage under pressure
 try { navigator.storage?.persist?.(); } catch { /* not offered */ }
 
+watchTextScale();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>

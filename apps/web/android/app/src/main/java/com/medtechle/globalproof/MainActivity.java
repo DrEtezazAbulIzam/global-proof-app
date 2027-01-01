@@ -43,6 +43,9 @@ public class MainActivity extends BridgeActivity {
             ws.setSupportZoom(true);
             ws.setBuiltInZoomControls(true);
             ws.setDisplayZoomControls(false);
+            // the phone's font size (Settings > Display) enlarges all text; the app's text is already large, so the
+            // enlargement is held between 100 % and 110 % — above that, lists, choices and the report overflowed
+            ws.setTextZoom(Math.max(100, Math.min(ws.getTextZoom(), 110)));
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && getBridge() != null) {
             WebView web = getBridge().getWebView();
